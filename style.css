@@ -244,12 +244,6 @@ ul.nav a:hover {
   text-decoration-thickness: 0.09em;
   text-underline-offset: 0.2em;
 }
-.card-title::after {
-  content: "\00a0→";
-  display: inline-block;
-  text-decoration: none;
-  font-weight: 700;
-}
 ul.nav a:hover .card-title {
   text-decoration-thickness: 0.18em;
 }

@@ -399,12 +399,12 @@ const getSharedContent = async (): Promise<{head: string, header: string, header
     const header = (await fs.readFile(path.join(webDir, 'header.partial'), 'utf8')).trimEnd()
     .replace(/__logo__/g, () => logo);
     // A short content hash of the stylesheet, appended to its URL as a query so that a
-    // deployment changing it busts the long-lived caches its response headers permit.
-    const styleVersion = crypto
-    .createHash('sha256')
-    .update(await fs.readFile(path.join(import.meta.dirname, 'style.css'), 'utf8'))
-    .digest('hex')
-    .slice(0, 12);
+    // deployment changing it busts the long-lived caches its response headers permit. An
+    // unreadable stylesheet degrades to a constant version, so that pages, including error
+    // pages reporting that very failure, can still be rendered.
+    const styleVersion = await fs.readFile(path.join(import.meta.dirname, 'style.css'), 'utf8')
+    .then(css => crypto.createHash('sha256').update(css).digest('hex').slice(0, 12))
+    .catch(() => 'missing');
     sharedContent = {
       head: (await fs.readFile(path.join(webDir, 'head.partial'), 'utf8')).trimEnd()
       .replace(/__styleVersion__/g, styleVersion),

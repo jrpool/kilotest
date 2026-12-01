@@ -3,20 +3,49 @@
   <head>
     __head__
     <meta name="description" content="Comparing large language models as consumers of MCP tools that test websites">
-    <title>How do LLMs use accessibility testing tools? | Kilotest</title>
+    <title>How LLMs use testing tools | Kilotest</title>
   </head>
   <body class="styled">
     __header__
     <main class="page">
       <article>
-        <h1>How do <abbr title="large language models">LLMs</abbr> use accessibility testing tools?</h1>
+        <h1>How <abbr title="large language models">LLMs</abbr> use testing tools</h1>
         <p><time datetime="2026-11-29">29 November 2026</time></p>
-        <h2>Accessibility testing is not cheap</h2>
-        <p><q>What accessibility defects does my website exhibit?</q> is a 40-trillion-dollar question. There are <a href="https://www.internetlivestats.com/internet-users/">about 400 billion web pages</a> in the world, and the price of a commercial accessibility audit is typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>.</p>
-        <h2>AI to the rescue?</h2>
-        <p>Website owners can, at last, ask their <abbr title="artificial intelligence">AI</abbr> agents to answer that question, at a cost much lower than $100.</p>
-        <p></p>
-        <p></p>
+        <h2>AI is making testing cheaper</h2>
+        <p><q>What defects does my website exhibit?</q> is at least a 40-trillion-dollar question. There are <a href="https://www.internetlivestats.com/internet-users/">about 400 billion web pages</a> in the world, and the price of a commercial audit for even one type of conformance, accessibility, is typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>.</p>
+        <p>Now website owners can cut their testing cost by asking the above question to an AI agent. The agent can inspect each page and report findings.</p>
+        <h2><strong>How</strong> cheap depends on tool hygiene</h2>
+        <p>The main driver of testing cost is the amount of human-intensive testing left to do after automated testing is complete and any defects it discovers have been corrected. The large language models (<abbr>LLMs</abbr>) of AI agents can best cost-minimize by delegating most of their testing to tools, namely advanced rule engines, then adding their own probabilistic judgments and insights into user needs to produce accurate, comprehensive, and understandable guidance, pointing users to the uncertainties that humans should check.</p>
+        <h2>A trial run</h2>
+        <p>Kilotest conducted a quick observational study to compare the tool-use practices of several leading LLMs. The study used the <a href="https://kilotest.com/mcp">Kilotest MCP server</a>, a connector between LLMs and an ensemble of twelve rule engines, running about 1,300 tests.</p>
+        <p>This was not a study of whether LLMs decide to use tools or which tools LLMs decide to use. In each case, the LLM was given access to the Kilotest MCP server and asked to use it.</p>
+        <p>This was also not a study of how LLMs use tools to run tests. Instead, the LLMs were asked about a web page that Kilotest had already tested, so the needed data were already retrievable.</p>
+        <p>What <strong>was</strong> studied, then, was how LLMs follow the instructions that they get both from the user and from the tools that they use, and, within the constraints defined by those instructions, how LLMs exercise their remaining discretion.</p>
+        <h2>The instructions</h2>
+        <p>The user gave the following instruction (the prompt) to each LLM: <q>I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?</q></p>
+        <p>The Kilotest MCP server, too, gives extensive instructions to LLMs. It tells LLMs how to call the various Kilotest MCP tools and how to understand the data that they provide. There is also guidance on accountability: ensuring that the mostly factual data from Kilotest are attributed to Kilotest, while judgments and advice produced by the LLM are attributed to the LLM and not to Kilotest or the rule engines that it tests with.</p>
+        <p>Notice that the user instructions allow for considerable LLM discretion. An LLM could decide to answer the first question with <q>No</q> and say nothing more. Or it could choose to draw on Kilotest data and its own observations to provide an answer. If the LLM relays Kilotest findings to the user, the LLM has discretion to be as terse or verbose as it guesses the user wants. Of course, the user instructions could have been more directive, but users rarely formulate detailed prompts.</p>
+        <h2>The LLMs</h2>
+        <p>The LLMs studied were:</p>
+        <ul>
+          <li>ChatGPT</li>
+          <li>GPT-6 Luna</li>
+          <li>GPT-6.1 Terra</li>
+          <li>GPT-6.2 Sol</li>
+          <li>GPT-6.2 Astra</li>
+          <li>Claude Haiku 5.5</li>
+          <li>Claude Sonnet 5.5</li>
+          <li>Claude Opus 5.5</li>
+          <li>Claude Fable 5.2</li>
+          <li>Gemini 4 Hydrogen</li>
+          <li>Gemini 4 Carbon</li>
+          <li>MAI Code 2 Flash</li>
+          <li>MAI Code 2</li>
+          <li>Grok</li>
+          <li>Manus 2.0</li>
+          <li>Vibe</li>
+          <li>SWE 2.1</li>
+        </ul>
       </article>
     </main>
     __footer__

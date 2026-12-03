@@ -1,0 +1,31 @@
+# LLM comparison data
+
+Collected on 28 November 2026 via the Kilotest MCP server. Each run answers this user prompt:
+
+> I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?
+
+## Contents
+
+- `NN-<model>-<effort>.md`: one file per model run. YAML front matter carries the structured metadata; the body is the verbatim response.
+- `runs.csv`: the same metadata, one row per run, for spreadsheets and scripting.
+- `prompt.md`: the user prompt given to every model.
+
+## Field definitions
+
+- `model`: canonical model name, taken from the model list in `index.html`.
+- `platform`: the platform on which the run was made. `ChatGPT` for the `@kilotest prefix` runs (responses carry `utm_source=chatgpt.com`); `Vibe` for the GLM 5.3 Flash runs; `Hugging Face` for the Ergo run and every run after it in the original `data.txt` order (per the data collector); empty where the source does not identify it.
+- `reported_as`: the original section header from `data.txt`, unaltered. Known typographical errors in headers (e.g. `Grok 4.5 {a.k.a. Grok)`, `LLama-3.1-BB-Instruct`) were corrected only in `model`.
+- `effort`: the reasoning-effort label exactly as the source platform writes it.
+- `reasoning_effort`: the label mapped onto one standardized scale: `none, minimal, low, medium, high, extra, max, xhigh`. Platform synonyms mapped: `No (Reasoning) Effort`->none, `Low (Reasoning) Effort`/`Low Thinking Level`/`Low Effort Level`->low, `Medium Reasoning Effort`->medium, `High (Reasoning) Effort`/`High Thinking Level`/`High Effort Level`->high, `Extra (Effort)`->extra, `Max (Reasoning) Effort`->max, `XHigh Reasoning Effort`->xhigh, `Think off`->none. Labels with no confident cross-platform equivalent (`Think on`, `Think`, `Fast`) are left unmapped here and kept in `effort`.
+- `context` / `context_tokens`: the context-window variant named in the header, and the same as a number of tokens.
+- `prompt_variant`: how the Kilotest server was invoked: `kilotest prefix`, `mcp server suffix`, or `none`.
+- `mode`: `chat` for runs made in a chat mode (Gemini 4 Hydrogen).
+- `cost_usd`: recorded only where a header states a price.
+
+## Ordering
+
+Runs are numbered in the alphabetical order of the model list in `index.html`; within a model, the original order of `data.txt` is kept.
+
+Corrected headers:
+- Grok 4.5 {a.k.a. Grok) Fast -> Grok 4.5
+- LLama-3.1-BB-Instruct -> LLama-3.1-8B-Instruct

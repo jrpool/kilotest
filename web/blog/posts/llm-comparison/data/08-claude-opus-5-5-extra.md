@@ -24,7 +24,7 @@ Kilotest does answer this, though not with a yes or no. It doesn't rate a page a
 - **77 issues:** 23 highest priority, 16 high, 11 low and 27 lowest.
 - **857 page elements** flagged.
 
-## What matters most for people with disabilities:
+## What matters most for people with disabilities
 
 - **Keyboard use:** Testaro says 115 focusable elements were never reached by pressing Tab. That covers nearly every link and control on the page: the skip link, the main menu, search, the news stories and the footer. If that's accurate, someone using only a keyboard can't move around the page. A separate rule (ASLint) also flagged the skip links as focusable but hidden.
 - **Contrast:** Six engines agree the large "GAMES NEWS" heading is too faint: green #00a651 on #e6f6ed, about 2.86:1. The minimum for large text is 3:1. The skip links were flagged for contrast too.
@@ -37,7 +37,7 @@ Kilotest does answer this, though not with a yes or no. It doesn't rate a page a
   - Elements that rotate with CSS
 - **Lower-priority issues:** animation that runs long or repeats, motion that starts on its own, tap targets that are small or too close together, and text that is too small.
 
-## Two caveats:
+## Two caveats
 
 - **The keyboard result needs checking.** When almost everything is missed, including the very first skip link, something near the start of the page may be holding focus, like a cookie banner or an overlay. That could be a real barrier or a side effect of how the test ran. It's worth tabbing through the page yourself before quoting that finding.
 - **The page seems to run an add-on accessibility tool.** Attributes like `data-uw-rm-heading` suggest the UserWay widget is installed. The problems above show up anyway.

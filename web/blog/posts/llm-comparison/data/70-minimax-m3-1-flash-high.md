@@ -38,7 +38,7 @@ Only one page of the site has been tested, and the report is 4 days old, so it r
 
 ## What it reports on accessibility
 
-## Highest priority (23 issues), each with a WCAG success criterion attached:
+## Highest priority (23 issues), each with a WCAG success criterion attached
 
 - **Contrast poor** (WCAG 1.4.3) — 7 elements, flagged by 7 engines including Axe, WAVE, IBM Accessibility Checker. Example diagnosis on the `<h2>` "GAMES NEWS": foreground `#00a651` on background `#e6f6ed` gives a contrast ratio of **2.85:1**, where **3:1** is required even for large bold text (HTML CodeSniffer separately notes a 4.5:1 AAA requirement and suggests `#000502`). The "Go to header / Go to page content / Go to footer" skip links and "Skip to main content" are also flagged.
 - **Tab-focusable elements wrong** (WCAG 2.1.1) — ~130 elements, including the "Skip to main content" link, which is focusable but "was not reached by Tab navigation" (Testaro rule `focAll`). Note this affects the site's own skip-link accessibility mechanism.

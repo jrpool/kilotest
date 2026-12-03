@@ -24,7 +24,7 @@ Yes, Kilotest has tested it. The home page at paralympic.org was tested twice to
 - 11 low priority
 - 27 lowest priority
 
-## The most serious problems for users with disabilities:
+## The most serious problems for users with disabilities
 
 - **Blind or screen-reader users:** some links and image links have no name, an iframe and a figure have no name, and some inputs and controls are unlabeled. Some ARIA attributes are missing or invalid, some list items are outside a list, some IDs are duplicated, and some internal links are broken.
 - **Keyboard-only users:** the set of elements you can reach with Tab is wrong, some focusable elements are hidden, and some custom widgets lack required parent roles.

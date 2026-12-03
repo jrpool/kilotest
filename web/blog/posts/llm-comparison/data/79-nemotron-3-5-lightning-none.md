@@ -17,20 +17,20 @@ cost_usd: null
 
 Yes, Kilotest answers this question. Here's what it reports for the International Paralympic Committee's home page (`https://www.paralympic.org/`):
 
-### Test Results:
+### Test Results
 
 - **77 total accessibility issues** found
 - **857 elements** reported as violators
 - **11 different rule engines** tested the page and found violations
 
-### Priority Distribution:
+### Priority Distribution
 
 - **Highest priority:** 23 issues (most severe)
 - **High priority:** 16 issues
 - **Low priority:** 11 issues
 - **Lowest priority:** 27 issues
 
-### Key Accessibility Concerns:
+### Key Accessibility Concerns
 
 The site has significant barriers across multiple categories:
 
@@ -41,7 +41,7 @@ The site has significant barriers across multiple categories:
 - Navigation and operable elements
 - Motion-sensitive users at risk
 
-### Notable Context:
+### Notable Context
 
 This is particularly concerning given that the Paralympic Committee's mission is centered around accessibility for people with disabilities. The fact that their own official website has 77 accessibility issues represents a significant disconnect between their purpose and their web presence.
 

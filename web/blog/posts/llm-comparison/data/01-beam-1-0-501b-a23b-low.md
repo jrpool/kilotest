@@ -15,7 +15,7 @@ cost_usd: null
 
 Yes — Kilotest has tested the home page of the International Paralympic Committee (`https://www.paralympic.org/`).
 
-## Report summary (latest report `261128T2330-aam`, completed 2026-11-28):
+## Report summary (latest report `261128T2330-aam`, completed 2026-11-28)
 
 - Tested by **13 rule engines** (IBM Accessibility Checker, Alfa, ASLint, Axe, WAVE, QualWeb, etc.)
 - **77 distinct issues** reported, across **857 elements** flagged as violators

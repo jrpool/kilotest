@@ -17,7 +17,7 @@ Yes. Kilotest has tested the IPC home page (`https://www.paralympic.org/`), and 
 
 **What Kilotest is.** It runs a page through about 1,300 rules from 13 rule engines (Axe, Alfa, IBM Accessibility Checker, WAVE, HTML CodeSniffer and others). It groups the violations into issues, each with a priority and a plain-language statement of the impact on users. The latest IPC report was completed on 28 November 2026, and all 13 engines were able to test the page.
 
-## What it found:
+## What it found
 
 - 77 distinct issues, with 857 elements flagged as violators.
 - By priority: 23 highest, 16 high, 11 low and 27 lowest.
@@ -41,7 +41,7 @@ Yes. Kilotest has tested the IPC home page (`https://www.paralympic.org/`), and 
 - Inputs that rely on placeholders instead of names.
 - Controls nested inside links or buttons.
 
-## Caveats:
+## Caveats
 
 - Kilotest is automated, so it shows that barriers exist but cannot certify that the page is accessible. Some flagged items may be false positives, and a clean automated result would still not prove accessibility.
 - It tested the home page only.

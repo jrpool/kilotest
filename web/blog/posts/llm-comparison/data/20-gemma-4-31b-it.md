@@ -17,7 +17,7 @@ Yes, Kilotest has tested the home page of the International Paralympic Committee
 
 According to the latest report (dated November 28, 2026), the home page (`https://www.paralympic.org/`) has **857 elements** reported as violators of accessibility and web standard rules.
 
-## Summary of Findings:
+## Summary of Findings
 
 The report identifies a wide range of issues categorized by priority:
 
@@ -26,7 +26,7 @@ The report identifies a wide range of issues categorized by priority:
 *   **Low Priority:** 11 issues
 *   **Lowest Priority:** 27 issues
 
-## Key Accessibility Issues Reported:
+## Key Accessibility Issues Reported
 
 The report lists numerous issues that impact users with disabilities, including:
 

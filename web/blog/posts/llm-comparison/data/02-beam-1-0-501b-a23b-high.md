@@ -21,7 +21,7 @@ Yes — Kilotest has tested the home page of the International Paralympic Commit
 - Report: `261128T2330-aam`, completed 2026-11-28 (4 days ago; this is the latest of two reports that day)
 - Engines run: 13 (including Axe, WAVE, HTML CodeSniffer, QualWeb, IBM Accessibility Checker, Alfa, etc.); 11 of them reported violations.
 
-## Headline result: the page is not fully accessible.
+## Headline result: the page is not fully accessible
 
 Kilotest classified the findings into **77 distinct issues** affecting **857 elements** on the page. By priority:
 

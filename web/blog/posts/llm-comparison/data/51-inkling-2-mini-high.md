@@ -19,12 +19,12 @@ Yes — Kilotest has tested the home page of the International Paralympic Commit
 
 **Methodology:** The page was tested in Chromium with 13 rule engines that tried to test it (Axe, WAVE, IBM Accessibility Checker, QualWeb, ASLint, HTML CodeSniffer, HTML Checker API, Testaro, and others). 11 engines reported rule violations. The report is standardized (not native engine output).
 
-## Headline numbers:
+## Headline numbers
 
 - **77 issues** grouped by priority: 23 highest, 16 high, 11 low, 27 lowest
 - **857 elements** reported as violators of rules belonging to those issues
 
-## Highest-priority issues include:
+## Highest-priority issues include
 
 - **Poor contrast (WCAG 1.4.3)** — content hard to understand; flagged in multiple elements (e.g., the "GAMES NEWS" H2 by 6 engines at once, and skip-link/header/footer "Go to…" links)
 - **Control not named**, **image-link not named**, **link not named**, **iframe not named** — users can't get help on what interactive/embedded elements do

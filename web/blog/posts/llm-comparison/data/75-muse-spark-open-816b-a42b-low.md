@@ -31,9 +31,9 @@ The page had **77 distinct issue types** and **857 elements** reported as violat
 * **11 low priority**
 * **27 lowest priority**
 
-### Examples of reported issues (by priority):
+### Examples of reported issues (by priority)
 
-## Highest (user may be blocked / misdirected):
+## Highest (user may be blocked / misdirected)
 
 * `contrastAA` — contrast poor — *Content is difficult to understand* — 7 engines
 * `ariaAttributeBad` — aria attribute invalid
@@ -47,7 +47,7 @@ The page had **77 distinct issue types** and **857 elements** reported as violat
 * `focusDiscrepancy` — Tab-focusable elements wrong — *Keyboard-only selections are useless or impossible*
 * `cssBansElementRotate` — CSS bans element rotation — *User must read sideways after rotating device*
 
-## High:
+## High
 
 * `animationLong` — animation long or repetitive — *Motion-sensitive user may suffer harm*
 * `activeEmbedding` — control child of link or button

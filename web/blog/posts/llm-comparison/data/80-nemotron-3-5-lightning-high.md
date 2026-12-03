@@ -19,7 +19,7 @@ Kilotest does answer this question, and here's what it reports about the Interna
 
 **✅ Kilotest has already tested this page** - The home page at `https://www.paralympic.org/` was tested on November 28, 2026.
 
-## 🚨 Significant Accessibility Issues Found:
+## 🚨 Significant Accessibility Issues Found
 
 - **857 elements** reported as violators
 - **23 highest-priority** accessibility issues
@@ -29,7 +29,7 @@ Kilotest does answer this question, and here's what it reports about the Interna
 
 **Rule Engines Used:** Axe, WAVE, QualWeb, HTML CodeSniffer, Alpha, ASLint, Testaro, and others
 
-## Key Concerns:
+## Key Concerns
 
 - Motion-sensitive users may suffer harm from long/repetitive animations
 - ARIA attribute violations that break expected item behavior

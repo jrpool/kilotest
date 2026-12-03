@@ -21,7 +21,7 @@ Yes — Kilotest can answer this, and it has already tested the IPC home page.
 - **Issue counts by priority:** 23 highest, 16 high, 11 low, 27 lowest.
 - Kilotest does not give a pass/fail verdict; it enumerates rule violations classified into issues with user-impact descriptions, plus details on every offending element.
 
-## Notable findings (highest priority):
+## Notable findings (highest priority)
 
 - `linkNoText` — links not named (users cannot understand what a link points to)
 - `inputNoText`, `controlNoText`, `figureNoText`, `iframeTitleBad` — form controls, figures, and iframes lacking accessible names

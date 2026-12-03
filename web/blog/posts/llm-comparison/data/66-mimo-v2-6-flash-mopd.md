@@ -31,7 +31,7 @@ Kilotest audits web pages for front-end quality — accessibility, usability, an
 
 The most serious findings, by the harm they cause users:
 
-## Barriers for blind/low-vision screen-reader users (highest priority):
+## Barriers for blind/low-vision screen-reader users (highest priority)
 
 - **Poor contrast** (`contrastAA`) — flagged by 7 engines; content is difficult to understand
 - **Unnamed links and images** (`linkNoText`, `imageLinkNoText`) — users can't tell where a link goes
@@ -41,13 +41,13 @@ The most serious findings, by the harm they cause users:
 - **Duplicate IDs** (`duplicateID`) — a helper may point the user to the wrong item
 - **Orphaned list items** (`listItemOrphan`) — list structure isn't conveyed
 
-## Barriers for keyboard-only users (highest priority):
+## Barriers for keyboard-only users (highest priority)
 
 - **Tab-focusable elements wrong** (`focusDiscrepancy`) — keyboard selections are useless or impossible
 - **Focusable elements hidden** (`focusableHidden`) — keyboard users can't reach operable items
 - **Missing parent** for custom controls (`parentMissing`) — custom tools can't be operated
 
-## Other notable problems:
+## Other notable problems
 
 - **Orientation lock** (`cssBansElementRotate`, highest) — users must read sideways after rotating a device
 - **Long/repetitive animation** (`animationLong`, high) and spontaneous page motion — risk to motion-sensitive users

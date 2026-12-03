@@ -11,17 +11,20 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
-### 1. Does Kilotest answer this question?
+# Response
+
+## 1. Does Kilotest answer this question?
 
 **Partially — it provides extensive automated rule-engine evidence about accessibility, usability, and web standards defects on that page, rather than a binary “accessible / not accessible” verdict or a complete human accessibility audit.**
 
 Specifically:
+
 * **Yes, it has tested this exact page:** Kilotest lists the **International Paralympic Committee** (`s-btxlaz`) with its **home** page (`https://www.paralympic.org/`, page ID `p-x4h2rpiw`). Two reports exist, the latest being **`261128T2330-aam`** (completed `2026-11-28T23:32:00Z`, 1 day old).
 * **What Kilotest measures and does not measure:** Kilotest runs an ensemble of automated rule engines (~1,300 rules across HTML, CSS, ARIA, usability, and WCAG) and groups rule violations into standardized issues ranked by heuristic priority (`highest`, `high`, `low`, `lowest`) along with user-impact descriptions, violating DOM elements, and per-engine diagnoses. However, Kilotest does **not** issue a pass/fail legal or overall conformance certification, and automated rule engines cannot replace human/assistive-technology testing for subjective or complex interaction requirements (and individual engine diagnoses can include false positives or heuristic warnings).
 
 ---
 
-### 2. What Kilotest reports for `https://www.paralympic.org/`
+## 2. What Kilotest reports for `https://www.paralympic.org/`
 
 In its latest report (**`261128T2330-aam`**, viewable at `https://kilotest.com/listIssues.html/261128T2330-aam`), Kilotest reports:
 
@@ -32,7 +35,8 @@ In its latest report (**`261128T2330-aam`**, viewable at `https://kilotest.com/l
   * **Low priority:** 11 issues
   * **Lowest priority:** 27 issues
 
-#### Highest-priority issues reported by Kilotest (23)
+### Highest-priority issues reported by Kilotest (23)
+
 | Issue ID | Kilotest summary | Reported user impact | Reporting engines |
 | :--- | :--- | :--- | :--- |
 | `contrastAA` | contrast poor | Content is difficult to understand | Accessibility Checker, Alfa, Axe, HTML CodeSniffer, Pour, SureA11y, WAVE (7) |
@@ -59,7 +63,8 @@ In its latest report (**`261128T2330-aam`**, viewable at `https://kilotest.com/l
 | `focusDiscrepancy` | Tab-focusable elements wrong | Item selections by a keyboard-only user are useless or impossible | Testaro (1) |
 | `targetEmpty` | target empty | Item is displayed improperly | Html Checker API (1) |
 
-#### High-priority issues reported by Kilotest (16)
+### High-priority issues reported by Kilotest (16)
+
 * **Multi-engine consensus:**
   * `visibleLabelNotInName` — *visible label not in name* (5 engines: Accessibility Checker, Alfa, Axe, QualWeb, SureA11y)
   * `activeEmbedding` — *control child of link or button* (4 engines: Html Checker API, Pour, SureA11y, Testaro)
@@ -68,11 +73,13 @@ In its latest report (**`261128T2330-aam`**, viewable at `https://kilotest.com/l
   * `roleBad` — *role invalid* (2 engines: Accessibility Checker, Axe)
 * **Single-engine:** `animationLong` (*animation long or repetitive*, ASLint), `articleConfusion` (*articles not distinctly named*, Accessibility Checker), `attributeObsolete` (*attribute obsolete*, ASLint), `parseError` (*code invalid*, Html Checker API), `cssInvalid` (*CSS invalid*, Html Checker API), `focusableOperable` (*element focusability and operability conflict*, Testaro), `elementObsolete` (*element obsolete*, QualWeb), `fontSmall` (*font small*, Testaro), `hoverIndication` (*hover indication poor*, Testaro), `inputOnlyPlaceholder` (*input has placeholder instead of name*, Testaro), `targetsNear` (*small targets too near to each other*, Testaro).
 
-#### Low- and lowest-priority issues reported by Kilotest (38)
+### Low- and lowest-priority issues reported by Kilotest (38)
+
 * **Low priority (11):** `h1Not1` (*not exactly 1 h1 heading*, 3 engines: ASLint, Axe, Pour), `decorativeElementExposed`, `fontSizeAbsolute`, `headingOfNothing`, `headingStructure`, `lineHeightAbsolute`, `lineHeightLow`, `linkIndication`, `linkTextsSame`, `mainNotTop`, `spontaneousMotion`.
 * **Lowest priority (27):** Includes multi-engine findings such as `contrastAAA` (*text contrast improvable*, 7 engines), `contentBeyondLandmarks` (*content beyond landmarks*, 4 engines), `newTabSurpriseRisk` (*tab-opening link action unstated?*, 3 engines), `labelConfusionRisk`, `linkVaguenessRisk`, `roleRedundant`, `targetSmall` (2 engines each), plus 20 single-engine style/markup/usability issues (`allCaps`, `allItalics`, `ariaRedundant`, `buttonNoContent`, `scrollRisk`, `pseudoParagraphRisk`, `inconsistentButtonStyles`, `inconsistentHeadingStyles`, `inconsistentLinkStyles`, `labelRisk`, `visibleBulk`, `destinationNotURL`, `pseudoList`, `roleConfusion`, `tabIndexExtra`, `contrastRisk`, `textDistortion`, `titleEmpty`, `titleBad`, `zIndexNotZero`).
 
-#### Concrete element-level examples from Kilotest's drill-down (`listViolators` / `listDiagnoses`)
+### Concrete element-level examples from Kilotest's drill-down (`listViolators` / `listDiagnoses`)
+
 * **Poor color contrast (`contrastAA`, WCAG 1.4.3):** 6 elements flagged, most notably `<h2 class="title" data-uw-rm-heading="prs">GAMES NEWS</h2>` (reported by 6 engines: foreground `#00a651` on `#e6f6ed`, contrast ratio `2.85:1–2.86:1` vs. `3:1` required for large bold text), as well as skip/jump links (`Go to header`, `Go to page content`, `Go to footer`, `Skip to main content`).
 * **Unnamed links / image links (`imageLinkNoText` & `linkNoText`, WCAG 2.4.4):** 5–6 links wrapping images without accessible names (e.g., `<a href="https://www.paralympic.org/paralympic-games">` with empty text and an unnamed image).
 * **Nested interactive controls & mismatched accessible names (`activeEmbedding` & `visibleLabelNotInName`, WCAG 2.5.5 / 2.5.3):** Header language selector `<a>` containing `<button class="btn-lang btn-menu" aria-label="open language">ES</button>` — both nested inside a link and missing its visible text `"ES"` in its `aria-label` (4 engines), plus carousel pagination buttons.
@@ -81,6 +88,6 @@ In its latest report (**`261128T2330-aam`**, viewable at `https://kilotest.com/l
 
 ---
 
-### 3. Interpretation (my conclusion based on Kilotest's data)
+## 3. Interpretation (my conclusion based on Kilotest's data)
 
 Kilotest itself reports the rule-engine findings above rather than a final verdict. **Based on those findings, my assessment is that the IPC home page currently has meaningful accessibility barriers for users with disabilities** — even setting aside single-engine heuristics that warrant manual verification, multiple independent engines agree on clear WCAG Level A/AA failures (insufficient text contrast, unlabelled image links, 36 orphaned list items in navigation/footer menus, duplicate IDs, nested `<button>`-inside-`<a>` controls, and visible button labels omitted from `aria-label`s affecting speech-input and screen-reader users), alongside reported keyboard `Tab`-navigation and skip-link issues that should be verified directly with keyboard and screen-reader testing.

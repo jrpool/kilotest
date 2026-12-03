@@ -11,9 +11,11 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has tested the home page of the International Paralympic Committee and reports that it is not accessible.
 
-The tested page is https://www.paralympic.org/ (page name "home", site identifier `s-btxlaz`). The latest report is `261128T2330-aam`, completed 2026-11-28 at 23:32 UTC, two days before the query. An earlier report from the same day (`261128T2327-ggc`) is not the latest. No later report exists.
+The tested page is `https://www.paralympic.org/` (page name "home", site identifier `s-btxlaz`). The latest report is `261128T2330-aam`, completed 2026-11-28 at 23:32 UTC, two days before the query. An earlier report from the same day (`261128T2327-ggc`) is not the latest. No later report exists.
 
 The job used Chromium, allowed redirection, and reported standardized results from an ensemble of about 1,300 rules. Thirteen engines attempted the test. None failed to run. Eleven reported violations: Accessibility Checker, Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, and WAVE. Editoria11y and the Nu Html Checker ran and reported none. Native engine results were not included.
 
@@ -28,7 +30,7 @@ The report classifies the failures as **77 issues** affecting **857 elements**:
 
 Kilotest does not publish a pass/fail score or a legal conclusion. It reports rule violations and groups them into issues. A page with 23 highest-priority issues, including unnamed controls, links, figures, and inputs, poor contrast, broken internal links, invalid ARIA, and broken keyboard focus, is not reported as accessible.
 
-**Highest priority**
+## Highest priority
 
 - `cssBansElementRotate`: CSS bans element rotation. The user must read sideways after rotating a device. Accessibility Checker.
 - `duplicateID`: ID not unique. The user may be pointed to the wrong item. ASLint, Html Checker API, HTML CodeSniffer, QualWeb.
@@ -54,7 +56,7 @@ Kilotest does not publish a pass/fail score or a legal conclusion. It reports ru
 - `scriptElementBad`: script element invalid. The browser processes the page improperly. Html Checker API.
 - `targetEmpty`: target empty. The item is displayed improperly. Html Checker API.
 
-**High priority**
+## High priority
 
 - `cssInvalid`: CSS invalid. The page cannot be properly displayed. Html Checker API.
 - `animationLong`: animation long or repetitive. A motion-sensitive user may suffer harm. ASLint.
@@ -73,7 +75,7 @@ Kilotest does not publish a pass/fail score or a legal conclusion. It reports ru
 - `targetTiny`: target very small. Alfa, Pour, SureA11y.
 - `visibleLabelNotInName`: visible label not in the accessible name. Accessibility Checker, Alfa, Axe, QualWeb, SureA11y.
 
-**Low priority**
+## Low priority
 
 - `decorativeElementExposed`: decorative element exposed. Html Checker API.
 - `fontSizeAbsolute`: font size absolute. Alfa.
@@ -87,8 +89,8 @@ Kilotest does not publish a pass/fail score or a legal conclusion. It reports ru
 - `h1Not1`: not exactly one `h1`. ASLint, Axe, Pour.
 - `spontaneousMotion`: page content moves spontaneously. A motion-sensitive user may suffer harm. Testaro.
 
-**Lowest priority**
+## Lowest priority
 
 These are mostly readability, consistency, and redundancy findings: all-capital text, all-italic text, redundant ARIA, button name not visible, container size not a percentage, content beyond landmarks, dubious double breaks, inconsistent button, heading, and link styles, dubious label location, risky labeling, large visible-element count, link destination not a URL, vague link name, list-like break use, role assigned instead of implicit, redundant role, unstated new-tab behavior, redundant tabindex, small targets, improvable AAA contrast, untestable contrast, text distortion, empty or invalid title attributes, and non-zero z-index.
 
-The full JSON report is about 2.1 MB at https://kilotest.com/fullReport.json/261128T2330-aam. The issue list for web users is at https://kilotest.com/listIssues.html/261128T2330-aam.
+The full JSON report is about 2.1 MB at `https://kilotest.com/fullReport.json/261128T2330-aam`. The issue list for web users is at `https://kilotest.com/listIssues.html/261128T2330-aam`.

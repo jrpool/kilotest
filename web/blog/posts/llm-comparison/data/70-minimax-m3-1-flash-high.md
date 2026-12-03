@@ -11,9 +11,11 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 I'll check Kilotest's capabilities and then look for the International Paralympic Committee's site and its home page report.The International Paralympic Committee is listed with one tested page. Let me find that page and its report.The home page has been tested. Now let me pull the issues from its latest report.The report shows 77 issues across 857 violating elements. Let me drill into the highest-priority accessibility issues to give you concrete findings.Let me get diagnosis-level detail on the key findings and check a few more high-priority issues.# Short answer
 
-**Yes.** Kilotest has a published report for the IPC home page (https://www.paralympic.org/), and it answers the accessibility question by reporting a large set of accessibility and web-standards violations — meaning the page **is not fully accessible** as of the test.
+**Yes.** Kilotest has a published report for the IPC home page (`https://www.paralympic.org/`), and it answers the accessibility question by reporting a large set of accessibility and web-standards violations — meaning the page **is not fully accessible** as of the test.
 
 ---
 
@@ -21,7 +23,7 @@ I'll check Kilotest's capabilities and then look for the International Paralympi
 
 | Field | Value |
 |---|---|
-| Page | `home` — https://www.paralympic.org/ |
+| Page | `home` — `https://www.paralympic.org/` |
 | Site | International Paralympic Committee (`s-btxlaz`) |
 | Latest report ID | `261128T2330-aam` |
 | Completed | 2026-11-28 (4 days ago) |
@@ -36,7 +38,7 @@ Only one page of the site has been tested, and the report is 4 days old, so it r
 
 ## What it reports on accessibility
 
-**Highest priority (23 issues), each with a WCAG success criterion attached:**
+## Highest priority (23 issues), each with a WCAG success criterion attached:
 
 - **Contrast poor** (WCAG 1.4.3) — 7 elements, flagged by 7 engines including Axe, WAVE, IBM Accessibility Checker. Example diagnosis on the `<h2>` "GAMES NEWS": foreground `#00a651` on background `#e6f6ed` gives a contrast ratio of **2.85:1**, where **3:1** is required even for large bold text (HTML CodeSniffer separately notes a 4.5:1 AAA requirement and suggests `#000502`). The "Go to header / Go to page content / Go to footer" skip links and "Skip to main content" are also flagged.
 - **Tab-focusable elements wrong** (WCAG 2.1.1) — ~130 elements, including the "Skip to main content" link, which is focusable but "was not reached by Tab navigation" (Testaro rule `focAll`). Note this affects the site's own skip-link accessibility mechanism.
@@ -59,4 +61,4 @@ Only one page of the site has been tested, and the report is 4 days old, so it r
 
 Kilotest answers this question at the **front-end, automated-rule** level only. It flags *specific violations* against WCAG and web standards rules; it does not certify conformance, and it doesn't capture whether a page is usable with a screen reader, cognitive accessibility, or content quality. The presence of "skip to main content" and "Go to header/content/footer" links shows the site does invest in accessibility — but the report shows those mechanisms themselves are among the elements failing.
 
-You can view the full report at https://kilotest.com/listIssues.html/261128T2330-aam or the raw JSON at https://kilotest.com/fullReport.json/261128T2330-aam. If you'd like, I can request a retest in case the page has changed, or dig into the remaining issues in more detail.
+You can view the full report at `https://kilotest.com/listIssues.html/261128T2330-aam` or the raw JSON at `https://kilotest.com/fullReport.json/261128T2330-aam`. If you'd like, I can request a retest in case the page has changed, or dig into the remaining issues in more detail.

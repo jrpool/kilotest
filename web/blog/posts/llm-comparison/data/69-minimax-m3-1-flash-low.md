@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 ## Short answer
 
 **Yes — Kilotest has tested the International Paralympic Committee’s home page**, and its report provides substantial evidence about how the page performs for users with disabilities. However, Kilotest reports **automated rule violations**, not a definitive pass/fail verdict on whether the page is accessible overall.
@@ -31,6 +33,7 @@ cost_usd: null
 The findings indicate a number of substantial barriers, particularly for people with low vision, users of screen readers, and keyboard-only users.
 
 ### Highest-priority findings
+
 Kilotest reports 23 highest-priority issues, including:
 
 - **Poor text contrast** — content is difficult to understand. Flagged by seven engines, including Axe, WAVE, and Accessibility Checker.
@@ -45,6 +48,7 @@ Kilotest reports 23 highest-priority issues, including:
 - **Controls embedded inside links or buttons**, making them hard to click or tap reliably.
 
 ### High-priority findings
+
 Among the 16 high-priority issues:
 
 - **Keyboard operability conflicts** — keyboard-only users may be unable to operate some items.
@@ -58,6 +62,7 @@ Among the 16 high-priority issues:
 - **Visible labels not matching accessible names**
 
 ### Lower-priority findings
+
 These include illegible heading or heading-level structure, absolute font sizes and line heights that users cannot adjust, poor link indication, vague link names, links opening new tabs unexpectedly, orphaned list items, inconsistent button/link styles, and content placed outside page landmarks.
 
 ## Interpretation

@@ -11,7 +11,9 @@ prompt_variant: none
 cost_usd: null
 ---
 
-**Yes, Kilotest answers this question.** The International Paralympic Committee home page (https://www.paralympic.org/) has been tested — the latest report (`261128T2330-aam`) was completed on **November 28, 2026**, four days ago.
+# Response
+
+**Yes, Kilotest answers this question.** The International Paralympic Committee home page (`https://www.paralympic.org/`) has been tested — the latest report (`261128T2330-aam`) was completed on **November 28, 2026**, four days ago.
 
 ## Summary of findings
 

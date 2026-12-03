@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes — Kilotest does answer this question. It audits the front-end quality of web pages (accessibility, usability, and W3C standards, including WCAG/ARIA), and it has already tested the home page of the International Paralympic Committee (`https://www.paralympic.org/`).
 
 That said, Kilotest doesn't hand you a single "accessible / not accessible" verdict. Instead, its latest report enumerates the specific accessibility and usability issues found, so the answer is: **the page has a substantial number of reported problems, including many that directly affect people with disabilities.**
@@ -23,6 +25,7 @@ That said, Kilotest doesn't hand you a single "accessible / not accessible" verd
 - 11 rule engines reported violations (Axe/Deque, WAVE, HTML CodeSniffer, QualWeb, Alfa/Siteimprove, IBM Accessibility Checker, ASLint, Pour, SureA11y, Html Checker API, Testaro)
 
 ### Highest-priority issues (23) — most impactful for disabled users
+
 | Issue | Impact on a user |
 |---|---|
 | **contrastAA** (contrast poor) | Content is difficult to read |
@@ -40,6 +43,7 @@ That said, Kilotest doesn't hand you a single "accessible / not accessible" verd
 | **ariaAttributeBad / ariaMissing / attributeBad / attributeValueBad / metaCharsetLate / parentBad / scriptElementBad / targetEmpty / landmarkInNav** | Invalid/improper markup and ARIA — improper behavior, and text may display incorrectly |
 
 ### High-priority issues worth flagging for accessibility
+
 - **animationLong** (long/repetitive animation) — motion-sensitive users may be harmed
 - **spontaneousMotion** (content moves spontaneously) — motion-sensitive users may be harmed
 - **fontSmall** (small font), **lineHeightLow** (low line height), **font/line-height absolute** — text hard to read / can't be resized
@@ -49,9 +53,11 @@ That said, Kilotest doesn't hand you a single "accessible / not accessible" verd
 - **activeEmbedding**, **roleBad**, **landmarkConfusion**, **h1Not1** — page structure hard for helpers to describe
 
 ## Bottom line
+
 Kilotest's data suggests the Paralympic home page is **not currently fully accessible**. It carries 23 highest-priority issues — including poor text contrast, hidden/wrong keyboard focus, unnamed links and form controls, and unnameable figures/iframes — each of which directly impairs screen-reader, keyboard, low-vision, and motion-sensitive users.
 
 A few caveats:
+
 - Kilotest's audit is an automated, front-end-only check — it flags rule violations, not a definitive WCAG compliance determination, and automated tools miss some issues that manual testing catches.
 - You can drill deeper into any specific issue (the offending elements and the exact rule diagnoses) or pull the full 2 MB JSON report if you want the complete machine-readable detail.
 

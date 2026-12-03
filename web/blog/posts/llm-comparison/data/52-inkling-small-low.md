@@ -11,4 +11,6 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes — Kilotest has tested it (site `s-btxlaz`). It reports findings for one page, which can be retrieved via its report ID.

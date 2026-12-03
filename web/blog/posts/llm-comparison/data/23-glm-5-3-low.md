@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest answers this question. It has tested the IPC home page (`https://www.paralympic.org/`), and its latest report (ID `261128T2330-aam`, completed 2026-11-28) shows that the page is **not** fully accessible.
 
 ## Overall result

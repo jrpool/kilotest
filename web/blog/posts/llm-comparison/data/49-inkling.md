@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes — Kilotest does answer that question. It has tested the home page of the **International Paralympic Committee** (`https://www.paralympic.org/`) and published a report (`261128T2330-aam`, completed2026-11-28).
 
 **What it reports:** The page has significant accessibility barriers. Key findings include:

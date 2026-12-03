@@ -11,6 +11,8 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest’s [latest report](https://kilotest.com/listIssues.html/261128T2330-aam), completed November 28, 2026, found accessibility barriers on the [International Paralympic Committee home page](https://www.paralympic.org/). It reported **77 issues** across accessibility, usability, and web standards: 23 highest priority, 16 high, 11 low, and 27 lowest.
 
 The reported barriers include:

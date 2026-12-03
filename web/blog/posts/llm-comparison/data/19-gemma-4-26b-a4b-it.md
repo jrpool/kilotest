@@ -11,18 +11,23 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest can answer this question. It has previously tested the home page of the International Paralympic Committee and generated a report.
 
 According to the latest report (dated November 28, 2026), the home page of the International Paralympic Committee (`https://www.paralympic.org/`) has several accessibility issues.
 
-### **Summary of Findings**
+## **Summary of Findings**
+
 The report identifies a total of **857 elements** as violators across various issues. The issues are categorized by priority as follows:
+
 *   **Highest Priority:** 23 issues
 *   **High Priority:** 16 issues
 *   **Low Priority:** 11 issues
 *   **Lowest Priority:** 27 issues
 
-### **Key Accessibility Issues Reported**
+## **Key Accessibility Issues Reported**
+
 The report highlights several significant problems that could impact users with disabilities:
 
 *   **High/Highest Impact Issues:**

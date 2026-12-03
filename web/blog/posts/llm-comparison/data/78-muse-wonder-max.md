@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 ## Short answer
 
 Yes. Kilotest has tested the International Paralympic Committee site, and its latest report indicates that the home page is **not fully accessible**. Kilotest does not issue a simple pass or fail verdict, but it found many high-priority barriers that would affect users of assistive technologies, keyboard-only users, users with low vision, motion-sensitive users, and users with motor disabilities.
@@ -18,10 +20,10 @@ Yes. Kilotest has tested the International Paralympic Committee site, and its la
 ## What Kilotest tested
 
 - Site: International Paralympic Committee (`s-btxlaz`)
-- Tested page: “home”, at https://www.paralympic.org/
+- Tested page: “home”, at `https://www.paralympic.org/`
 - Latest report: `261128T2330-aam`, completed 2026-11-28T23:32:00Z, two days before the Kilotest response dated 2026-12-01
 - Report status: Kilotest states that no later report about the page exists
-- Full report for web users: https://kilotest.com/listIssues.html/261128T2330-aam
+- Full report for web users: `https://kilotest.com/listIssues.html/261128T2330-aam`
 
 Kilotest tested the page with an ensemble of rule engines covering accessibility, usability, HTML, CSS, ARIA, and WCAG. Eleven engines reported at least one violation: Accessibility Checker, Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, and WAVE.
 

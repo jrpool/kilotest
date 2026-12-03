@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 ## Short answer: partially, not definitively
 
 Kilotest has tested the exact page—the International Paralympic Committee’s [home page](https://www.paralympic.org/), listed as `home`—and has substantial findings. But it does **not** give a simple “accessible” or “inaccessible” verdict, nor does it certify that the page works for every user with a disability. It reports automated accessibility, usability, and web-standards violations, with estimated user impacts and priorities. Kilotest’s documentation says priorities are rough heuristics, rule engines can miss or misclassify defects, and human/assistive-technology testing remains necessary ([Kilotest documentation](https://kilotest.com/llms-full.txt); [accessibility-testing tutorial](https://kilotest.com/tutorialWeb.html)).

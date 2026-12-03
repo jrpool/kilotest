@@ -11,11 +11,13 @@ prompt_variant: kilotest prefix
 cost_usd: null
 ---
 
+# Response
+
 Yes — Kilotest has tested the page
 
 Kilotest has a very recent accessibility report for the **International Paralympic Committee's home page**:
 
-**International Paralympic Committee — Home page**
+## International Paralympic Committee — Home page
 
 # **77 issues**
 
@@ -23,19 +25,19 @@ Latest report completed November 28, 2026
 
 # **23**
 
-**Highest priority**
+## Highest priority
 
 # **16**
 
-**High priority**
+## High priority
 
 # **11**
 
-**Low priority**
+## Low priority
 
 # **27**
 
-**Lowest priority**
+## Lowest priority
 
 **857** elements reported as violators of one or more rules.
 
@@ -49,7 +51,7 @@ Report ID: 261128T2330-aam
 
 The 39 highest- and high-priority issues are particularly significant. Here are the findings, grouped by their implications for users with disabilities.
 
-**Screen-reader accessibility**
+## Screen-reader accessibility
 
 - Invalid ARIA attributes.
 - Missing ARIA attributes.
@@ -64,7 +66,7 @@ The 39 highest- and high-priority issues are particularly significant. Here are 
 - Invalid or missing parent elements.
 - Duplicate element IDs.
 
-**Keyboard accessibility**
+## Keyboard accessibility
 
 - Hidden focusable elements.
 - Conflicts between element focusability and operability.
@@ -72,7 +74,7 @@ The 39 highest- and high-priority issues are particularly significant. Here are 
 - Controls embedded inside links or buttons.
 - Small and closely spaced interactive targets.
 
-**Visual accessibility**
+## Visual accessibility
 
 - Poor text contrast.
 - Small fonts.
@@ -81,7 +83,7 @@ The 39 highest- and high-priority issues are particularly significant. Here are 
 - CSS that prevents proper device rotation.
 - Visible form labels that do not match their accessible names.
 
-**Other technical problems**
+## Other technical problems
 
 - Invalid HTML attributes and attribute values.
 - Invalid CSS.

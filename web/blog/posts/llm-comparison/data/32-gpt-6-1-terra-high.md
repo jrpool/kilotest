@@ -11,6 +11,8 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
+# Response
+
 Kilotest provides **evidence of accessibility barriers**, but not a definitive yes-or-no answer for every user with a disability.
 
 Its latest [report on the IPC home page](https://kilotest.com/listIssues.html/261128T2330-aam), completed November 28, 2026, identified **77 issue categories** and 857 elements with reported violations. It rated 23 categories highest priority and 16 high priority.

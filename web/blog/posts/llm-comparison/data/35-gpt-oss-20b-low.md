@@ -11,13 +11,16 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 **Yes – Kilotest has already tested the ICP “home” page and published a detailed accessibility report.**
 
 The page was examined on **2026‑11‑28** and the report is identified as `261128T2330-aam`.
 
 ---
 
-### What the report shows
+## What the report shows
+
 | Priority | Number of issues | Example verifications |
 |----------|-----------------|------------------------|
 | **Highest** | 23 | violations such as missing or bad ARIA attributes, un‑named form controls, invalid roles, and contrast failures. |
@@ -28,7 +31,7 @@ The page was examined on **2026‑11‑28** and the report is identified as `261
 - **Total violators recorded**: 857 elements flagged across the page.
 - The test was run in a normal Chromium instance (no reduced‑motion preference) and employed 13 rule‑engines, 10 of which reported violations.
 
-### Highlights of the most significant accessibility problems
+## Highlights of the most significant accessibility problems
 
 | Issue | Impact on a user | Typical cause |
 |-------|------------------|---------------|
@@ -42,7 +45,7 @@ The page was examined on **2026‑11‑28** and the report is identified as `261
 
 ---
 
-### Bottom line
+## Bottom line
 
 Kilotest reports that **the ICP home page is **not fully accessible** for users with disabilities**.  The report lists a wide range of issues at all priority levels, with particular strength of problems in the *highest* and *high* categories such as missing ARIA attributes, contrast failures, duplicated IDs, and focus‑navigation bugs.  Addressing these would significantly improve WCAG compliance for screen‑reader and keyboard users.
 

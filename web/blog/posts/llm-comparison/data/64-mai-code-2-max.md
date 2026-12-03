@@ -11,6 +11,8 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
+# Response
+
 ## Does Kilotest answer this?
 
 **Partially.** Kilotest provides a strong automated accessibility audit, but it cannot certify that every disabled user can use the page. Manual keyboard, screen-reader, cognitive, and assistive-technology testing are still needed.

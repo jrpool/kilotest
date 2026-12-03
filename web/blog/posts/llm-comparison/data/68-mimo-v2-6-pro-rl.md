@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 ## Short answer
 
 **Yes.** Kilotest has already tested the home page of the International Paralympic Committee — [https://www.paralympic.org/](https://www.paralympic.org/) (site `s-btxlaz`, page "home"). Its latest report (`261128T2330-aam`, completed 2026-11-28, i.e. 4 days ago) shows the page is **not accessible**: it contains many barriers for users with disabilities.

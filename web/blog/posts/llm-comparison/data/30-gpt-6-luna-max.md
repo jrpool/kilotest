@@ -11,6 +11,8 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
+# Response
+
 I’ll check Kilotest’s site and report data for the International Paralympic Committee’s home page.
 
 **Yes, in the sense that Kilotest has tested the International Paralympic Committee’s home page and reports accessibility findings.** Its report isn’t a definitive pass/fail verdict on whether the site is accessible.

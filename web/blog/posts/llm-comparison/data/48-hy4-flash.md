@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has tested the International Paralympic Committee’s [home page](https://www.paralympic.org/). Its latest [report](https://kilotest.com/listIssues.html/261128T2330-aam) was completed on November 28, 2026, and is not a simple pass/fail accessibility certification; it lists detected front-end violations and their effects on users.
 
 The report found:

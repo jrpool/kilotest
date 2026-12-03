@@ -11,10 +11,13 @@ prompt_variant: none
 cost_usd: null
 ---
 
-Yes. Kilotest has a current accessibility report for the International Paralympic Committee’s home page (https://www.paralympic.org/).
+# Response
+
+Yes. Kilotest has a current accessibility report for the International Paralympic Committee’s home page (`https://www.paralympic.org/`).
 The latest report was completed on **2026‑11‑28 23:32** and is identified by the report ID `261128T2330‑aam` (see [`listIssues`](https://kilotest.com/listIssues.html/261128T2330-aam) for a full breakdown).
 
-### What the report says
+## What the report says
+
 The page has **857 elements that violated accessibility rules** and the report groups the violations by priority:
 
 | Priority | # Issues |
@@ -24,7 +27,8 @@ The page has **857 elements that violated accessibility rules** and the report g
 | Low      | 11 |
 | Lowest   | 27 |
 
-#### Key findings
+### Key findings
+
 | Issue ID | Summary | Most‑contributing rule engines |
 |----------|---------|--------------------------------|
 | `contrastAA` | *Contrast poor* (high‑impact visual‑accessibility issue) | Accessibility Checker, Alfa, Axe, HTML CodeSniffer, Pour, SureA11y, WAVE |
@@ -36,5 +40,6 @@ The page has **857 elements that violated accessibility rules** and the report g
 
 Besides these high‑priority issues, the report also flags numerous lower‑priority concerns such as missing titles, broken internal links, out‑of‑order headings, and elements with suspicious CSS or HTML.
 
-### Bottom line
+## Bottom line
+
 Kilotest does answer your question and, according to the most recent data, the IPC home page **is not fully accessible**—it contains dozens of high‑priority accessibility violations that would hinder many users with disabilities.

@@ -11,15 +11,17 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has tested the home page, and its latest report indicates substantial accessibility barriers rather than full accessibility.
 
 ## What Kilotest found
 
 - Site: International Paralympic Committee (identifier: `s-btxlaz`)
-- Page: “home” at https://www.paralympic.org/ (identifier: `p-x4h2rpiw`)
+- Page: “home” at `https://www.paralympic.org/` (identifier: `p-x4h2rpiw`)
 - Latest report: `261128T2330-aam`, completed 2026-11-28T23:32:00Z (2 days before the Kilotest response on 2026-11-30)
 - An earlier report from the same day also exists: `261128T2327-ggc`
-- Web view of the latest report: https://kilotest.com/listIssues.html/261128T2330-aam
+- Web view of the latest report: `https://kilotest.com/listIssues.html/261128T2330-aam`
 
 Kilotest tested the page with Testaro against about 1,300 rules from 12 rule engines. All 13 listed engines were able to test the page (the count exceeds 12 because Html Checker appears in two forms), and 11 engines reported violations. Kilotest classified the violations into about 380 possible issue types.
 

@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest answers it, at least in part: it has a tested report on the IPC home page. Short answer: the home page is **not** accessible according to Kilotest; it reports 77 issue types and 857 violating elements, 39 of the issues at the two highest priority levels.
 
 ## What Kilotest has

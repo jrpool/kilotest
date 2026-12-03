@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest can answer this, but only partially. It does not issue an “accessible: yes/no” verdict; it reports violations found by automated rule engines, so it can demonstrate accessibility problems but cannot certify full accessibility (it misses things like alt-text quality, reading order, and cognitive load). Here is what its report on the IPC homepage says.
 
 ## What Kilotest tested
@@ -39,4 +41,4 @@ High-priority issues add motion and pointer concerns: `animationLong` and `spont
 
 Kilotest’s evidence indicates the homepage has substantial, machine-detectable accessibility defects across screen-reader, keyboard, contrast, and motion categories: far from clean. But treat this as “definitely problematic,” not “definitively inaccessible,” since automated engines cover only part of WCAG.
 
-Public report: https://kilotest.com/listIssues.html/261128T2330-aam (full JSON: https://kilotest.com/fullReport.json/261128T2330-aam). I can drill into any issue to list the specific violating elements, or request a retest if you want fresher results.
+Public report: `https://kilotest.com/listIssues.html/261128T2330-aam` (full JSON: `https://kilotest.com/fullReport.json/261128T2330-aam`). I can drill into any issue to list the specific violating elements, or request a retest if you want fresher results.

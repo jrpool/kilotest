@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has a report on the home page of the International Paralympic Committee (`https://www.paralympic.org/`), completed 2026-11-28 (report `261128T2330-aam`, the later of two reports that day). It does not give a single yes or no. It reports rule violations that can block or impair access.
 
 The automated test used twelve rule engines and about 1,300 rules. Eleven engines reported violations. None failed to run. The report groups those violations into **77 issues** affecting **857 elements**.
@@ -48,4 +50,4 @@ Highest-priority issues (and the stated impact on a user):
 
 High-priority issues include long or repetitive animation (harm to a motion-sensitive user), invalid code that may prevent a helper from working, invalid CSS, focusability and operability in conflict, obsolete elements and attributes, small or closely spaced click targets, small font, a visible label that is not in the accessible name, and inputs named only by a placeholder.
 
-Kilotest covers automated checks only. It does not replace testing with disabled users or with assistive technology. The same data is at https://kilotest.com/listIssues.html/261128T2330-aam.
+Kilotest covers automated checks only. It does not replace testing with disabled users or with assistive technology. The same data is at `https://kilotest.com/listIssues.html/261128T2330-aam`.

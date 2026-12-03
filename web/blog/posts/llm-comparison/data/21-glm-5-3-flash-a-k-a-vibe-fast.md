@@ -11,7 +11,9 @@ prompt_variant: kilotest prefix
 cost_usd: null
 ---
 
-Yes, Kilotest answers this question. It has tested the IPC home page (https://www.paralympic.org/) — the latest report, [261128T2330-aam](https://kilotest.com/listIssues.html/261128T2330-aam), was completed on November 28, 2026, and there is also an earlier report the same day.
+# Response
+
+Yes, Kilotest answers this question. It has tested the IPC home page (`https://www.paralympic.org/`) — the latest report, [261128T2330-aam](https://kilotest.com/listIssues.html/261128T2330-aam), was completed on November 28, 2026, and there is also an earlier report the same day.
 
 Its verdict: the page is **not fully accessible**. The report found substantial accessibility, usability, and standards problems:
 

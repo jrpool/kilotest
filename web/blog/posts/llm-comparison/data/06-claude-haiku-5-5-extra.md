@@ -11,7 +11,9 @@ prompt_variant: none
 cost_usd: null
 ---
 
-Yes, Kilotest has tested it. The International Paralympic Committee is in Kilotest with one tested page, the home page at https://www.paralympic.org/. The latest report finished on November 28, 2026.
+# Response
+
+Yes, Kilotest has tested it. The International Paralympic Committee is in Kilotest with one tested page, the home page at `https://www.paralympic.org/`. The latest report finished on November 28, 2026.
 
 Kilotest doesn't give a pass/fail accessibility verdict. It lists rule violations, and this report is long. Eleven of the 13 rule engines that tested the page reported violations. The report flags 857 elements across 77 issue types, which Kilotest ranks by priority: 23 highest, 16 high, 11 low, and 27 lowest.
 
@@ -29,4 +31,5 @@ Two caveats. These are automated checks run in a default emulated Chromium setup
 I can pull the specific elements behind any of these issues, such as the contrast failures, or request a retest if the page has changed since November 28.
 
 Sources:
+
 - [Kilotest report for the IPC home page (261128T2330-aam)](https://kilotest.com/listIssues.html/261128T2330-aam)

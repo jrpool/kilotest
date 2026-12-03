@@ -11,6 +11,8 @@ prompt_variant: kilotest prefix
 cost_usd: null
 ---
 
+# Response
+
 Significant accessibility problems reported
 
 **Yes. Kilotest directly answers this question**, and its latest report identifies substantial accessibility problems on the International Paralympic Committee’s home page.
@@ -47,23 +49,23 @@ Here are examples of actual problems identified in the report.
 
 Some particularly revealing examples from the underlying diagnoses:
 
-**1. Poor color contrast**
+## 1. Poor color contrast
 
 The heading "GAMES NEWS" uses green text (#00a651) against a pale green background (#e6f6ed). Its contrast ratio is only 2.85:1, below the WCAG AA requirement of 3:1 for large text.
 
-**2. Unnamed links**
+## 2. Unnamed links
 
 A link pointing to the Paralympic Games page has no accessible name. A screen-reader user consequently cannot reliably determine what the link does.
 
-**3. Keyboard navigation**
+## 3. Keyboard navigation
 
 The "Skip to main content" link was reported as focusable but not reachable through Tab navigation.
 
-**4. Search functionality**
+## 4. Search functionality
 
 The homepage search field has only a placeholder, "Search and press Enter," and no accessible name available to assistive technology.
 
-**5. Animation**
+## 5. Animation
 
 A continuously repeating animation was identified in the translation-menu component, without an apparent mechanism to pause, stop, or hide it.
 

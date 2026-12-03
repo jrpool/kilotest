@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest does answer this question. It has tested the home page of the International Paralympic Committee (`https://www.paralympic.org/`) and found **significant accessibility problems**. Here's a summary of what the report says:
 
 ---
@@ -28,6 +30,7 @@ Yes, Kilotest does answer this question. It has tested the home page of the Inte
 ## Issues by Priority
 
 ### 🔴 Highest Priority — 23 issues
+
 These have the most severe impact on users with disabilities. Key examples include:
 
 | Issue | Impact on User |
@@ -43,6 +46,7 @@ These have the most severe impact on users with disabilities. Key examples inclu
 | **parentBad / scriptElementBad** | Items can't be properly operated |
 
 ### 🟠 High Priority — 16 issues
+
 Examples include:
 
 | Issue | Impact on User |
@@ -56,9 +60,11 @@ Examples include:
 | **fontSmall** | Text is difficult to read |
 
 ### 🟡 Low Priority — 11 issues
+
 Examples: `fontSizeAbsolute`, `lineHeightAbsolute`, `decorativeElementExposed`, `scrollRisk`
 
 ### ⚪ Lowest Priority — 27 issues
+
 Examples: `allCaps`, `allItalics`, `ariaRedundant`, `inconsistentButtonStyles`, `zIndexNotZero`
 
 ---

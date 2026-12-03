@@ -11,16 +11,19 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has tested the International Paralympic Committee home page and the results are retrievable.
 
 * Site in Kilotest: **International Paralympic Committee** `s-btxlaz`
-* Page in Kilotest: **home** `p-x4h2rpiw` – https://www.paralympic.org/
+* Page in Kilotest: **home** `p-x4h2rpiw` – `https://www.paralympic.org/`
 * Latest report: `261128T2330-aam`
   * completion date and time: 2026-11-28T23:32:00.000Z
   * days since the report was completed: 4
   * whether a later report about the same page exists: false
 
 Test setup used in the report:
+
 * job definition: native results reported = false, standardized results reported = true
 * browser type used: chromium, device emulated: default
 * rule engines that tried to test the page: Accessibility Checker, Alfa, ASLint, Axe, Editoria11y, Html Checker, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE
@@ -73,13 +76,16 @@ High priority issues include, e.g.:
 Full issue list and drill-down is available via listIssues for the report.
 
 Report details:
-* https://kilotest.com/api/listIssues/261128T2330-aam
-* Web view: https://kilotest.com/listIssues.html/261128T2330-aam
+
+* `https://kilotest.com/api/listIssues/261128T2330-aam`
+* Web view: `https://kilotest.com/listIssues.html/261128T2330-aam`
 
 Page listing:
-* https://kilotest.com/api/listPages/s-btxlaz
+
+* `https://kilotest.com/api/listPages/s-btxlaz`
 
 Site listing entry for International Paralympic Committee:
+
 * identifier s-btxlaz, count of tested pages 1
 
 The presence of 23 highest-priority and 16 high-priority classified issues, with 857 violator elements, indicates the home page is not fully accessible to users with disabilities as tested on 2026-11-28.

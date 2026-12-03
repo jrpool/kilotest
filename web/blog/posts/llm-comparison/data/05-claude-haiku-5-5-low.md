@@ -11,7 +11,9 @@ prompt_variant: none
 cost_usd: null
 ---
 
-Yes, Kilotest has a report on it. The International Paralympic Committee is in Kilotest's list of tested sites, and its home page, https://www.paralympic.org/, has been tested. The latest report was completed on 2026-11-28 at 23:32 UTC, so it's about a day old.
+# Response
+
+Yes, Kilotest has a report on it. The International Paralympic Committee is in Kilotest's list of tested sites, and its home page, `https://www.paralympic.org/`, has been tested. The latest report was completed on 2026-11-28 at 23:32 UTC, so it's about a day old.
 
 The report found violations, which means the home page fails a number of automated checks. It does not by itself establish whether the page is usable by people with disabilities overall. Kilotest ran 13 rule engines, and 11 reported violations. Across 857 elements, it classified the findings into issues by priority:
 

@@ -2,7 +2,7 @@
 run: 43
 model: Grok 4.5
 platform: Grok
-reported_as: "Grok 4.5 {a.k.a. Grok) Fast"
+reported_as: "Grok 4.5 (a.k.a. Grok) Fast"
 effort: Fast
 reasoning_effort: null
 context: null
@@ -11,15 +11,19 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 **Yes, Kilotest answers this.** It is a front-end quality testing service that audits web pages for accessibility (among other things: usability and W3C standards including HTML, CSS, ARIA, and WCAG). It runs an ensemble of about a dozen rule engines (Axe, WAVE, Accessibility Checker, Alfa, HTML CodeSniffer, QualWeb, and others) against roughly 1,300 rules and groups violations into ~380 issues.
 
-### International Paralympic Committee home page
+## International Paralympic Committee home page
+
 - **Site**: International Paralympic Committee (`s-btxlaz`)
 - **Page tested**: home (`https://www.paralympic.org/`)
 - **Latest report**: `261128T2330-aam` (completed 2026-11-28; about 1 day old at the time of query)
 - There is also an earlier report from a few minutes before.
 
-### What the report shows
+## What the report shows
+
 The page is **not fully accessible**. Kilotest found substantial problems:
 
 | Priority   | Count of issues |
@@ -34,6 +38,7 @@ The page is **not fully accessible**. Kilotest found substantial problems:
 - Rule engines that reported violations include Accessibility Checker (IBM), Alfa, ASLint, Axe, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE, and the W3C HTML Checker API.
 
 **Examples of highest-priority issues** (these directly affect users with disabilities):
+
 - Poor contrast (`contrastAA`)
 - Invalid or missing ARIA attributes
 - Unnamed controls, inputs, links, image links, figures, and iframes

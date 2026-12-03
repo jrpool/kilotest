@@ -11,14 +11,18 @@ prompt_variant: none
 cost_usd: null
 ---
 
-Yes — Kilotest has tested the International Paralympic Committee home page (https://www.paralympic.org/). The latest report (261128T2330-aam, completed 2026-11-28, 4 days before this query) uses 13 rule engines (Axe, WAVE, Accessibility Checker, QualWeb, HTML CodeSniffer, etc.), and it does not find the page fully accessible:
+# Response
+
+Yes — Kilotest has tested the International Paralympic Committee home page (`https://www.paralympic.org/`). The latest report (261128T2330-aam, completed 2026-11-28, 4 days before this query) uses 13 rule engines (Axe, WAVE, Accessibility Checker, QualWeb, HTML CodeSniffer, etc.), and it does not find the page fully accessible:
 
 Key findings from the report:
+
 - 77 issues total: 23 highest priority, 16 high, 11 low, 27 lowest
 - 857 elements reported as violators
 - 11 of 13 engines reported violations (e.g., Accessibility Checker, Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE)
 
 Notable accessibility-related issues include:
+
 - Poor contrast (highest priority, 7 engines)
 - Missing/invalid ARIA attributes and roles (ariaMissing, ariaAttributeBad, roleBad — highest priority)
 - Unnamed images, links, buttons, inputs, figures, and iframes (image link not named, link not named, input not named, figure not named, iframe not named — several highest priority)

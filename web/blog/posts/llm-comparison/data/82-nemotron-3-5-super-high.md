@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest does answer this question. Here is what it reports for the International Paralympic Committee's home page.
 
 ## Summary

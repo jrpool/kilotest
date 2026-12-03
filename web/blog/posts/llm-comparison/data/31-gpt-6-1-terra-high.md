@@ -11,6 +11,8 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
+# Response
+
 **Partly.** Kilotest tested the [IPC home page](https://www.paralympic.org/) and reports potential accessibility barriers, but an automated test cannot determine whether it is accessible to every user.
 
 Its [latest report](https://kilotest.com/listIssues.html/261128T2330-aam), completed November 28, 2026, identified **77 issue categories**, including 23 rated highest priority. Findings include:

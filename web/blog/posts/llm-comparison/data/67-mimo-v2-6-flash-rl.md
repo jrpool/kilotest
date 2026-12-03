@@ -11,11 +11,13 @@ prompt_variant: none
 cost_usd: null
 ---
 
-I'll start by getting an overview of Kilotest and checking which sites have been tested.The International Paralympic Committee has been tested. Let me look at its tested pages.The home page (https://www.paralympic.org/) has been tested — latest report is 261128T2330-aam. Let me pull the issues from that report.**Yes — Kilotest answers this question directly.** The International Paralympic Committee site is in Kilotest's catalog, and its home page, [https://www.paralympic.org/](https://www.paralympic.org/), has been audited. Kilotest tests front-end quality — accessibility, usability, and W3C web standards — by running the page through an ensemble of 12 rule engines (Axe, WAVE, HTML CodeSniffer, QualWeb, IBM Accessibility Checker, etc.) covering ~1,300 rules, including WCAG, ARIA, HTML, and CSS checks.
+# Response
+
+I'll start by getting an overview of Kilotest and checking which sites have been tested.The International Paralympic Committee has been tested. Let me look at its tested pages.The home page (`https://www.paralympic.org/`) has been tested — latest report is 261128T2330-aam. Let me pull the issues from that report.**Yes — Kilotest answers this question directly.** The International Paralympic Committee site is in Kilotest's catalog, and its home page, [https://www.paralympic.org/](https://www.paralympic.org/), has been audited. Kilotest tests front-end quality — accessibility, usability, and W3C web standards — by running the page through an ensemble of 12 rule engines (Axe, WAVE, HTML CodeSniffer, QualWeb, IBM Accessibility Checker, etc.) covering ~1,300 rules, including WCAG, ARIA, HTML, and CSS checks.
 
 ## The report
 
-- **Page:** home, https://www.paralympic.org/
+- **Page:** home, `https://www.paralympic.org/`
 - **Latest report:** [`261128T2330-aam`](https://kilotest.com/listIssues.html/261128T2330-aam), completed **November 28, 2026** (4 days ago); no later report exists
 - **Engines:** all 13 engines that attempted the page succeeded; **11 of them reported violations**
 - **Result:** **77 distinct issues** affecting **857 page elements**, broken down by priority: **23 highest, 16 high, 11 low, 27 lowest**

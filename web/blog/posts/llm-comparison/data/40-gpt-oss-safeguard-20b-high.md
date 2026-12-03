@@ -11,9 +11,11 @@ prompt_variant: none
 cost_usd: null
 ---
 
-**Answer**
+# Response
 
-Yes—Kilotest has already run a full accessibility audit of the International Paralympic Committee’s home page (https://www.paralympic.org/).
+## Answer
+
+Yes—Kilotest has already run a full accessibility audit of the International Paralympic Committee’s home page (`https://www.paralympic.org/`).
 The latest report (ID **261128T2330‑aam**, completed 28 Nov 2026) shows that the page contains **857 violating elements** in total, with:
 
 | Priority | Count | Commentary |
@@ -41,7 +43,7 @@ The latest report (ID **261128T2330‑aam**, completed 28 Nov 2026) shows th
 
 The Kilotest audit shows that the IP C home page **does not meet accessibility best‑practice standards**. Many high‑priority violations—especially in the areas of ARIA landmarks, contrast, keyboard focus, and content structure—are present, meaning that people using screen readers, keyboard navigation, or other assistive devices would encounter barriers to accessing the site.
 
-**Where to see the full report**
+## Where to see the full report
 The complete, machine‑readable report is available as JSON:
 <https://kilotest.com/api/getReport/261128T2330-aam>
 

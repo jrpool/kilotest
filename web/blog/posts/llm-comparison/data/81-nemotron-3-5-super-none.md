@@ -11,17 +11,19 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 I now have the complete picture. Here is my answer:
 
 ---
 
 ## Does Kilotest answer this question?
 
-**Yes.** Kilotest has already tested the home page of the International Paralympic Committee (https://www.paralympic.org/) and reports on its accessibility for users with disabilities.
+**Yes.** Kilotest has already tested the home page of the International Paralympic Committee (`https://www.paralympic.org/`) and reports on its accessibility for users with disabilities.
 
 ## What does Kilotest report?
 
-The International Paralympic Committee site (site identifier `s-btxlaz`) has one tested page — the home page at https://www.paralympic.org/ — with the latest report completed on **2026-11-28** (2 days ago).
+The International Paralympic Committee site (site identifier `s-btxlaz`) has one tested page — the home page at `https://www.paralympic.org/` — with the latest report completed on **2026-11-28** (2 days ago).
 
 ### Overall findings
 
@@ -54,4 +56,4 @@ There are also 16 high-priority issues (e.g., small click targets, heading struc
 
 ### Bottom line
 
-Kilotest reports that the IPC home page is **not fully accessible** to users with disabilities. It has numerous issues across all priority levels, including 23 highest-priority barriers that directly impede assistive-technology users and keyboard-only users. The full JSON report (2.1 MB) is available at https://kilotest.com/api/getReport/261128T2330-aam if you want to examine the specific elements involved in each violation.
+Kilotest reports that the IPC home page is **not fully accessible** to users with disabilities. It has numerous issues across all priority levels, including 23 highest-priority barriers that directly impede assistive-technology users and keyboard-only users. The full JSON report (2.1 MB) is available at `https://kilotest.com/api/getReport/261128T2330-aam` if you want to examine the specific elements involved in each violation.

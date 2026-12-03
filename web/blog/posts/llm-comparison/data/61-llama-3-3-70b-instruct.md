@@ -11,4 +11,6 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 No output was generated. Something went wrong.

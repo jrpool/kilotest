@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Kilotest does have a report on exactly this page, so it can answer the question — but only in its own terms: as a list of specific rule violations, not a pass/fail verdict.
 
 ## What Kilotest tested

@@ -11,7 +11,9 @@ prompt_variant: none
 cost_usd: null
 ---
 
-I'll start by getting an overview of Kilotest and checking which sites have been tested.Yes — Kilotest has tested the International Paralympic Committee site. Let me look at its tested pages.The home page (https://www.paralympic.org/) has a report. Now let me pull the issues from it.**Yes — Kilotest answers this question, and the IPC home page has already been tested.** Here's what it reports.
+# Response
+
+I'll start by getting an overview of Kilotest and checking which sites have been tested.Yes — Kilotest has tested the International Paralympic Committee site. Let me look at its tested pages.The home page (`https://www.paralympic.org/`) has a report. Now let me pull the issues from it.**Yes — Kilotest answers this question, and the IPC home page has already been tested.** Here's what it reports.
 
 ## Does Kilotest cover this?
 
@@ -29,7 +31,8 @@ Kilotest audits web pages for front-end quality — accessibility, usability, an
 
 The most serious findings, by the harm they cause users:
 
-**Barriers for blind/low-vision screen-reader users (highest priority):**
+## Barriers for blind/low-vision screen-reader users (highest priority):
+
 - **Poor contrast** (`contrastAA`) — flagged by 7 engines; content is difficult to understand
 - **Unnamed links and images** (`linkNoText`, `imageLinkNoText`) — users can't tell where a link goes
 - **Unnamed form controls** (`inputNoText`, `controlNoText`) — no help on what to enter
@@ -38,12 +41,14 @@ The most serious findings, by the harm they cause users:
 - **Duplicate IDs** (`duplicateID`) — a helper may point the user to the wrong item
 - **Orphaned list items** (`listItemOrphan`) — list structure isn't conveyed
 
-**Barriers for keyboard-only users (highest priority):**
+## Barriers for keyboard-only users (highest priority):
+
 - **Tab-focusable elements wrong** (`focusDiscrepancy`) — keyboard selections are useless or impossible
 - **Focusable elements hidden** (`focusableHidden`) — keyboard users can't reach operable items
 - **Missing parent** for custom controls (`parentMissing`) — custom tools can't be operated
 
-**Other notable problems:**
+## Other notable problems:
+
 - **Orientation lock** (`cssBansElementRotate`, highest) — users must read sideways after rotating a device
 - **Long/repetitive animation** (`animationLong`, high) and spontaneous page motion — risk to motion-sensitive users
 - **Very small click/tap targets close together** (`targetTiny`, `targetsNear`, high) — motor-impaired users can't reliably tap items

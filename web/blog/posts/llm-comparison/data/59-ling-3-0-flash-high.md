@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest answers this question — and it has already tested the home page of the International Paralympic Committee. Here is what the report says:
 
 ---

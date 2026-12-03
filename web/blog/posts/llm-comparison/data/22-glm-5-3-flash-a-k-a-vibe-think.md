@@ -11,9 +11,11 @@ prompt_variant: kilotest prefix
 cost_usd: null
 ---
 
-Kilotest does cover this. The International Paralympic Committee site has been tested (1 page), so let me pull the page details and its issues.**Yes, Kilotest answers this question.** It has tested the IPC home page (https://www.paralympic.org/) and published a report about it ([report page on Kilotest](https://kilotest.com/listIssues.html/261128T2330-aam)).
+# Response
 
-**What it reports:**
+Kilotest does cover this. The International Paralympic Committee site has been tested (1 page), so let me pull the page details and its issues.**Yes, Kilotest answers this question.** It has tested the IPC home page (`https://www.paralympic.org/`) and published a report about it ([report page on Kilotest](https://kilotest.com/listIssues.html/261128T2330-aam)).
+
+## What it reports:
 
 The latest test ([report 261128T2330-aam](https://kilotest.com/listIssues.html/261128T2330-aam), completed November 28, 2026) ran 13 rule engines (Axe, HTML CodeSniffer, QualWeb, WAVE, IBM Accessibility Checker, Alfa, the W3C HTML Checkers, and others); all 13 ran successfully and 11 reported violations.
 

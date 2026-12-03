@@ -11,20 +11,22 @@ prompt_variant: none
 cost_usd: null
 ---
 
-**Short answer**
+# Response
+
+## Short answer
 
 Kilotest has tested exactly that page, but it does not answer “accessible or not” with a single verdict. It reports automated rule violations. Its latest report shows that the page is **not fully accessible**: there are clear WCAG failures, alongside many lower-priority issues and some likely false positives. A manual audit is still needed for a definitive conclusion.
 
-**The report**
+## The report
 
-- Page: IPC home page, https://www.paralympic.org/
+- Page: IPC home page, `https://www.paralympic.org/`
 - Latest report: `261128T2330-aam`, completed 2026-11-28, 2 days ago
 - Coverage: 13 rule engines attempted the page; 11 reported violations
 - Result: **77 issues affecting 857 elements**
 - Priority mix: 23 highest, 16 high, 11 low, 27 lowest
-- Report page: https://kilotest.com/listIssues.html/261128T2330-aam
+- Report page: `https://kilotest.com/listIssues.html/261128T2330-aam`
 
-**Clear, high-confidence barriers**
+## Clear, high-confidence barriers
 
 - **Contrast (WCAG 1.4.3):** 6 elements fail AA contrast. The visible “GAMES NEWS” heading is 2.85:1, below the 3:1 minimum for large text.
 - **Search fields (WCAG 4.1.2, 1.3.1):** 2 search inputs rely on the placeholder “Search and press Enter” and have no accessible name.
@@ -36,11 +38,11 @@ Kilotest has tested exactly that page, but it does not answer “accessible or n
 - **Visible label not in name (WCAG 2.5.3):** 13 elements, including the “ES” language button whose accessible name is “open language”.
 - **Small targets (WCAG 2.5.5, 2.5.8):** 123 targets below the enhanced size, 6 very small targets, and 27 pairs too close together.
 
-**Lower-priority findings**
+## Lower-priority findings
 
 The remaining issues are mostly hygiene or enhanced-level items: 179 redundant roles, 146 invalid `title` attributes, 123 small targets, 91 AAA contrast failures, 78 new-tab links without warning, 69 non-zero z-index values, 67 all-caps text elements, 36 low line-height elements, 32 vague link names, 30 non-URL link destinations, 28 inconsistent heading styles, 26 elements outside landmarks, 26 inconsistent link styles, 15 inconsistent button styles, 12 buttons without visible names, and smaller counts of label, tabindex, and heading problems.
 
-**Likely false positives**
+## Likely false positives
 
 - `linkNoText` (5) and `imageLinkNoText` (6): the links contain images with descriptive alt text, such as “About the Paralympic Games”, and the logo has alt “IPC logo”.
 - `figureNoText` (5): all five figures contain images with alt text.
@@ -52,6 +54,6 @@ The remaining issues are mostly hygiene or enhanced-level items: 179 redundant r
 
 The priority labels reflect potential impact, not confirmation, so several highest-priority items are among the false positives above. The job also used a default desktop Chromium emulation, so mobile and assistive-technology behavior may differ.
 
-**Bottom line**
+## Bottom line
 
 Kilotest’s report is strong evidence that the page has real accessibility barriers, so it is not fully accessible. It is not a conformance certificate, and the false positives mean it needs triage. The highest-value fixes are the AA contrast failure, the unlabeled search fields and cookie switches, the invalid roles on navigation lists and carousel articles, the duplicate ID, the broken skip link, and the small or crowded targets. A manual audit with a screen reader and keyboard-only testing would confirm the full picture. The report is 2 days old; if the site has changed, I can request a retest.

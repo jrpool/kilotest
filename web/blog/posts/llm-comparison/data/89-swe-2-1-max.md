@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, partially. Kilotest has tested the exact home page, `https://www.paralympic.org/`, but it does not provide a binary “accessible” or “inaccessible” certification. It provides automated evidence of accessibility, usability, and standards problems. That evidence indicates substantial barriers, so the page should not be considered fully accessible without remediation and manual verification.
 
 ## Latest Kilotest report

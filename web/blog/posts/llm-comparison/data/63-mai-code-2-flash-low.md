@@ -11,9 +11,11 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has tested the International Paralympic Committee home page:
 
-- Page: https://www.paralympic.org/
+- Page: `https://www.paralympic.org/`
 - Latest report: `261128T2330-aam`
 - Completed: November 28, 2026
 - 857 elements reported as violating accessibility rules

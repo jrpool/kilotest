@@ -11,9 +11,11 @@ prompt_variant: none
 cost_usd: 0.16
 ---
 
+# Response
+
 **Yes—but Kilotest provides automated test evidence, not a definitive accessibility verdict.** It has tested the [International Paralympic Committee home page](https://www.paralympic.org/), and its [latest report](https://kilotest.com/listIssues.html/261128T2330-aam), completed **28 November 2026**, identifies substantial accessibility barriers.
 
-### Overall results
+## Overall results
 
 The report contains **77 issue categories**, using Kilotest’s own priority classifications:
 
@@ -24,7 +26,7 @@ The report contains **77 issue categories**, using Kilotest’s own priority cla
 
 It records **857 element-level violations**. These cover accessibility, usability, and web-standards problems, so they should not all be interpreted as separate WCAG failures.
 
-### Notable accessibility findings
+## Notable accessibility findings
 
 | Finding | What Kilotest reports |
 |---|---|
@@ -35,7 +37,7 @@ It records **857 element-level violations**. These cover accessibility, usabilit
 | **Broken within-page navigation** | The **“Go to footer”** link points to `#si-footer`, but [no such anchor exists](https://kilotest.com/listDiagnoses.html/internalLinkBroken/261128T2330-aam/1894). |
 | **Other barriers** | The report also includes invalid ARIA or attributes, duplicate IDs, structural errors, animation/motion concerns, very small targets, and visible labels not matching accessible names. |
 
-### Bottom line
+## Bottom line
 
 The report **does not support treating the home page as accessible without qualification**. It indicates potentially significant barriers for screen-reader users, keyboard-only users, and people with low vision or motion sensitivity.
 

@@ -11,7 +11,9 @@ prompt_variant: mcp server suffix
 cost_usd: null
 ---
 
-### 1. Does Kilotest answer this question?
+# Response
+
+## 1. Does Kilotest answer this question?
 
 **Only partially—it provides factual evidence about rule violations rather than a yes/no verdict on accessibility.**
 
@@ -22,7 +24,7 @@ cost_usd: null
 
 ---
 
-### 2. What Kilotest reports for the IPC home page
+## 2. What Kilotest reports for the IPC home page
 
 Using the Kilotest MCP server (`listSites` → `listPages` → `listIssues` → `listViolators` → `listDiagnoses`):
 
@@ -36,7 +38,7 @@ Using the Kilotest MCP server (`listSites` → `listPages` → `listIssues` → 
   * **Low priority:** 11 issues
   * **Lowest priority:** 27 issues
 
-#### Multi-engine issues reported by Kilotest (`highest` and `high` priority)
+### Multi-engine issues reported by Kilotest (`highest` and `high` priority)
 
 | Issue ID | Kilotest summary | Priority | WCAG | Engines reporting | Sample violating elements / diagnoses reported |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -52,7 +54,7 @@ Using the Kilotest MCP server (`listSites` → `listPages` → `listIssues` → 
 | `roleBad` | role invalid (*“User cannot get help on the nature of an item”*) | high | — | **2** (`ibm`, `axe`) | Invalid ARIA `role` assignments. |
 | `landmarkConfusion` | landmarks not distinctly named (*“User cannot get help on how some of the page is organized”*) | high | — | **2** (`axe`, `pour`) | Multiple landmarks of the same type without distinguishing names. |
 
-#### Other notable `highest`- and `high`-priority single-engine issues reported by Kilotest
+### Other notable `highest`- and `high`-priority single-engine issues reported by Kilotest
 
 * **Unnamed controls & figures (`highest` / `high`):** `inputNoText` (`HTML CodeSniffer`, 2 `<input>` elements `#989` and `#1003`), `controlNoText` (`Pour`, `<input>` `#989`), `inputOnlyPlaceholder` (`Testaro`), `linkNoText` (`QualWeb`), and `figureNoText` (`Accessibility Checker`).
 * **Keyboard & focus issues (`highest` / `high`):** `focusDiscrepancy` (`Testaro` rule `focAll`, WCAG SC 2.1.1: **115 focusable elements**—including `Skip to main content` and top navigation links—reported as not reached during Tab navigation), `focusableHidden` (`ASLint`), and `focusableOperable` (`Testaro`).
@@ -61,7 +63,7 @@ Using the Kilotest MCP server (`listSites` → `listPages` → `listIssues` → 
 
 ---
 
-### 3. My interpretation of those results
+## 3. My interpretation of those results
 
 Based on the findings Kilotest reported—not as a statement made by Kilotest itself—the International Paralympic Committee home page **currently has meaningful accessibility barriers for users with disabilities**, despite appearing to include third-party accessibility-widget markup (e.g., `data-uw-rm-heading` and injected jump links, several of which were themselves flagged for low contrast or unnamed `<iframe>` issues):
 

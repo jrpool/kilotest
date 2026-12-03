@@ -11,11 +11,13 @@ prompt_variant: none
 cost_usd: null
 ---
 
-**Answer**
+# Response
 
-Yes – Kilotest has already tested the International Paralympic Committee’s home page (https://www.paralympic.org/) and produced a full accessibility report.
+## Answer
 
-**What the report says**
+Yes – Kilotest has already tested the International Paralympic Committee’s home page (`https://www.paralympic.org/`) and produced a full accessibility report.
+
+## What the report says
 
 * The most recent test was completed on **2026‑11‑28 23:32 UTC** (report ID `261128T2330-aam`).
 * The page was evaluated by 12 accessibility rule engines (Axe, WAVE, Testaro, etc.).
@@ -41,12 +43,12 @@ Yes – Kilotest has already tested the International Paralympic Committee�
 
 * The report also notes **no later report** exists, so this is the current assessment.
 
-**How to view the full details**
+## How to view the full details
 
 * **Issue list (level 2)** – `https://kilotest.com/listIssues.html/261128T2330-aam`
 * **Specific issue details** – e.g., `https://kilotest.com/listViolators/contrastAA/261128T2330-aam`
 * **Full JSON report** – `https://kilotest.com/api/getReport/261128T2330-aam` (≈ 2.1 MB)
 
-**Bottom line**
+## Bottom line
 
 Kilotest confirms that the IPC home page has numerous accessibility violations, including several high‑priority problems that affect users with disabilities (ARIA misuse, missing labels, colour‑contrast failures, focusability issues, etc.). Addressing the highest‑priority items would be the first step toward improving accessibility for assistive‑technology users.

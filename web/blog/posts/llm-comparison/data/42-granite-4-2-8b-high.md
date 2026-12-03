@@ -11,7 +11,9 @@ prompt_variant: none
 cost_usd: null
 ---
 
-Yes, Kilotest directly answers the question about whether the IPC home page (https://www.paralympic.org/) is accessible to users with disabilities. It does so by testing the page automatically against ~1,300 rules from 12 rule engines (including Axe, WCAG-focused tools like Accessibility Checker, Alfa, ASLint, etc.) and classifying the violations into structured issues with priorities.
+# Response
+
+Yes, Kilotest directly answers the question about whether the IPC home page (`https://www.paralympic.org/`) is accessible to users with disabilities. It does so by testing the page automatically against ~1,300 rules from 12 rule engines (including Axe, WCAG-focused tools like Accessibility Checker, Alfa, ASLint, etc.) and classifying the violations into structured issues with priorities.
 
 Here is what Kilotest’s latest report (identifier `261128T2330-aam`, completed on 2026‑11‑28) reports for the IPC home page:
 
@@ -24,7 +26,7 @@ Here is what Kilotest’s latest report (identifier `261128T2330-aam`, completed
 
 **Total elements reported as violators:** 857.
 
-**Interpretation for the accessibility question:**
+## Interpretation for the accessibility question:
 The report shows that the IPC home page has multiple violations across all priority levels, including several highest‑priority accessibility issues (missing or invalid ARIA attributes, unlabeled buttons/links/figures, improper landmark usage, small/low‑contrast text, and potentially harmful animations). Therefore, based on Kilotest’s automated testing results, **the home page is not fully accessible to all users with disabilities**—there are concrete issues that need to be addressed (especially the highest‑priority items). Kilotest provides a detailed, machine‑readable report with issue descriptions, priorities, and links to the specific page elements that exhibit each issue, which can be used to guide remediation.
 
 If you would like to see the full JSON report, drill down into specific issue details (e.g., list the elements causing `contrastAA` or `ariaMissing`), or request a retest after fixes, just let me know which level you’d like to explore.

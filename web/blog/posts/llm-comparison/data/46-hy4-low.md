@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 ## Short answer
 
 **Yes—partly.** Kilotest has tested the exact page, the International Paralympic Committee’s **home** page at `https://www.paralympic.org/` ([page listing](https://kilotest.com/listPages.html/s-btxlaz)). But it does **not** give a single, definitive “accessible / inaccessible” verdict. It publishes rule-engine findings about front-end quality—accessibility, usability, HTML/CSS/ARIA and WCAG-related issues—not a certification or a test with disabled users.

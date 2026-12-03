@@ -11,9 +11,11 @@ prompt_variant: none
 cost_usd: 2.24
 ---
 
+# Response
+
 I'll check what Kilotest has on the International Paralympic Committee's home page and report what it finds.
 
-**Partly.** Kilotest has tested that page (https://www.paralympic.org/, report completed today at 3:32 PM Pacific), but it gives no yes/no accessibility verdict. It reports rule violations found by automated engines, and on that evidence the page has real barriers.
+**Partly.** Kilotest has tested that page (`https://www.paralympic.org/`, report completed today at 3:32 PM Pacific), but it gives no yes/no accessibility verdict. It reports rule violations found by automated engines, and on that evidence the page has real barriers.
 
 ## Overall numbers
 

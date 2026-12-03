@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes. Kilotest has tested the [International Paralympic Committee home page](https://www.paralympic.org/) and reports substantial accessibility barriers.
 
 **Latest report:** [Kilotest report 261128T2330-aam](https://kilotest.com/listIssues.html/261128T2330-aam), completed November 28, 2026.

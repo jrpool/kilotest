@@ -11,12 +11,14 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest answers this question. It has tested the Paralympic home page, and its latest report shows that the page has substantial accessibility defects. Here is what it reports:
 
 ## Test overview
 
-- Page tested: https://www.paralympic.org/ (the “home” page of the International Paralympic Committee site)
-- Latest report: `261128T2330-aam`, completed 2026-11-28 (two days ago), viewed at https://kilotest.com/listIssues.html/261128T2330-aam
+- Page tested: `https://www.paralympic.org/` (the “home” page of the International Paralympic Committee site)
+- Latest report: `261128T2330-aam`, completed 2026-11-28 (two days ago), viewed at `https://kilotest.com/listIssues.html/261128T2330-aam`
 - 13 rule engines ran (Axe, WAVE, IBM Accessibility Checker, Alfa, QualWeb, Testaro, and others); all could test the page, and 11 of them reported violations
 - Result: 77 distinct issues, affecting 857 elements on the page
 

@@ -11,6 +11,8 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, Kilotest can answer whether the International Paralympic Committee’s home page (`https://www.paralympic.org/`) is accessible to users with disabilities. The tool runs automated accessibility testing against the page and produces a detailed report that classifies violations into issues (e.g., contrast problems, missing/invalid ARIA attributes, focusability conflicts, naming issues for controls/links/images, etc.).
 
 For the home page (page identifier `p-x4h2rpiw`, report ID `261128T2330-aam`), the latest report (generated on 2026‑11‑28) found:

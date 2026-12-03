@@ -11,11 +11,13 @@ prompt_variant: none
 cost_usd: null
 ---
 
+# Response
+
 Yes, in part. Kilotest has tested the International Paralympic Committee home page at `https://www.paralympic.org/`, but it does not issue a simple “accessible” or “inaccessible” verdict. It reports automatically detectable accessibility, usability, HTML, CSS, ARIA, and WCAG problems.
 
 Latest report: [261128T2330-aam](https://kilotest.com/listIssues.html/261128T2330-aam), completed 2026-11-28 at 23:32 UTC.
 
-### Summary of findings
+## Summary of findings
 
 - 77 distinct issue types were reported.
 - 857 elements were reported as violators.
@@ -26,7 +28,7 @@ Latest report: [261128T2330-aam](https://kilotest.com/listIssues.html/261128T233
   - Lowest: 27
 - 13 rule engines attempted the test; 11 reported violations.
 
-### Highest-priority problems included
+## Highest-priority problems included
 
 - Poor text contrast at the WCAG AA level.
 - Links, image links, form inputs, buttons, iframes, and figures without accessible names.
@@ -38,7 +40,7 @@ Latest report: [261128T2330-aam](https://kilotest.com/listIssues.html/261128T233
 - Invalid parent-child relationships affecting assistive technology.
 - Invalid landmark structure within navigation.
 
-### High-priority problems included
+## High-priority problems included
 
 - Very small or closely packed click targets.
 - Interactive controls nested inside links or buttons.
@@ -49,6 +51,6 @@ Latest report: [261128T2330-aam](https://kilotest.com/listIssues.html/261128T233
 - Form inputs using placeholders instead of reliable labels.
 - Indistinct articles and landmarks.
 
-### Interpretation
+## Interpretation
 
 Kilotest does not certify WCAG conformance or prove accessibility for every user with a disability. Nevertheless, the number and severity of the reported problems are strong evidence that the page has substantial accessibility barriers, particularly for screen-reader users, keyboard-only users, users with low vision, users with motor impairments, and motion-sensitive users. Based on this report, the home page should not be regarded as accessible without substantial remediation and subsequent manual and assistive-technology testing.

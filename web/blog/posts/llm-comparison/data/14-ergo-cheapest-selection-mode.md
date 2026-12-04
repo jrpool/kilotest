@@ -29,7 +29,7 @@ It records **857 element-level violations**. These cover accessibility, usabilit
 ## Notable accessibility findings
 
 | Finding | What Kilotest reports |
-|---|---|
+| --- | --- |
 | **Insufficient contrast** | [Six elements](https://kilotest.com/listViolators.html/contrastAA/261128T2330-aam) were flagged under WCAG 1.4.3. The **“GAMES NEWS”** heading had a contrast ratio of **2.85:1**, where **3:1** was required for that large text. Skip links were also flagged. |
 | **Unnamed links and controls** | [Five empty links](https://kilotest.com/listViolators.html/linkNoText/261128T2330-aam) had no accessible name. The search input was reported as having [no name available to accessibility APIs](https://kilotest.com/listDiagnoses.html/inputNoText/261128T2330-aam/989), despite its placeholder text. |
 | **Keyboard-navigation problems** | Testaro reported that the **“Skip to main content”** link and numerous navigation, search, article, and footer controls were focusable but were not reached during its Tab-navigation check. |

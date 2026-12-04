@@ -26,7 +26,7 @@ Yes — Kilotest has tested the IPC home page and its report does address access
 The report flags **77 distinct issues** across **857 elements** reported as violating one or more rules. By severity:
 
 | Priority | Issue count |
-|---|---|
+| --- | --- |
 | Highest | 23 |
 | High | 16 |
 | Low | 11 |

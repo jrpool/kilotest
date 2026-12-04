@@ -25,7 +25,7 @@ Kilotest ran the page against ~1,300 rules from 13 rule engines (IBM Accessibili
 ## Highest-priority issues (most impactful for disabled users)
 
 | Issue | Impact on users |
-|---|---|
+| --- | --- |
 | **Contrast poor** (WCAG AA failures, flagged by 7 engines) | Content difficult to understand for low-vision users |
 | **Tab-focusable elements wrong** / **focusable element hidden** | Keyboard-only users can't navigate or operate items properly |
 | **Link not named**, **image link not named**, **input not named**, **control not named** | Screen-reader users get no help understanding links and form fields |

@@ -28,7 +28,7 @@ Yes, Kilotest answers this question — and it has already tested the home page 
 ### Overall Results
 
 | Metric | Value |
-|---|---|
+| --- | --- |
 | Distinct issues found | **77** |
 | Elements reported as violators | **857** |
 | **Highest** priority issues | **23** |
@@ -45,7 +45,7 @@ The page was found to have significant accessibility, usability, and web standar
 These are the issues most relevant to users with disabilities:
 
 | Issue | Summary | Impact on a User |
-|---|---|---|
+| --- | --- | --- |
 | **contrastAA** | Contrast poor | Content is difficult to understand *(flagged by 7 engines)* |
 | **ariaAttributeBad** | ARIA attribute invalid | Item behavior violates user expectations |
 | **ariaMissing** | ARIA attribute missing | Item behaves improperly |

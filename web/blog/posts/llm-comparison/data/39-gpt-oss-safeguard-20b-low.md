@@ -20,16 +20,16 @@ The test was run on *`https://www.paralympic.org/`* (report ID **261128T2330
 ## Overview of the accessibility verdict
 
 | Priority | Number of issues |
-|----------|------------------|
-| Highest  | **23** |
-| High     | **16** |
-| Low      | **11** |
-| Lowest   | **27** |
+| --- | --- |
+| Highest | **23** |
+| High | **16** |
+| Low | **11** |
+| Lowest | **27** |
 
 The *highest*‑priority category (critical for WCAG compliance) includes violations such as:
 
 | Issue ID | Summary | Typical impact |
-|----------|---------|----------------|
+| ---------- | --------- | ---------------- |
 | `ariaMissing` | aria attribute missing | Item behaves improperly for screen‑reader users |
 | `ariaAttributeBad` | aria attribute invalid | Confusing or wrong behaviour |
 | `contrastAA` | contrast poor | Text difficult to read for low‑vision users |

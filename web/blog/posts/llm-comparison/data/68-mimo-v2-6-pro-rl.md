@@ -22,7 +22,7 @@ cost_usd: null
 The page was audited by 11 of the 13 rule engines (Axe, IBM Accessibility Checker, Alfa, ASLint, HTML CodeSniffer, WAVE, QualWeb, etc., ~1,300 rules total). The report found **77 issues covering 857 violating elements**, grouped by priority:
 
 | Priority | Issues | Examples |
-|---|---|---|
+| --- | --- | --- |
 | Highest | 23 | Severe barriers to assistive-tech and keyboard users |
 | High | 16 | Serious operability/readability problems |
 | Low | 11 | Usability/structure problems |

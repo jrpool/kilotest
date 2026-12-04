@@ -18,7 +18,7 @@ I'll check what Kilotest has on the IPC home page.
 **Partly.** Kilotest has tested the IPC home page (`https://www.paralympic.org/`), but it doesn't give a yes/no accessibility verdict. It reports rule violations found by automated testing, and the latest report (completed today, Nov 28, 23:32 UTC) finds a lot of them: 77 issues involving 857 page elements.
 
 | Priority | Issues |
-|---|---|
+| --- | --- |
 | Highest | 23 |
 | High | 16 |
 | Low | 11 |

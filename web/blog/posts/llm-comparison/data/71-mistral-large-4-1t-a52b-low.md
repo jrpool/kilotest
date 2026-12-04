@@ -29,7 +29,7 @@ Yes — Kilotest does answer this question. It has tested the International Para
 ## Key highest-priority accessibility barriers found
 
 | Issue (WCAG link) | What it means for users | Examples on the page |
-|---|---|---|
+| --- | --- | --- |
 | **Poor text contrast** (`contrastAA`, WCAG 1.4.3) — flagged by 7 engines | Content difficult to understand for low-vision users | "GAMES NEWS" heading, skip links ("Skip to main content", "Go to header/page content/footer") |
 | **Wrong tab-focusable elements** (`focusDiscrepancy`, WCAG 2.1.1) — ~90 elements | Keyboard-only users cannot reliably operate items | Nav links (PARALYMPIC GAMES, SPORTS, NEWS, IMPACT, IPC), the Search button and input, social-media links (Facebook, Instagram, Twitter, Youtube, TikTok), many "READ MORE" links, footer links |
 | **Control not named** (`controlNoText`, WCAG 1.3.1) | Screen-reader users can't tell how to operate a form item | The search INPUT ("Search Now") |

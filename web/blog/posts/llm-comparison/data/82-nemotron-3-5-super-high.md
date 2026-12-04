@@ -22,7 +22,7 @@ Kilotest has already tested the IPC home page (`https://www.paralympic.org/`). T
 ## Key findings
 
 | Metric | Value |
-|---|---|
+| --- | --- |
 | Total distinct issues identified | 77 |
 | Elements reported as violators | 857 |
 | Rule engines that tested the page | 12 (all succeeded) |
@@ -31,7 +31,7 @@ Kilotest has already tested the IPC home page (`https://www.paralympic.org/`). T
 ### Issues by priority
 
 | Priority | Count | Example impacts |
-|---|---|---|
+| --- | --- | --- |
 | Highest | 23 | Poor color contrast, invalid ARIA attributes, missing image names, broken internal links, non-unique IDs |
 | High | 16 | Long/repetitive animations, keyboard-only users cannot operate items, small targets too close together |
 | Low | 11 | Absolute font sizes, low line height, heading structure illogical |

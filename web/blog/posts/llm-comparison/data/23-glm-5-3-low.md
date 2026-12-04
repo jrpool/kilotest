@@ -21,7 +21,7 @@ Yes, Kilotest answers this question. It has tested the IPC home page (`https://w
 - **77 distinct issues** were found, involving **857 elements** reported as violators.
 
 | Priority | Issue count |
-|---|---|
+| --- | --- |
 | Highest | 23 |
 | High | 16 |
 | Low | 11 |

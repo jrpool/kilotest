@@ -23,7 +23,7 @@ Yes, Kilotest answers this question. It has tested the Paralympic home page, and
 - Result: 77 distinct issues, affecting 857 elements on the page
 
 | Priority | Issue types |
-|---|---|
+| --- | --- |
 | highest | 23 |
 | high | 16 |
 | low | 11 |

@@ -25,7 +25,7 @@ Yes – Kilotest has already tested the International Paralympic Committee�
 * The issues are classified by priority:
 
 | Priority | Number of issues |
-|----------|-------------------|
+| ---------- | ------------------- |
 | **Highest** | 23 |
 | **High** | 16 |
 | **Low** | 11 |

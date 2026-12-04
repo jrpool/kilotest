@@ -22,7 +22,7 @@ The page was examined on **2026‑11‑28** and the report is identified as `261
 ## What the report shows
 
 | Priority | Number of issues | Example verifications |
-|----------|-----------------|------------------------|
+| ---------- | ----------------- | ------------------------ |
 | **Highest** | 23 | violations such as missing or bad ARIA attributes, un‑named form controls, invalid roles, and contrast failures. |
 | **High** | 16 | serious problems such as focus‑navigation conflicts, non‑unique IDs, and poor link modal behaviour. |
 | **Low** | 11 | style‑code problems, duplicated button styles, etc. |
@@ -34,7 +34,7 @@ The page was examined on **2026‑11‑28** and the report is identified as `261
 ## Highlights of the most significant accessibility problems
 
 | Issue | Impact on a user | Typical cause |
-|-------|------------------|---------------|
+| ------- | ------------------ | --------------- |
 | `ariaMissing` | A screen‑reader user cannot detect a control’s function. | Several form elements lack explicit ARIA attributes. |
 | `contrastAA` | Content is hard to read for people with low vision. | Text over backgrounds frequently fails WCAG AA contrast thresholds. |
 | `focusableOperable` | Keyboard‑only users cannot operate interactable items. | Some focusable elements are not operable or are hidden. |

@@ -26,7 +26,7 @@ Yes, Kilotest answers it, at least in part: it has a tested report on the IPC ho
 ## Issue counts by priority
 
 | Priority | Count |
-|---|---|
+| --- | --- |
 | Highest | 23 |
 | High | 16 |
 | Low | 11 |

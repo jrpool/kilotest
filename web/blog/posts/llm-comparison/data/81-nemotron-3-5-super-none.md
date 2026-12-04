@@ -30,7 +30,7 @@ The International Paralympic Committee site (site identifier `s-btxlaz`) has one
 Kilotest tested the page using **12 rule engines** (including IBM Accessibility Checker, Axe/Deque, WAVE, QualWeb, HTML CodeSniffer, SureA11y, and others), with 11 of them reporting rule violations.
 
 | Metric | Value |
-|---|---|
+| --- | --- |
 | **Total distinct issues** | 77 |
 | **Highest-priority issues** | 23 |
 | **High-priority issues** | 16 |

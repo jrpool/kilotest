@@ -26,7 +26,7 @@ Yes — Kilotest has tested the home page of the International Paralympic Commit
 Kilotest classified the findings into **77 distinct issues** affecting **857 elements** on the page. By priority:
 
 | Priority | Issue count |
-|---|---|
+| --- | --- |
 | Highest | 23 |
 | High | 16 |
 | Low | 11 |

@@ -27,7 +27,7 @@ I'll start by getting an overview of Kilotest and checking which sites have been
 The report documents substantial accessibility barriers. The **23 highest-priority issues** (each with a stated user impact) include:
 
 | Issue | What it means for a user with a disability |
-|---|---|
+| --- | --- |
 | `contrastAA` — contrast poor | Low-vision users find content difficult to read (flagged by 7 engines: Axe, WAVE, Alfa, HTML CodeSniffer, IBM, Pour, SureA11y) |
 | `focusDiscrepancy`, `focusableHidden` | Keyboard-only users' tab selections are useless, impossible, or land on hidden elements |
 | `linkNoText`, `imageLinkNoText` | Screen-reader users get no help understanding what a link points to |

@@ -22,7 +22,7 @@ I'll check Kilotest's capabilities and then look for the International Paralympi
 ## The report
 
 | Field | Value |
-|---|---|
+| --- | --- |
 | Page | `home` — `https://www.paralympic.org/` |
 | Site | International Paralympic Committee (`s-btxlaz`) |
 | Latest report ID | `261128T2330-aam` |

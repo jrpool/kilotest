@@ -26,7 +26,7 @@ I'll check what Kilotest has on the International Paralympic Committee's home pa
 ## Findings most likely to affect disabled users
 
 | Who is affected | What Kilotest reports | Reported by |
-|---|---|---|
+| --- | --- | --- |
 | Keyboard users | 115 focusable elements were not reached by Tab navigation, including the "Skip to main content" link and the main navigation links | Testaro |
 | Keyboard and screen reader users | The "Go to footer" shortcut points to an anchor (`#si-footer`) that doesn't exist | ASLint, HTML CodeSniffer, WAVE |
 | Screen reader users | Both search fields (desktop and mobile) have a placeholder but no accessible name | HTML CodeSniffer, Pour, Testaro |

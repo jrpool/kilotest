@@ -34,7 +34,7 @@ Yes, Kilotest does answer this question. It has tested the home page of the Inte
 These have the most severe impact on users with disabilities. Key examples include:
 
 | Issue | Impact on User |
-|---|---|
+| --- | --- |
 | **contrastAA** (poor contrast) | Content is difficult to understand (7 engines flagged this) |
 | **ariaMissing / ariaAttributeBad** | Screen readers can't properly interpret content |
 | **focusableHidden / focusDiscrepancy** | Keyboard-only users can't navigate properly |
@@ -50,7 +50,7 @@ These have the most severe impact on users with disabilities. Key examples inclu
 Examples include:
 
 | Issue | Impact on User |
-|---|---|
+| --- | --- |
 | **activeEmbedding** (control inside link/button) | Users can't reliably click items |
 | **animationLong** | Motion-sensitive users may suffer harm |
 | **hoverIndication** | Users can't explore the page reliably with a mouse |

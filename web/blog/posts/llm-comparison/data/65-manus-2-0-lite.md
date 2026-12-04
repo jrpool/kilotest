@@ -24,7 +24,7 @@ The International Paralympic Committee site (`s-btxlaz`) has one tested page, it
 Kilotest classifies the findings into **77 distinct issues** and **857 elements flagged as violators**:
 
 | Priority | Issues | Examples |
-|---|---|---|
+| --- | --- | --- |
 | Highest | 23 | keyboard focus errors, poor contrast, unnamed links and form controls |
 | High | 16 | obsolete elements, invalid roles, tiny or crowded tap targets |
 | Low | 11 | illogical heading structure, poor link indication, spontaneous motion |
@@ -33,7 +33,7 @@ Kilotest classifies the findings into **77 distinct issues** and **857 elements 
 The issues map to 22 distinct WCAG 2.x success criteria, plus 10 guideline-level concerns. The most consequential findings:
 
 | Finding | WCAG | Elements |
-|---|---|---|
+| --- | --- | --- |
 | Tab-focusable elements wrong (focusable but not reached by Tab, or vice versa) | 2.1.1 | 115 |
 | Attribute values invalid | 1.3.1 | 44 |
 | List items outside a list structure | 1.3.1 | 36 |

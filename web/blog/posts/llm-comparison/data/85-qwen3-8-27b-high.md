@@ -27,7 +27,7 @@ That said, Kilotest doesn't hand you a single "accessible / not accessible" verd
 ### Highest-priority issues (23) — most impactful for disabled users
 
 | Issue | Impact on a user |
-|---|---|
+| --- | --- |
 | **contrastAA** (contrast poor) | Content is difficult to read |
 | **focusableHidden** (focusable element hidden) | Keyboard-only user cannot navigate properly |
 | **focusDiscrepancy** (Tab-focusable elements wrong) | Keyboard-only selections are useless or impossible |

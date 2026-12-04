@@ -21,16 +21,16 @@ The latest report was completed on **2026‑11‑28 23:32** and is identified 
 The page has **857 elements that violated accessibility rules** and the report groups the violations by priority:
 
 | Priority | # Issues |
-|----------|----------|
-| Highest  | 23 |
-| High     | 16 |
-| Low      | 11 |
-| Lowest   | 27 |
+| --- | --- |
+| Highest | 23 |
+| High | 16 |
+| Low | 11 |
+| Lowest | 27 |
 
 ### Key findings
 
 | Issue ID | Summary | Most‑contributing rule engines |
-|----------|---------|--------------------------------|
+| ---------- | --------- | -------------------------------- |
 | `contrastAA` | *Contrast poor* (high‑impact visual‑accessibility issue) | Accessibility Checker, Alfa, Axe, HTML CodeSniffer, Pour, SureA11y, WAVE |
 | `ariaMissing` | *ARIA attribute missing* | SureA11y |
 | `ariaAttributeBad` | *ARIA attribute invalid* | Html Checker API |

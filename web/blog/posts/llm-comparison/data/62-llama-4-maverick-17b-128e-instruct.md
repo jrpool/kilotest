@@ -15,4 +15,4 @@ cost_usd: null
 
 The home page of the International Paralympic Committee has been tested by Kilotest. The site identifier is "s-btxlaz". To get the test results, we need to list the pages of this site.
 
-[listPages(siteID="s-btxlaz")]
+`[listPages(siteID="s-btxlaz")]`

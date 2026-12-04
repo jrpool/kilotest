@@ -19,25 +19,17 @@ Kilotest has a very recent accessibility report for the **International Paralymp
 
 ## International Paralympic Committee — Home page
 
-# **77 issues**
+77 issues
 
 Latest report completed November 28, 2026
 
-# **23**
+23 Highest priority
 
-## Highest priority
+16 High priority
 
-# **16**
+11 Low priority
 
-## High priority
-
-# **11**
-
-## Low priority
-
-# **27**
-
-## Lowest priority
+27 Lowest priority
 
 **857** elements reported as violators of one or more rules.
 

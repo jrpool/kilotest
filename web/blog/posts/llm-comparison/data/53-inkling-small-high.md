@@ -20,7 +20,7 @@ Yes. Kilotest does answer the question — it has tested the home page of the In
 - **Site:** International Paralympic Committee (`s-btxlaz`)
 - **Page tested:** “home” — `https://www.paralympic.org/` (`p-x4h2rpiw`)
 - **Latest report:** `261128T2330-aam` (completed 2026-11-28)
-- **Test setup:** Chromium browser, 12 rule engines (including Axe, WAVE, Alfa, Html Checker API, QualWeb, Pour, ASLint, etc.) [^1^][^2^]
+- **Test setup:** Chromium browser, 12 rule engines (including Axe, WAVE, Alfa, Html Checker API, QualWeb, Pour, ASLint, etc.) [^1][^2]
 
 ## Summary of findings
 
@@ -30,7 +30,7 @@ The report found violations in **77 issue categories**, with this priority break
 - **High:** 16
 - **Low:** 11
 - **Lowest:** 27
-- **Violator elements:** 857 [^2^]
+- **Violator elements:** 857 [^2]
 
 Notable high/highest-impact issues reported include:
 
@@ -43,7 +43,7 @@ Notable high/highest-impact issues reported include:
 - **Duplicate IDs** (`duplicateID`)
 - **Unnamed iframes/figures** (`iframeTitleBad`, `figureNoText`)
 - **Motion/animation risks** (`animationLong`)
-- **Obsolete elements** (`elementObsolete`, `attributeObsolete`) [^2^]
+- **Obsolete elements** (`elementObsolete`, `attributeObsolete`) [^2]
 
 ## Bottom line
 
@@ -51,6 +51,10 @@ Kilotest does not give a simple “pass/fail” accessibility certification, but
 
 Sources:
 
-- Site list confirming the site: [^1^]
-- Page list with report ID: [^2^]
-- Report summary with counts and issues: [^3^]
+- Site list confirming the site: [^1]
+- Page list with report ID: [^2]
+- Report summary with counts and issues: [^3]
+
+[^1]: [Kilotest tested sites and pages](https://kilotest.com/listPages.html/s-btxlaz)
+[^2]: [Kilotest report 261128T2330-aam](https://kilotest.com/listIssues.html/261128T2330-aam)
+[^3]: [Full report JSON for 261128T2330-aam](https://kilotest.com/fullReport.json/261128T2330-aam)

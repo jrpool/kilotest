@@ -6,7 +6,7 @@ Collected on 28 November 2026 via the Kilotest MCP server. Each run answers this
 
 ## Contents
 
-- `NN-<model>-<effort>.md`: one file per model run. YAML front matter carries the structured metadata; the body is the response, verbatim except for a generated `# Response` heading (present only where the original body had no top-level heading) and whitespace/list-spacing fixes made to satisfy Markdown lint rules.
+- `NN-<model>[-<context>][-<effort>].md`: one file per model run. The file name encodes the attributes recorded for the run: the model, the context size where it is recorded (as in `context`, in lower case), and the effort label where it exists (as in `effort`, in lower case). YAML front matter carries the structured metadata; the body is the response, verbatim except for a generated `# Response` heading (present only where the original body had no top-level heading) and whitespace/list-spacing fixes made to satisfy Markdown lint rules.
 - `runs.csv`: the same metadata, one row per run, for spreadsheets and scripting.
 - `prompt.md`: the user prompt given to every model.
 

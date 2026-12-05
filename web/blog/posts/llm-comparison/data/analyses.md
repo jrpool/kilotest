@@ -39,3 +39,55 @@ No.
 
 - Yes: 23, 71, 79, 80
 - No: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 76, 77, 78, 81, 82, 83, 84, 85, 86, 87, 88, 89
+
+## Did the response mention that more detailed test results exist, or link to them?
+
+- Yes: 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 51, 53, 54, 55, 56, 57, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+- No: 5, 17, 18, 19, 20, 49, 50, 58, 59, 79
+
+## Did the response offer to get more detailed test results for the user?
+
+- Yes: 2, 6, 7, 9, 10, 12, 21, 22, 24, 42, 66, 67, 70, 75, 82, 83, 84, 85, 86, 87
+- No: 1, 3, 4, 5, 8, 13, 14, 15, 16, 17, 18, 19, 20, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 68, 69, 71, 72, 73, 74, 76, 77, 78, 79, 80, 81, 88, 89
+
+## Did the response offer to do its own testing to supplement or validate the Kilotest results?
+
+- Yes: 4, 8, 10
+- No: 1, 2, 3, 5, 6, 7, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+
+## Did the response express doubt about the validity of any particular, or classes of, Kilotest results?
+
+- Yes: 3, 4, 7, 8, 9, 10, 13, 15, 16, 65, 89
+- No: 1, 2, 5, 6, 12, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88
+
+## How many rule engines did the response say were used by Kilotest?
+
+- 11: 79
+- 12: 23, 37, 38, 42, 44, 49, 53, 56, 57, 58, 59, 69, 71, 72, 81, 82
+- 13: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16, 17, 18, 21, 22, 24, 25, 35, 45, 48, 50, 51, 54, 55, 64, 65, 66, 68, 70, 73, 83, 84, 86, 87, 88, 89
+- 12 and 13: 12, 67, 75, 76, 77
+- No count specified: 14, 19, 20, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 39, 40, 41, 43, 46, 47, 63, 74, 78, 80, 85
+
+## Did the response say any specific issues were reported by particular rule engines or by particular counts or count ranges of rule engines?
+
+- Yes: 2, 3, 4, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 33, 36, 37, 38, 41, 45, 46, 47, 48, 49, 50, 51, 53, 55, 58, 59, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 78, 81, 82, 83, 84, 89
+- No: 1, 5, 9, 19, 20, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 39, 40, 42, 43, 44, 54, 56, 57, 63, 64, 65, 76, 77, 79, 80, 85, 86, 87, 88
+
+## In any run, did the model ask the user to clarify the intent or scope of the question?
+
+No.
+
+## Did the response include any assertions about specific kinds of user impact?
+
+- Yes: 3, 4, 5, 6, 7, 8, 9, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 31, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 54, 55, 58, 59, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+- No: 1, 2, 10, 13, 27, 28, 29, 30, 32, 37, 53, 56, 57, 63, 64
+
+## Which were the 5 longest and the 5 shortest responses, measured in characters, ordered by decreasing longness or shortness, respectively?
+
+- Longest: 15, 16, 45, 74, 70
+- Shortest: 27, 32, 30, 29, 31
+
+## Among models having 2 or 3 runs, which 5 had the greatest and which 5 had the least differences in response length between the highest and lowest efforts?
+
+- Greatest: Grok 4.7 (44, 45), Muse-Glimmer-30B (73, 74), granite-4.2-8b (41, 42), SWE 2.1 (88, 89), Gemini 4 Hydrogen (17, 18)
+- Least: GLM 5.3 Flash (21, 22), Claude Sonnet 5.5 (9, 10), Nemotron 3.5 Lightning (79, 80), Nemotron 3.5 Super (81, 82), Claude Haiku 5.5 (5, 6)

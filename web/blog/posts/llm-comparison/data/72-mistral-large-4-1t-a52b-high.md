@@ -13,7 +13,7 @@ cost_usd: null
 
 # Response
 
-Yes — the International Paralympic Committee is in Kilotest's tested sites (`s-btxlaz`, 1 tested page). Let me look up its pages and reports.The home page (`https://www.paralympic.org/`) has a report from November 28, 2026. Let me pull its issues.Yes — Kilotest has tested the International Paralympic Committee's home page, and its answer is that **the page is not fully accessible**: it has substantial WCAG/accessibility violations. Here's what Kilotest reports:
+Yes — Kilotest has tested the International Paralympic Committee's home page, and its answer is that **the page is not fully accessible**: it has substantial WCAG/accessibility violations. Here's what Kilotest reports:
 
 ## The test and report
 

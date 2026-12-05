@@ -66,7 +66,7 @@ test('listSites orders sites by name and describes how to drill down and request
   const body = await response();
   const content = body['response content'];
   assert.deepEqual(content['basics about all tested sites'].map(site => site.name), ['A Site', 'Fixture Site']);
-  assert.equal(content['how to list the tested pages of a site'].URL, 'https://kilotest.example.com/api/listPages/{identifier}');
+  assert.equal(content['how to list the tested pages of a site'].URL, 'https://kilotest.example.com/api/listPages/{siteID}');
   assert.equal(content['how to request a test of a page of a site not in this list'].URL, 'https://kilotest.example.com/api/requestNewTest');
   assert.equal(body['tool name'], 'listSites');
   assert.equal(body['this request']['closest ancestor request'], null);

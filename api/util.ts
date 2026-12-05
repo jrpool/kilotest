@@ -96,10 +96,10 @@ export const getToolsFacts = () => ({
     'how to generate more findings': {
       'new testing': 'If no report is available yet about a page, use the requestNewTest tool to request that it be tested, identifying its site by siteID if the site is in the listSites output, or otherwise naming its site by siteName; for immediate testing set the reviewImmediately parameter to true. A request for immediate testing of a page that may already have been tested is referred to management review.',
       'retesting': 'If you believe that the latest report about a page is obsolete (e.g., because the page has been revised), use the requestRetest tool to request that the page be retested; for immediate retesting set its reviewImmediately parameter to true.',
-      'approval': 'Requests are reviewed by management, usually in 1 hour to one day. Orders are reviewed immediately. Reviews result in approval or rejection.',
+      'approval': 'Requests are reviewed by management, usually in 1 hour to one day. Requests with reviewImmediately set to true are reviewed immediately. Reviews result in approval or rejection.',
       'latency': 'An approved test typically finishes in 2 to 4 minutes.',
       'request confirmation': 'After submitting a request and waiting for review by management, you can use the listSites and listPages tools to determine whether the request has been fulfilled: a request for a new test adds a page entry linking to its results, and a retest request adds a later report about the page.',
-      'order confirmation': 'After ordering a test or retest, you will receive a rejection or a report identifier, which you can use to call the awaitTest tool. That tool blocks until the test completes, fails, or a maximum wait time elapses, and then returns the outcome. If you do not call awaitTest, you can wait 2 to 4 minutes and then, if the test is complete, the listIssues tool called with the report identifier will succeed.'
+      'immediate-review confirmation': 'After requesting a test or retest with reviewImmediately set to true, you will receive a rejection or a report identifier, which you can use to call the awaitTest tool. That tool blocks until the test completes, fails, or a maximum wait time elapses, and then returns the outcome. If you do not call awaitTest, you can wait 2 to 4 minutes and then, if the test is complete, the listIssues tool called with the report identifier will succeed.'
     }
   },
   'URL': `${getThisHost()}/mcp`,

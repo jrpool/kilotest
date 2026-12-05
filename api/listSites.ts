@@ -32,9 +32,9 @@ export const response = async () => {
   const responseContent: ResponseContent = {
     'how to list the tested pages of a site': {
       method: 'GET',
-      URL: `${thisHost}/api/listPages/{identifier}`
+      URL: `${thisHost}/api/listPages/{siteID}`
     },
-    'web users can list the tested pages of a site at': `${thisHost}/listPages.html/{identifier}`,
+    'web users can list the tested pages of a site at': `${thisHost}/listPages.html/{siteID}`,
     'basics about all tested sites': sitesBasics,
     'how to request a test of a page of a site not in this list': {
       method: 'POST',

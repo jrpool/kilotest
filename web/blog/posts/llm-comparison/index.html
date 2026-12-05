@@ -10,12 +10,10 @@
     <main class="page">
       <article>
         <h1>How <abbr title="large language models">LLMs</abbr> use testing tools</h1>
-        <p><time datetime="2026-11-29">2 December 2026</time></p>
-        <h2>AI is making testing cheaper</h2>
-        <p><q>What defects does my website exhibit?</q> is at least a 40-trillion-dollar question. There are <a href="https://www.internetlivestats.com/internet-users/">about 400 billion web pages</a> in the world, and the price of a commercial audit for even one type of conformance, accessibility, is typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>.</p>
-        <p>Now website owners can cut their testing cost by asking the above question to an AI agent. The agent can inspect each page and report findings.</p>
-        <h2><strong>How</strong> cheap depends on tool hygiene</h2>
-        <p>The main driver of testing cost is the amount of human-intensive testing left to do after automated testing is complete and any defects it discovers have been corrected. The large language models (<abbr>LLMs</abbr>) of AI agents can best cost-minimize by delegating most of their testing to tools, namely advanced rule engines, then adding their own probabilistic judgments and insights into user needs to produce accurate, comprehensive, and understandable guidance, pointing users to the uncertainties that humans should check.</p>
+        <p><time datetime="2026-11-29">7 December 2026</time></p>
+        <h2>What AI can add</h2>
+        <p>Before one commissions a human-intensive website audit (typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>), it makes sense to run (cheap) automated tests and correct any defects discovered by them. Large language models (<abbr>LLMs</abbr>) can help by mediating between site managers and tools, running appropriate tests, interpreting results, and proposing and implementing corrections. There should then be fewer remaining defects for humans to find.</p>
+        <p>Site managers can choose among model families, particular models, and model configurations, including effort level and context size. Models and configurations vary greatly in cost and execution speed. Do they vary in output, too? In verbosity, clarity, gullibility, hallucination?</p>
         <h2>A trial run</h2>
         <p>Kilotest conducted a quick observational study to compare the tool-use practices of several leading LLMs. The study used the <a href="https://kilotest.com/mcp">Kilotest MCP server</a>, a connector between LLMs and an ensemble of twelve rule engines, running about 1,300 tests.</p>
         <p>This was not a study of whether LLMs decide to use tools or which tools LLMs decide to use. In each case, the LLM was given access to the Kilotest MCP server and asked to use it.</p>

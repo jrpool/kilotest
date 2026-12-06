@@ -8,12 +8,12 @@
   <body class="styled">
     __header__
     <main class="page">
-      <article>
+      <article title="body">
         <h1>How <abbr title="large language models">LLMs</abbr> use testing tools</h1>
         <p><time datetime="2026-11-29">7 December 2026</time></p>
         <h2>What AI can add</h2>
         <p>Before one commissions a human-intensive website audit (typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>), it makes sense to run (cheap) automated tests and correct any defects discovered by them. Large language models (<abbr>LLMs</abbr>) can help by mediating between site managers and tools, running appropriate tests, interpreting results, and proposing and implementing corrections. There should then be fewer remaining defects for humans to find.</p>
-        <p>Site managers can choose among model families, particular models, and model configurations, including effort level and context size. Models and configurations vary greatly in cost and execution speed. Do they vary in output, too? In verbosity, clarity, gullibility, hallucination?</p>
+        <p>Site managers can choose among model families, particular models, and model configurations, including effort level and context size. Models and configurations vary greatly in cost and execution speed. Do they vary in outputmdash;in verbosity, clarity, gullibility, hallucination&mdash;too?</p>
         <h2>A clinical trial</h2>
         <p>I conducted a quick observational study to compare the tool-use practices of several LLMs. The study used the <a href="https://kilotest.com">Kilotest</a> MCP server, a connector between LLMs and MCP tools that conduct web-page tests with an ensemble of twelve rule engines, performing a total of about 1,300 tests and classifying reported defects into about 380 <q>issues</q>.</p>
         <p>This was not a study of <strong>whether</strong> LLMs decide to use tools or <strong>which</strong> tool connectors LLMs decide to use. In each case, the LLM was given access to the Kilotest MCP server and was asked to report test results with Kilotest.</p>
@@ -22,8 +22,42 @@
         <h2>The instructions</h2>
         <p>The user gave the following instruction (the prompt) to each LLM: <q>I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?</q></p>
         <p>The Kilotest MCP server, too, gave the LLM <a href="https://kilotest.com/llms-full.txt">natural-language instructions</a> and formal request and response specifications at the MCP address (<code>https://kilotest.com/mcp</code>).</p>
-        <p>Notice that the user instructions allow for considerable discretion. An LLM could decide to answer the first question with <q>No</q> and say nothing more. Or it could choose to draw on Kilotest data alone, or add its own observations, to provide an answer. It could exercise discretion as to verbosity and decide how factual or speculative to be. Leaving such discretion to the LLM is realistic: Users rarely formulate detailed restrictive prompts.</p>
-        <p>The trial involved 54 different LLMs, drawn from the following 15 model families:</p>
+        <p>Notice that the user instructions allow for considerable discretion. An LLM could decide to answer the first question with <q>No</q> and say nothing more. Or it could choose to draw on Kilotest data alone, or add its own observations, to provide an answer. It could exercise discretion as to verbosity and decide how factual or speculative to be. It could give or withhold advice. Leaving such discretion to the LLM is realistic: Non-expert users typically submit <a href="/Users/pool/Documents/Topics/repos/a11yTesting/kilotest/web/blog/posts/llm-comparison/index.html">short</a>, <a href="https://arxiv.org/abs/2406.01633">underspecified</a> prompts during conversations with LLMs.</p>
+        <p>The trial involved 89 conditions, each with a model specification and a configuration. There were 54 different model specifications, drawn from the following 27 families:</p>
+        <ul>
+          <li>Beam</li>
+          <li>Claude</li>
+          <li>Command</li>
+          <li>DeepSeek</li>
+          <li>Ergo</li>
+          <li>Gemini</li>
+          <li>Gemma</li>
+          <li>GLM</li>
+          <li>GPT</li>
+          <li>gpt-oss</li>
+          <li>Granite</li>
+          <li>Grok</li>
+          <li>Hy</li>
+          <li>Inkling</li>
+          <li>Kimi</li>
+          <li>LFM</li>
+          <li>Ling</li>
+          <li>Llama</li>
+          <li>MAI</li>
+          <li>Manus</li>
+          <li>MiMo</li>
+          <li>MiniMax</li>
+          <li>Mistral</li>
+          <li>Muse</li>
+          <li>Nemotron</li>
+          <li>Qwen</li>
+          <li>SWE</li>
+        </ul>
+        <p>In this list, a family is generally a set of models from one creator, such as Claude models (Haiku, Sonnet, Opus, Fable) from Anthropic. The <q>Manus</q> family is actually a set of agents that select a model or models for each conversation turn.</p>
+        <p>Each model specification was in effect in at least 1 and at most 4 conditions. When 2 or more conditions had the same model specification, they differed in configuration. For example, in one condition low effort and in the other high effort may have been configured.</p>
+      </article>
+      <article title="appendix">
+        <p>The complete list of 54 model specifications is:</p>
         <ul>
           <li>Beam-1.0-501B-A23B</li>
           <li>Claude Fable 5.2</li>
@@ -59,8 +93,8 @@
           <li>LFM2.5-24B-A2B</li>
           <li>LFM3-1.7B</li>
           <li>Ling-3.0-flash</li>
-          <li>LLama-3.3-70B-Instruct</li>
-          <li>LLama-3.1-8B-Instruct</li>
+          <li>Llama-3.3-70B-Instruct</li>
+          <li>Llama-3.1-8B-Instruct</li>
           <li>Llama-4-Maverick-17B-128E-Instruct</li>
           <li>MAI Code 2 Flash</li>
           <li>MAI Code 2</li>

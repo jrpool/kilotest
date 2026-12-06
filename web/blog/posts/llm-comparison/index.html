@@ -3,7 +3,7 @@
   <head>
     __head__
     <meta name="description" content="Comparing large language models as consumers of MCP tools that test websites">
-    <title>How LLMs use testing tools | Kilotest</title>
+    <title>How LLMs use testing tools: A clinical trial | Kilotest</title>
   </head>
   <body class="styled">
     __header__
@@ -14,8 +14,8 @@
         <h2>What AI can add</h2>
         <p>Before one commissions a human-intensive website audit (typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>), it makes sense to run (cheap) automated tests and correct any defects discovered by them. Large language models (<abbr>LLMs</abbr>) can help by mediating between site managers and tools, running appropriate tests, interpreting results, and proposing and implementing corrections. There should then be fewer remaining defects for humans to find.</p>
         <p>Site managers can choose among model families, particular models, and model configurations, including effort level and context size. Models and configurations vary greatly in cost and execution speed. Do they vary in output&mdash;in verbosity, clarity, gullibility, hallucination&mdash;too?</p>
-        <h2>A clinical trial</h2>
-        <p>I conducted a quick observational study to compare the tool-use practices of several LLMs. The study used the <a href="https://kilotest.com">Kilotest</a> MCP server, a connector between LLMs and MCP tools that conduct web-page tests with an ensemble of twelve rule engines, performing a total of about 1,300 tests and classifying reported defects into about 380 <q>issues</q>.</p>
+        <h2>Study design</h2>
+        <p>I conducted a quick clinical trial to compare the tool-use practices of several LLMs. The study used the <a href="https://kilotest.com">Kilotest</a> MCP server, a connector between LLMs and MCP tools that conduct web-page tests with an ensemble of twelve rule engines, performing a total of about 1,300 tests and classifying reported defects into about 380 <q>issues</q>.</p>
         <p>This was not a study of <strong>whether</strong> LLMs decide to use tools or <strong>which</strong> tool connectors LLMs decide to use. In each case, the LLM was given access to the Kilotest MCP server and was asked to report test results with Kilotest.</p>
         <p>This was also not a study of how LLMs use tools to <strong>run</strong> tests. Instead, the LLMs were asked about a web page that Kilotest had recently tested, so the needed data were already retrievable.</p>
         <p>What <strong>was</strong> studied was how LLMs <strong>follow the instructions</strong> both from the user and from the tools that they use, and how LLMs <strong>exercise their discretion</strong> within the constraints defined by those instructions.</p>
@@ -53,8 +53,14 @@
           <li>Qwen</li>
           <li>SWE</li>
         </ul>
-        <p>In this list, a family is generally a set of models from one creator with the same branding and lineage or licensing, such as Claude models (Haiku, Sonnet, Opus, Fable) from Anthropic. The <q>Manus</q> family, though, is actually a set of agents that select a model or models for each conversation turn.</p>
+        <p>In this list, a family is generally a set of models from one creator with the same branding and the same lineage or licensing, such as Claude models (Haiku, Sonnet, Opus, Fable) from Anthropic. The <q>Manus</q> family, though, is actually a set of agents that select a model or models for each conversation turn.</p>
         <p>Each model specification was in effect in at least 1 and at most 4 conditions. When 2 or more conditions had the same model specification, they differed in configuration. For example, Muse Wonder had 2 conditions, with <q>minimal</q> and <q>max</q> effort level, respectively.</p>
+        <h2>Results</h2>
+        <h3>Success versus failure</h3>
+        <p>Command, Inkling Small with low effort, and all 3 Llama conditions were failures. The model either crashed or responded with no relevant content. This left 84 conditions with models in 26 families to analyze.</p>
+        <h3>Verbosity</h3>
+        <p>The responses, measured in character count, varied in length, from a low of 715 to a high of 9906 characters. The median length was 2706 characters. The briefest response came from GPT-6 Luna with 272K context and no reasoning effort. The longest response came from Gemini 4 Carbon with 200K context and low reasoning effort.</p>
+        <p>Evidently, length does not correlate highly with context size or reasoning effort</p>
       </article>
       <article title="appendix">
         <p>The complete list of 54 model specifications is:</p>

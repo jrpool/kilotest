@@ -26,10 +26,10 @@ No.
 
 ### What were the response-length statistics, measured in characters?
 
-- Minimum:
-- Maximum:
-- Mean:
-- Median:
+- Minimum: 715
+- Maximum: 9906
+- Mean: 2931
+- Median: 2706
 
 ### Which were the 5 longest and the 5 shortest responses, measured in characters, ordered by decreasing longness or shortness, respectively?
 

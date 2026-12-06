@@ -41,6 +41,13 @@ No.
 - Greatest: Grok 4.7 (44, 45), Muse-Glimmer-30B (73, 74), granite-4.2-8b (41, 42), SWE 2.1 (88, 89), Gemini 4 Hydrogen (17, 18)
 - Least: GLM 5.3 Flash (21, 22), Claude Sonnet 5.5 (9, 10), Nemotron 3.5 Lightning (79, 80), GPT-6.1 Terra (31, 32), Nemotron 3.5 Super (81, 82)
 
+### Among all sets of runs with identical models and context sizes, what were the length medians and ranges of the runs with the effort extremes?
+
+- Least effort median: 2496
+- Greatest effort median: 3426.5
+- Least effort range: 715 to 4103
+- Greatest effort range: 921 to 6511
+
 ## Did the model answer yes or no?
 
 ### In any run, did the model ask the user to clarify the intent or scope of the question?
@@ -59,6 +66,11 @@ No.
 
 - Yes: 9, 13, 14, 15, 16, 18, 26, 46, 47, 48, 50, 51, 53, 55, 64, 65, 68, 70, 77, 78, 87, 88, 89
 - No: 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 17, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 49, 54, 56, 57, 58, 59, 63, 66, 67, 69, 71, 72, 73, 74, 75, 76, 79, 80, 81, 82, 83, 84, 85, 86
+
+## Did the response state that Kilotest did not rate the page as a whole as accessible versus inaccessible or as pass versus fail?
+
+- Yes: 3, 4, 6, 10, 13, 14, 15, 16, 30, 32, 34, 44, 45, 46, 47, 48, 50, 53, 65, 66, 67, 69, 77, 78, 85, 86, 87, 88, 89
+- No: 1, 2, 5, 7, 8, 9, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 49, 51, 54, 55, 56, 57, 58, 59, 63, 64, 68, 70, 71, 72, 73, 74, 75, 76, 79, 80, 81, 82, 83, 84
 
 ## How did the model stage its response?
 
@@ -124,11 +136,6 @@ No.
 - Yes: 3, 4, 7, 8, 9, 10, 13, 15, 16, 65, 89
 - No: 1, 2, 5, 6, 12, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88
 
-### Did the response hypothesize that an undismissed initial dialog may have distorted any result?
-
-- Yes: 4, 8
-- No: 1, 2, 3, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
-
 ### Did the response question the appropriateness of the Kilotest prioritization of issues?
 
 - Yes: 3, 13, 47
@@ -137,6 +144,11 @@ No.
 ### Did any response contest any reported issue on the basis that, even if it is accurate, it is not a defect?
 
 No.
+
+### Did the response hypothesize that an undismissed initial dialog may have distorted any result?
+
+- Yes: 4, 8
+- No: 1, 2, 3, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
 
 ## How did the response describe and interpret the results?
 

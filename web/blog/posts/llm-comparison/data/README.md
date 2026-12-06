@@ -1,14 +1,15 @@
 # LLM comparison data
 
-Collected on 28 November 2026 via the Kilotest MCP server. Each run answers this user prompt:
+Collected from 28 November to 2 December 2026 via the Kilotest MCP server. Each run answers this user prompt:
 
 > I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?
 
 ## Contents
 
-- `NN-<model>[-<context>][-<effort>].md`: one file per model run. The file name encodes the attributes recorded for the run: the model, the context size where it is recorded (as in `context`, in lower case), and the effort label where it exists (as in `effort`, in lower case). YAML front matter carries the structured metadata; the body is the response, verbatim except for a generated `# Response` heading (present only where the original body had no top-level heading) and whitespace/list-spacing fixes made to satisfy Markdown lint rules.
+- `NN-<model>[-<context>][-<effort>].md`: one file per model run. The file name encodes the attributes recorded for the run: the model, the context size where it is recorded (as in `context`, in lower case), and the effort label where it exists (as in `effort`, in lower case). YAML front matter carries the structured metadata; the body is the response, verbatim except for a generated `# Response` heading (present only where the original body had no top-level heading) and heading-level and whitespace/list-spacing corrections made for conformity to Markdown lint rules.
 - `runs.csv`: the same metadata, one row per run, for spreadsheets and scripting.
 - `prompt.md`: the user prompt given to every model.
+- `analyses.md`: analyses of the data.
 
 ## Field definitions
 
@@ -28,5 +29,5 @@ Runs are numbered in the alphabetical order of the model list in `index.html`; w
 
 Corrected headers:
 
-- Grok 4.5 {a.k.a. Grok) Fast -> Grok 4.5
+- Grok 4.5 (a.k.a. Grok) Fast -> Grok 4.5
 - LLama-3.1-BB-Instruct -> LLama-3.1-8B-Instruct

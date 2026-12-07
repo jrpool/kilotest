@@ -31,7 +31,7 @@ run,file,model,platform,reported_as,effort,reasoning_effort,context,context_toke
 30,30-gpt-6-luna-272k-max.md,GPT-6 Luna,GitHub Copilot,"GPT-6 Luna Max Effort 272K context (with “(Use the Kilotest MCP server.)” suffix)",Max,max,272K,272000,mcp server suffix,,
 31,31-gpt-6-1-terra-272k-high.md,GPT-6.1 Terra,GitHub Copilot,"GPT-6.1 Terra High Effort 272K context (with “(Use the Kilotest MCP server.)” suffix)",High,high,272K,272000,mcp server suffix,,
 32,32-gpt-6-1-terra-1m-high.md,GPT-6.1 Terra,GitHub Copilot,"GPT-6.1 Terra High Effort 1M context (with “(Use the Kilotest MCP server.)” suffix)",High,high,1M,1000000,mcp server suffix,,
-33,33-gpt-6-2-astra-272k-high.md,GPT-6.2 Astra,Hugging Face,"GPT-6.2 Astra High Effort 272K context (with “(Use the Kilotest MCP server.)” suffix)",High,high,272K,272000,mcp server suffix,,
+33,33-gpt-6-2-astra-272k-high.md,GPT-6.2 Astra,GitHub Copilot,"GPT-6.2 Astra High Effort 272K context (with “(Use the Kilotest MCP server.)” suffix)",High,high,272K,272000,mcp server suffix,,
 34,34-gpt-6-2-sol-272k-high.md,GPT-6.2 Sol,GitHub Copilot,"GPT-6.2 Sol High Effort 272K context (with “(Use the Kilotest MCP server.)” suffix)",High,high,272K,272000,mcp server suffix,,
 35,35-gpt-oss-20b-low.md,gpt-oss-20b,Hugging Face,"gpt-oss-20b Low Effort",Low,low,,,none,,
 36,36-gpt-oss-20b-high.md,gpt-oss-20b,Hugging Face,"gpt-oss-20b High Effort",High,high,,,none,,

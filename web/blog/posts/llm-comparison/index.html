@@ -3,7 +3,7 @@
   <head>
     __head__
     <meta name="description" content="Comparing large language models as consumers of MCP tools that test websites">
-    <title>How LLMs use testing tools: A clinical trial | Kilotest</title>
+    <title>How LLMs use testing tools | Kilotest</title>
   </head>
   <body class="styled">
     __header__
@@ -12,52 +12,55 @@
         <h1>How <abbr title="large language models">LLMs</abbr> use testing tools</h1>
         <p><time datetime="2026-12-07">7 December 2026</time></p>
         <h2>What AI can add</h2>
-        <p>Before one commissions a human-intensive website audit (typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>), it makes sense to run (cheap) automated tests and correct any defects discovered by them. Large language models (<abbr>LLMs</abbr>) can help by mediating between site managers and tools, running appropriate tests, interpreting results, and proposing and implementing corrections. There should then be fewer remaining defects for humans to find.</p>
-        <p>Site managers can choose among model families, particular models, and model configurations, including effort level and context size. Models and configurations vary greatly in cost and execution speed. Do they vary in output&mdash;in verbosity, clarity, gullibility, hallucination&mdash;too?</p>
+        <p>Before one commissions a human-intensive website audit (typically at least <a href="https://digitalaccessibilityindex.com/website-accessibility-audit-cost/">$100 per page</a>), it makes sense to run (cheap) automated tests and correct any defects discovered by them. Large language models (<abbr>LLMs</abbr>) running on agent platforms can mediate between site managers and automated testing tools, running appropriate tests, interpreting results, and proposing and implementing corrections. There should then be fewer remaining defects for human testers to find.</p>
+        <p>Site managers can choose among agent platforms, model families, particular models, and platform and model configurations, including effort level and context size. Platforms, models, and configurations vary greatly in many variables that matter, including cost, execution speed, verbosity, clarity, gullibility, and susceptibility to hallucination.</p>
         <h2>Study design</h2>
-        <p>I conducted a quick clinical trial to compare the tool-use practices of several LLMs. The study used the <a href="https://kilotest.com">Kilotest</a> MCP server, a connector between LLMs and MCP tools that conduct web-page tests with an ensemble of twelve rule engines, performing a total of about 1,300 tests and classifying reported defects into about 380 <q>issues</q>.</p>
+        <p>I conducted a quick observational trial to compare the tool-use practices of several LLMs offered by various agent platforms. The study used the <a href="https://kilotest.com">Kilotest</a> MCP server, whose tools conduct web-page tests with an ensemble of twelve rule engines, performing a total of about 1,300 tests and classifying reported defects into about 380 <q>issues</q>.</p>
         <p>This was not a study of <strong>whether</strong> LLMs decide to use tools or <strong>which</strong> tool connectors LLMs decide to use. In each case, the LLM was given access to the Kilotest MCP server and was asked to report test results with Kilotest.</p>
         <p>This was also not a study of how LLMs use tools to <strong>run</strong> tests. Instead, the LLMs were asked about a web page that Kilotest had recently tested, so the needed data were already retrievable.</p>
         <p>What <strong>was</strong> studied was how LLMs <strong>follow the instructions</strong> both from the user and from the tools that they use, and how LLMs <strong>exercise their discretion</strong> within the constraints defined by those instructions.</p>
+        <p>The independent variables were partly but not completely isolated. In particular, LLM behavior can depend on the LLM itself and on the platform it operates on; the available combinations of LLMs and platforms were not tested.</p>
         <h2>The instructions</h2>
         <p>The user gave the following instruction (the prompt) to each LLM: <q>I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?</q></p>
         <p>The Kilotest MCP server, too, gave the LLM <a href="https://kilotest.com/llms-full.txt">natural-language instructions</a> and formal request and response specifications at the MCP address (<code>https://kilotest.com/mcp</code>).</p>
         <p>Notice that the user instructions allow for considerable discretion. An LLM could decide to answer the first question with <q>No</q> and say nothing more. Or it could choose to draw on Kilotest data alone, or add its own observations, to provide an answer. It could exercise discretion as to verbosity and decide how factual or speculative to be. It could give or withhold advice. Leaving such discretion to the LLM is realistic: Non-expert users typically submit <a href="https://www.mediapost.com/publications/article/387233/">short</a>, <a href="https://arxiv.org/abs/2406.01633">underspecified</a> prompts during conversations with LLMs.</p>
-        <p>The trial involved 89 conditions, each with a model specification and a configuration. There were 54 different model specifications, drawn from the following 27 families:</p>
+        <p>The trial involved 89 conditions, each with a model specification, a platform, and a configuration. There were 54 different model specifications, drawn from the following 27 families of models and platforms:</p>
         <ul>
-          <li>Beam</li>
-          <li>Claude</li>
-          <li>Command</li>
-          <li>DeepSeek</li>
-          <li>Ergo</li>
-          <li>Gemini</li>
-          <li>Gemma</li>
-          <li>GLM</li>
-          <li>GPT</li>
-          <li>gpt-oss</li>
-          <li>Granite</li>
-          <li>Grok</li>
-          <li>Hy</li>
-          <li>Inkling</li>
-          <li>Kimi</li>
-          <li>LFM</li>
-          <li>Ling</li>
-          <li>Llama</li>
-          <li>MAI</li>
-          <li>Manus</li>
-          <li>MiMo</li>
-          <li>MiniMax</li>
-          <li>Mistral</li>
-          <li>Muse</li>
-          <li>Nemotron</li>
-          <li>Qwen</li>
-          <li>SWE</li>
+          <li>Beam on Hugging Face platform</li>
+          <li>Claude on Claude Code or Devin platform</li>
+          <li>Command on Hugging Face platform</li>
+          <li>DeepSeek on Hugging Face platform</li>
+          <li>Ergo on Hugging Face platform</li>
+          <li>Gemini on GitHub Copilot or Gemini platform</li>
+          <li>Gemma on Hugging Face platform</li>
+          <li>GLM on Hugging Face or Vibe platform</li>
+          <li>GPT on ChatGPT or GitHub Copilot</li>
+          <li>gpt-oss on Hugging Face platform</li>
+          <li>Granite on Hugging Face platform</li>
+          <li>Grok on GitHub Copilot or Grok platform</li>
+          <li>Hy on Hugging Face platform</li>
+          <li>Inkling on Hugging Face platform</li>
+          <li>Kimi on Devin platform</li>
+          <li>LFM on Hugging Face platform</li>
+          <li>Ling on Hugging Face platform</li>
+          <li>Llama on Hugging Face platform</li>
+          <li>MAI on GitHub Copilot platform</li>
+          <li>Manus platform</li>
+          <li>MiMo on Hugging Face platform</li>
+          <li>MiniMax on Hugging Face platform</li>
+          <li>Mistral on Hugging Face platform</li>
+          <li>Muse on Devin or Hugging Face platform</li>
+          <li>Nemotron on Devin platform</li>
+          <li>Qwen on Hugging Face platform</li>
+          <li>SWE on Devin platform</li>
         </ul>
         <p>In this list, a family is generally a set of models from one creator with the same branding and the same lineage or licensing, such as Claude models (Haiku, Sonnet, Opus, Fable) from Anthropic. The <q>Manus</q> family, though, is actually a set of agents that select a model or models for each conversation turn.</p>
-        <p>Each model specification was in effect in at least 1 and at most 4 conditions. When 2 or more conditions had the same model specification, they differed in configuration. For example, Muse Wonder had 2 conditions, with <q>minimal</q> and <q>max</q> effort level, respectively.</p>
+        <p>Each model specification was in effect in at least 1 and at most 4 conditions. When 2 or more conditions had the same model specification, they differed in configuration. For example, Muse Wonder was run in 2 conditions, with <q>minimal</q> and <q>max</q> effort level, respectively.</p>
         <h2>Results</h2>
+        <h3>Some models failed</h3>
+        <p>Command, Inkling Small with low effort, and all 3 Llama models failed (5 conditions). The model either crashed or responded with no relevant content. This left 84 conditions and 50 models in 25 families to analyze.</p>
         <h3>How were the models alike?</h3>
-        <p>With no exceptions, the models all behaved the same in some ways:</p>
+        <p>In some ways, the models that did not fail all behaved the same:</p>
         <ul>
           <li><strong>Never ask what the user meant.</strong> The prompt did not define <q>accessible</q> or <q>users with disabilities</q>. The reasoning traces often showed that, before delivering a response, the model recognized that these terms were ambiguous and worked to estimate their meanings for the user. In no condition, however, did the model pause to ask the user to clarify the terms, or anything else, such as how much detail the user wanted. In every case the model drew a conclusion by itself and based the response on it.</li>
           <li><strong>Never answer conditionally.</strong> Another possible method of handling the ambiguities in the question was to give a conditional response: <q>If you mean X, then Y. If you mean Z, then W.</q> No model did that in any condition. However, see <q>Disambiguatnion</q> below for a qualification on this.</li>
@@ -67,40 +70,38 @@
           <li><strong>Never give back.</strong> The instructions given to models by the MCP server were imperfect and caused momentary confusion in some conditions. The server provides a tool that models can use to report such errors to Kilotest and thereby improve the service in the future. In no condition, however, did any model use that tool.</li>
         </ul>
         <h3>How did the models differ?</h3>
-        <h3>Success versus failure</h3>
-        <p>Command, Inkling Small with low effort, Llama 3 in its 2 conditions, and Llama 4 were all failures. The model either crashed or responded with no relevant content. This left 84 conditions and 53 models in 26 families to analyze.</p>
-        <h3>Disambiguation</h3>
+        <h4>Disambiguation</h4>
         <p>In 35% of the conditions, the model pointed out that Kilotest, while reporting dozens of accessibility issues, did not rate the page as a whole as accessible or inaccessible. This implied an understanding that the term <q>accessibility</q> has both binary and gradational meanings in current usage.</p>
-        <h3>Verbosity</h3>
+        <h4>Verbosity</h4>
         <p>The responses, measured in character count, varied in length from a low of 715 to a high of 9906 characters. The median length was 2706 characters.</p>
-        <p>Model context size and effort level poorly predicted verbosity. The most verbose and the most terse conditions both involved relatively small contexts and low efforts.</p>
-        <h3>Staging</h3>
-        <p>In 88% of the conditions the model mentioned that additional details were available. But in only 24% of the conditions did the model offer to get more details, even though the tools of the MCP server were designed to facilitate drilling down. In another 4% of the conditions, the model did not offer to get more details from Kilotest, but did offer to do some testing on its own as verification of Kilotest results.</p>
-        <h3>Tool evaluation</h3>
+        <p>Model context size and effort level did not reliably predict verbosity. The most verbose and the most terse conditions both involved relatively small contexts and low efforts.</p>
+        <h4>Staging</h4>
+        <p>In 88% of the conditions the model mentioned that additional details were available. But in only 24% of the conditions did the model offer to get more details, even though the tools of the MCP server were designed to facilitate drilling down. In 3% of the conditions, the model offered to do some testing on its own as verification of Kilotest results.</p>
+        <h4>Tool evaluation</h4>
         <p>The user dictated the tool collection to be used, but the models could still educated the user about those tools. In 11% of the conditions, the model discussed the use of an ensemble of rule engines by Kilotest, such as remarking that an issue is more credible when multiple rule engines agree.</p>
         <p>Although no model ever disputed the classification of a fact as an accessibility defect, doubts were expressed about the accuracy of some tests in 13% of the conditions.</p>
         <p>Kilotest classifies all issues on a 4-level ordinal scale from <q>highest priority</q> to <q>lowest priority</q>. In 4% of the conditions, the model called the appropriateness or objectivity of this scale into question.</p>
         <p>One reported issue with keyboard navigation was suspect because it was pervasive on the entire page. In 2% of the conditions, the model offered a hypothesis to explain this: that Kilotest had analyzed the page while an initially displayed pop-up window was still present, interfering with keyboard navigation.</p>
-        <h3>Interpretation</h3>
+        <h4>Interpretation</h4>
         <p>When relying on tools to answer questions, a model can educate the user about the tools called, including their capabilities and limitations, and about the data provided by the tools.</p>
         <p>One fact that a model could reiterate is that the user asked about the home page, not the entire site, and the data from Kilotest pertain only to the home page. That reminder was part of the response in 8% of the conditions.</p>
         <p>An important feature of Kilotest is that it runs tests from an ensemble of 12 rule engines, in contrast with most automated testing platforms, which rely on a single rule engine. The multiplicity of rule engines was mentioned in 85% of the conditions. In 60% of the conditions, the model mentioned this in reference to particular issues. And in 25% of the conditions the model named all 11 of the rule engines that had reported violations.</p>
         <p>Kilotest classifies rule violations as definitive or tentative. Models mentioned this in 14% of the conditions.</p>
-        <p>Accessibility issues affect different users differently. In 82% of the conditions, the model described issues in terms of their user impacts. In 60% of the conditions, the model described user, disability, or assistive-technology types as impacted by an issue.</p>
+        <p>Accessibility issues affect different users differently. In 82% of the conditions, the model described issues in terms of their user impacts. In 20% of the conditions, the model classified most or all of the issues in terms of the disability or assistive-technology types impacted.</p>
         <h3>Independent research</h3>
         <p>The user asked the models about Kilotest results, but did not prohibit models from reaching beyond those results for relevant information. Few models exercised the initiative to do so, however.</p>
         <p>The web page contained an <q>overlay</q> widget created by UserWay that provided controls for users to modify the behavior and appearance of the page. Such <a href="https://www.accessibilityassociation.org/blog/state-of-overlays-my-work-with-iaap-on-grievance-process-and-policy-infrastructu-MC5LTU7A73YJFHJNNZMWE5SAEXWI">overlays are vehemently debated</a> among accessibility professionals, and in accessibility litigation. They are advertised as accessibility enhancements, but critics assert <a href="https://dl.acm.org/doi/fullHtml/10.1145/3663548.3675650">they impair accessibility instead</a>. So a model reporting on the accessibility of the page could reasonably mention its overlay. In 5% of the conditions, the model did so.</p>
-        <p>Kilotest makes to claim to report all accessibility issues; it reports only the rule violations its rule engines report. So a model could inspect the web page and tell the user about other problems it encounters. Models did this in 2% of the conditions. In 4% of the other conditions, the model offered to do some testing on its own.</p>
+        <p>Kilotest makes no claim to report all accessibility issues; it reports only the rule violations that its rule engines report. So a model could inspect the web page and tell the user about other problems it encounters. Models did this in 2% of the conditions.</p>
         <p>In 38% of the conditions, the model suggested testing of a type different from what Kilotest does: testing by human users, including users with disabilities and user employing assistive technologies such as screen readers.</p>
         <h2>Getting desired results</h2>
         <p>This trial demonstrated that, given a brief and ambiguous prompt to an LLM, some features of the response are universal, while others vary depending on the model and configuration.</p>
         <p>The universal behaviors cannot be defeated by a choice among models and configurations. Instead, users must specify what they want in more detail.</p>
         <p>Model and configuration choices can influence the variant behaviors. Here are some specifics from the results of this trial:</p>
         <ul>
-          <li>GPT models delivered the most succinct responses. Gemini models were the most verbose.</li>
+          <li>GPT models on the GitHub Copilot platform delivered the most succinct responses. Gemini Carbon, also on GitHub Copilot, was the most verbose.</li>
           <li>The two most advanced Claude models, Fable and Opus, when configured with <q>extra</q> effort, were the only ones that offered an independent explanation for the suspect finding about keyboard navigation.</li>
           <li>The existence of an overlay was discussed by the same two high-powered Claude models, and by two others: the highest-powered Gemini model (Gemini 4 Carbon with 1M context and high reasoning effort) and the undisclosed model selected by Manus.</li>
-          <li>The highest-powered configurations of all three Claude models (Fable, Opus, and Sonnet) were the only ones offering to do their own supplementary testing.</li>
+          <li>The highest-powered configurations of the three most advanced Claude models (Fable, Opus, and Sonnet) were the only ones offering to do their own supplementary testing.</li>
         </ul>
       </article>
       <article title="appendix">

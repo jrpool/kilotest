@@ -31,3 +31,7 @@ Corrected headers:
 
 - Grok 4.5 (a.k.a. Grok) Fast -> Grok 4.5
 - LLama-3.1-BB-Instruct -> LLama-3.1-8B-Instruct
+
+## Configuration
+
+All runs on the Hugging Face platform were made with the system-prompt disabled and with the cheapest provider mode. For Ergo, this was called “Cheapest Selection Mode”.

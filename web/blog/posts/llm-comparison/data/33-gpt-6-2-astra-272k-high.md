@@ -1,7 +1,7 @@
 ---
 run: 33
 model: GPT-6.2 Astra
-platform: Hugging Face
+platform: GitHub Copilot
 reported_as: "GPT-6.2 Astra High Effort 272K context (with “(Use the Kilotest MCP server.)” suffix)"
 effort: High
 reasoning_effort: high

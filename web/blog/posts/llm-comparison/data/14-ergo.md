@@ -1,6 +1,6 @@
 ---
 run: 14
-model: Ergo Cheapest Selection Mode
+model: Ergo
 platform: Hugging Face
 reported_as: "Ergo ($0.16)"
 effort: null

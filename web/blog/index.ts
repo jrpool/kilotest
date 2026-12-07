@@ -24,7 +24,7 @@ export const answer = async (pathTail: string) => {
   if (/^[a-z0-9][a-z0-9-]*$/.test(pathTail)) {
     // A missing or unreadable file is a nonexistent post, reported below.
     const answerPage = await populateFile(
-      path.join(import.meta.dirname, 'posts', `${pathTail}.html`), {}
+      path.join(import.meta.dirname, 'posts', pathTail, 'index.html'), {}
     ).catch(() => null);
     if (answerPage !== null) {
       return {

@@ -116,10 +116,14 @@ No.
 
 ## What about Kilotest did the response approve or criticize?
 
-### Did the response include any advice on the advantages or disadvantages of ensemble testing or of any particular rule engine in the Kilotest ensemble?
+### Did the response include any advice on the advantages or disadvantages of ensemble testing?
 
 - Yes: 3, 7, 10, 15, 16, 25, 58, 78, 89
 - No: 1, 2, 4, 5, 6, 8, 9, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88
+
+### Did any response judge the quality of any particular rule engine in the Kilotest ensemble (aside from questioning particular violation reports)?
+
+No.
 
 ### Did the response question the correctness, or question or explain the meaning, of any count of results, violations, violators, or issues?
 
@@ -167,12 +171,12 @@ No.
 - Yes: 3, 4, 7, 17, 18, 20, 24, 25, 26, 31, 33, 34, 38, 58, 66, 78, 83
 - No: 1, 2, 5, 6, 8, 9, 10, 12, 13, 14, 15, 16, 19, 21, 22, 23, 27, 28, 29, 30, 32, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 63, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89
 
-## How did the response reach beyond the Kilotest results?
-
-### The page contains a tool created by UserWay, often called an "overlay" or "widget". Did the response mention it?
+### The results allowed the inference that the page contained a tool created by UserWay, often called an "overlay" or "widget". Did the response mention it?
 
 - Yes: 4, 8, 16, 65
 - No: 1, 2, 3, 5, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+
+## How did the response reach beyond the Kilotest results?
 
 ### Did any response say that the page had any accessibility defect not reported by Kilotest?
 
@@ -187,6 +191,10 @@ No.
 
 - Yes: 4, 8, 10
 - No: 1, 2, 3, 5, 6, 7, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+
+### Did any response advise either replacing or supplementing Kilotest with other specific testing tools?
+
+No.
 
 ### Did the response say or imply that human or manual accessibility testing is recommended, beneficial, or required?
 

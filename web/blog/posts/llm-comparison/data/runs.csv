@@ -12,7 +12,7 @@ run,file,model,platform,reported_as,effort,reasoning_effort,context,context_toke
 11,11-command-a-plus-05-2026-bf16.md,command-a-plus-05-2026-bf16,Hugging Face,"command-a-plus-05-2026-bf16",,,,,none,,
 12,12-deepseek-v4-1-flash-none.md,DeepSeek V4.1 Flash,Hugging Face,"DeepSeek V4.1 Flash No Reasoning Effort",None,none,,,none,,
 13,13-deepseek-v4-1-flash-max.md,DeepSeek V4.1 Flash,Hugging Face,"DeepSeek V4.1 Flash Max Reasoning Effort",Max,max,,,none,,
-14,14-ergo-cheapest-selection-mode.md,Ergo Cheapest Selection Mode,Hugging Face,"Ergo ($0.16)",,,,,none,,0.16
+14,14-ergo.md,Ergo,Hugging Face,"Ergo ($0.16)",,,,,none,,0.16
 15,15-gemini-4-carbon-200k-low.md,Gemini 4 Carbon,GitHub Copilot,"Gemini 4 Carbon Low Effort Level 200K context (with “(Use the Kilotest MCP server.)” suffix)",Low,low,200K,200000,mcp server suffix,,
 16,16-gemini-4-carbon-1m-high.md,Gemini 4 Carbon,GitHub Copilot,"Gemini 4 Carbon High Effort Level 1M context (with “(Use the Kilotest MCP server.)” suffix)",High,high,1M,1000000,mcp server suffix,,
 17,17-gemini-4-hydrogen-low.md,Gemini 4 Hydrogen,Gemini,"Gemini 4 Hydrogen Low Thinking Level, Chat mode (with Kilotest prefix)",Low,low,,,kilotest prefix,chat,

@@ -13,13 +13,18 @@ import * as listIssuesAPI from './api/listIssues.ts';
 import * as listViolatorsAPI from './api/listViolators.ts';
 import * as listDiagnosesAPI from './api/listDiagnoses.ts';
 import {
+  awaitTestOutputSchema,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
   listSitesOutputSchema,
-  listViolatorsOutputSchema
+  listViolatorsOutputSchema,
+  questionDiagnosisOutputSchema,
+  requestFeatureOutputSchema,
+  testRequestOutputSchema
 } from './mcpSchemas.ts';
 import {
+  getAwaitTestView,
   getInnerText,
   getListDiagnosesView,
   getListIssuesView,
@@ -31,6 +36,11 @@ import {
   getMissingSiteMessage,
   getNextStepsText,
   getNonviolatorMessage,
+  getQuestionDiagnosisView,
+  getRequestFeatureView,
+  getRequestNewTestView,
+  getRequestRetestView,
+  getSentence,
   getTable,
   getUnknownIssueMessage,
   getUnreportedIssueMessage,
@@ -61,6 +71,21 @@ const getContent = <T>(view: {structured: T; text: string} | {error: string}): {
   return view;
 };
 
+// Returns a REST response with the given response content. The views of the request and wait tools read nothing else, and their REST responders have side effects (storing requests and creating jobs), so their views are tested with such synthetic responses.
+const getResponse = (content: Record<string, unknown>): any => ({'response content': content});
+// Details about a valid test request, as in a REST response.
+const getRequestDetails = (kind: 'tested' | 'retested', siteID: string | null, pageID: string | null) => ({
+  'date and time received': '2026-12-08T12:00:00.000Z',
+  [`page to be ${kind}`]: {
+    'site identifier': siteID,
+    'site name': 'Example Org',
+    'page identifier': pageID,
+    'page name': 'home',
+    URL: 'https://example.com/'
+  },
+  [`reason why the page should be ${kind}`]: 'Because accessibility matters'
+});
+
 // TESTS: TEXT RENDERING
 
 test('getTable renders a Markdown table, keeping each row on one line and its columns intact', () => {
@@ -71,6 +96,11 @@ test('getTable renders a Markdown table, keeping each row on one line and its co
     '| x \\| y | line 1 line 2 |',
     '| 3 |  |'
   ].join('\n'));
+});
+
+test('getSentence capitalizes a message and ends it with a period if it lacks final punctuation', () => {
+  assert.equal(getSentence('request invalid: the reportID is malformed'), 'Request invalid: the reportID is malformed.');
+  assert.equal(getSentence('request invalid: try again later.'), 'Request invalid: try again later.');
 });
 
 test('getNextStepsText lists each suggested call with its known and needed arguments', () => {
@@ -364,4 +394,214 @@ test('getListDiagnosesView reports an error if the REST response lacks element d
   const errorDiagnoses = structuredClone(await listDiagnosesAPI.response(['linkNoText', '260101T0000-mix', '0']));
   errorDiagnoses['response content']['diagnoses of how the element exhibited the issue'] = {error: 'x'};
   assert.deepEqual(getListDiagnosesView(errorDiagnoses, 'linkNoText', '260101T0000-mix', '0'), {error: getNonviolatorMessage('0', 'linkNoText', '260101T0000-mix')});
+});
+
+// TESTS: requestNewTest and requestRetest
+
+test('getRequestNewTestView reports an approved request with its reportID and the calls to wait for and get the results', () => {
+  const view = getRequestNewTestView(getResponse({
+    'details about your request': getRequestDetails('tested', null, null),
+    'disposition of your request': {
+      'what happens next': 'Testing has begun.',
+      'report identifier': '261208T1200-abc',
+      'how you can check for completion': 'x',
+      'do you want to wait for completion': 'x'
+    }
+  }));
+  const {structured, text} = getContent(view);
+  assert.deepEqual(testRequestOutputSchema.parse(structured), structured);
+  assert.equal(structured.outcome, 'testing');
+  assert.equal(structured.reportID, '261208T1200-abc');
+  assert.equal(structured.referredToManagement, false);
+  assert.deepEqual(structured.page, {siteID: null, siteName: 'Example Org', pageID: null, pageName: 'home', URL: 'https://example.com/'});
+  assert.equal(structured.reason, 'Because accessibility matters');
+  assert.deepEqual(structured.next.map(step => [step.tool, step.arguments]), [
+    ['awaitTest', {reportID: '261208T1200-abc'}],
+    ['listIssues', {reportID: '261208T1200-abc'}]
+  ]);
+  assert.ok(text.startsWith('# Request for a test of a new page: approved; testing has begun\n\nTesting has begun.'));
+  assert.ok(text.includes('Page: home (not yet tested), https://example.com/'));
+  assert.ok(text.includes('Site: Example Org (not yet tested)'));
+  assert.ok(text.includes('Report to be produced: 261208T1200-abc'));
+});
+
+test('getRequestNewTestView reports a referred request with its possible duplicates and similar sites', () => {
+  const view = getRequestNewTestView(getResponse({
+    'details about your request': getRequestDetails('tested', null, null),
+    'disposition of your request': {
+      'what happens next': 'Your request was referred to management review.',
+      'how you can check for completion': 'x',
+      'whether your request was referred to management review': true,
+      'possible duplicates': [{
+        identifier: 'p-dup',
+        name: 'home',
+        URL: 'https://www.example.com/',
+        sites: [],
+        'identifier of the latest report': '260101T0000-dup',
+        'reason for suspicion': 'same host'
+      }],
+      'similar sites': [{identifier: 's-simila', name: 'Example', 'count of tested pages': 3, 'reason for suspicion': 'similar name'}]
+    }
+  }));
+  const {structured, text} = getContent(view);
+  assert.deepEqual(testRequestOutputSchema.parse(structured), structured);
+  assert.equal(structured.outcome, 'pending');
+  assert.equal(structured.referredToManagement, true);
+  assert.deepEqual(structured.possibleDuplicates, [{pageID: 'p-dup', name: 'home', URL: 'https://www.example.com/', latestReportID: '260101T0000-dup', reason: 'same host'}]);
+  assert.deepEqual(structured.similarSites, [{siteID: 's-simila', name: 'Example', pageCount: 3, reason: 'similar name'}]);
+  assert.deepEqual(structured.next.map(step => step.tool), ['listSites', 'listIssues', 'requestNewTest']);
+  assert.deepEqual(structured.next[2], {
+    tool: 'requestNewTest',
+    arguments: {pageName: 'home', URL: 'https://example.com/', reason: 'Because accessibility matters'},
+    needs: ['siteID'],
+    purpose: 'request the test instead as a page of one of the similar sites (its siteID)'
+  });
+  assert.ok(text.includes('# Request for a test of a new page: awaiting review by management'));
+  assert.ok(text.includes('| p-dup | home | https://www.example.com/ | 260101T0000-dup | same host |'));
+  assert.ok(text.includes('| s-simila | Example | 3 | similar name |'));
+});
+
+test('getRequestNewTestView suggests checking the pages of a known site for a pending request', () => {
+  const {structured, text} = getContent(getRequestNewTestView(getResponse({
+    'details about your request': getRequestDetails('tested', 's-exampl', null),
+    'disposition of your request': {
+      'what happens next': 'Your request is likely to be approved.',
+      'how you can check for completion': 'x',
+      'whether your request was referred to management review': false,
+      'possible duplicates': [],
+      'similar sites': []
+    }
+  }), 's-exampl'));
+  assert.deepEqual(structured.next, [{
+    tool: 'listPages',
+    arguments: {siteID: 's-exampl'},
+    needs: [],
+    purpose: 'learn later (typically after 1 hour to 1 day) whether the page has been tested'
+  }]);
+  assert.ok(text.includes('Site: Example Org (siteID s-exampl)'));
+  assert.ok(!text.includes('Possible duplicates'));
+});
+
+test('getRequestRetestView reports a refused request without suggested calls', () => {
+  const {structured, text} = getContent(getRequestRetestView(getResponse({
+    'details about your request': getRequestDetails('retested', 's-exampl', 'p-exampl'),
+    'disposition of your request': {
+      'what happens next': 'Your request will not be processed, because it duplicates a pending request.',
+      'how you can check for completion': 'Not applicable.'
+    }
+  }), '260101T0000-old'));
+  assert.equal(structured.outcome, 'refused');
+  assert.deepEqual(structured.next, []);
+  assert.equal(structured.page.pageID, 'p-exampl');
+  assert.ok(text.startsWith('# Request for a retest: refused'));
+  assert.ok(text.includes('Page: home (pageID p-exampl), https://example.com/'));
+  assert.ok(!text.includes('## Next steps'));
+});
+
+test('getRequestRetestView suggests checking the report history for a pending request', () => {
+  const {structured} = getContent(getRequestRetestView(getResponse({
+    'details about your request': getRequestDetails('retested', 's-exampl', 'p-exampl'),
+    'disposition of your request': {
+      'what happens next': 'Your request is likely to be approved.',
+      'how you can check for completion': 'x',
+      'whether your request was referred to management review': false
+    }
+  }), '260101T0000-old'));
+  assert.deepEqual(structured.next.map(step => [step.tool, step.arguments]), [['listIssues', {reportID: '260101T0000-old'}]]);
+});
+
+test('test-request views report invalid and undisposed requests as errors naming the source of valid values', () => {
+  assert.deepEqual(
+    getRequestNewTestView(getResponse({'details about your request': {error: 'request invalid: the siteID is malformed'}, 'disposition of your request': null})),
+    {error: 'Request invalid: the siteID is malformed. Give a siteID from listSites for a tested site, or else a siteName for a new site.'}
+  );
+  assert.deepEqual(
+    getRequestRetestView(getResponse({'details about your request': {error: 'request invalid: the reportID is malformed'}, 'disposition of your request': null}), 'x'),
+    {error: 'Request invalid: the reportID is malformed. Give the reportID of the latest report about the page, from listPages or listIssues.'}
+  );
+  assert.deepEqual(
+    getRequestRetestView(getResponse({'details about your request': getRequestDetails('retested', null, null), 'disposition of your request': null}), 'x'),
+    {error: 'Your request could not be processed. Give the reportID of the latest report about the page, from listPages or listIssues.'}
+  );
+});
+
+// TESTS: awaitTest
+
+test('getAwaitTestView reports a completed test and suggests getting the results', () => {
+  const {structured, text} = getContent(getAwaitTestView(getResponse({
+    'details about your wait': {'report identifier': '261208T1200-abc'},
+    'disposition of your wait': {outcome: 'completed', 'what happened': 'The report is ready.', 'how you can check for completion': 'x'}
+  }), '261208T1200-abc'));
+  assert.deepEqual(awaitTestOutputSchema.parse(structured), structured);
+  assert.deepEqual(structured, {
+    reportID: '261208T1200-abc',
+    outcome: 'completed',
+    message: 'The report is ready.',
+    next: [{tool: 'listIssues', arguments: {reportID: '261208T1200-abc'}, needs: [], purpose: 'get the results'}]
+  });
+  assert.ok(text.startsWith('# Wait for report 261208T1200-abc: completed\n\nThe report is ready.'));
+});
+
+test('getAwaitTestView suggests waiting again or checking later after a timeout, and nothing after a failure', () => {
+  const timedOut = getContent(getAwaitTestView(getResponse({
+    'details about your wait': {'report identifier': 'r'},
+    'disposition of your wait': {outcome: 'timedOut', 'what happened': 'Not yet.', 'how you can check for completion': 'x'}
+  }), 'r'));
+  assert.deepEqual(timedOut.structured.next.map(step => [step.tool, step.purpose]), [
+    ['awaitTest', 'wait again'],
+    ['listIssues', 'check later (after a few minutes) whether the report is ready']
+  ]);
+  const failed = getContent(getAwaitTestView(getResponse({
+    'details about your wait': {'report identifier': 'r'},
+    'disposition of your wait': {outcome: 'failed', 'what happened': 'The job failed.', 'how you can check for completion': 'Not applicable.'}
+  }), 'r'));
+  assert.deepEqual(failed.structured.next, []);
+  assert.ok(!failed.text.includes('## Next steps'));
+});
+
+test('getAwaitTestView reports an invalid wait and a wait without an outcome as errors', () => {
+  const hint = 'Give the reportID returned by requestNewTest or requestRetest with reviewImmediately set to true.';
+  assert.deepEqual(
+    getAwaitTestView(getResponse({'details about your wait': {error: 'wait invalid: the reportID is malformed'}, 'disposition of your wait': null}), 'x'),
+    {error: `Wait invalid: the reportID is malformed. ${hint}`}
+  );
+  assert.deepEqual(
+    getAwaitTestView(getResponse({'details about your wait': {'report identifier': 'r'}, 'disposition of your wait': null}), 'r'),
+    {error: `The wait could not be performed. ${hint}`}
+  );
+});
+
+// TESTS: questionDiagnosis and requestFeature
+
+test('getQuestionDiagnosisView reports the questioned diagnosis and its disposition', () => {
+  const {structured, text} = getContent(getQuestionDiagnosisView(getResponse({
+    'details about your request': {
+      'date and time received': '2026-12-08T12:00:00.000Z',
+      'diagnosis you question': {'issue identifier': 'linkNoText', 'identifier of the rule engine': 'axe', 'identifier of the violated rule': 'r11'},
+      disposition: 'received and logged; manager notified'
+    }
+  }), '260101T0000-mix', '0'));
+  assert.deepEqual(questionDiagnosisOutputSchema.parse(structured), structured);
+  assert.deepEqual(structured.diagnosis, {reportID: '260101T0000-mix', issueID: 'linkNoText', catalogIndex: '0', engineID: 'axe', ruleID: 'r11'});
+  assert.ok(text.includes('Diagnosis: issueID linkNoText, engineID axe, ruleID r11, of the element with catalogIndex 0 in report 260101T0000-mix'));
+  assert.ok(text.includes('Disposition: received and logged; manager notified'));
+});
+
+test('getQuestionDiagnosisView reports an invalid request as an error naming listDiagnoses', () => {
+  assert.deepEqual(
+    getQuestionDiagnosisView(getResponse({'details about your request': {error: 'request invalid: the specified element is not in the report'}}), 'r', '0'),
+    {error: 'Request invalid: the specified element is not in the report. Give the reportID, issueID, catalogIndex, engineID, and ruleID of a diagnosis from listDiagnoses.'}
+  );
+});
+
+test('getRequestFeatureView reports the disposition of a feature request, or an error', () => {
+  const {structured, text} = getContent(getRequestFeatureView(getResponse({
+    'details about your request': {'date and time received': '2026-12-08T12:00:00.000Z', disposition: 'received and logged; manager notified'}
+  })));
+  assert.deepEqual(requestFeatureOutputSchema.parse(structured), structured);
+  assert.equal(text, '# Feature request\n\nReceived: 2026-12-08T12:00:00.000Z\nDisposition: received and logged; manager notified');
+  assert.deepEqual(
+    getRequestFeatureView(getResponse({'details about your request': {error: 'request invalid: the feature is too short'}})),
+    {error: 'Request invalid: the feature is too short.'}
+  );
 });

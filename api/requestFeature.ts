@@ -20,7 +20,8 @@ type ResponseContent = z.infer<typeof requestFeatureResponseSchema>['response co
 
 // FUNCTIONS (helpers)
 
-const getFeatureRequestsPath = () => process.env.FEATURE_REQUESTS_PATH || path.join(import.meta.dirname, '../db/featureRequests.json');
+// Returns the path of the file of feature requests: FEATURE_REQUESTS_PATH if set (as by tests), or otherwise db/featureRequests.json.
+export const getFeatureRequestsPath = () => process.env.FEATURE_REQUESTS_PATH || path.join(import.meta.dirname, '../db/featureRequests.json');
 // Maximum number of feature requests held at once. Once reached, a new, distinct request
 // is rejected rather than stored, so the feature-requests file and the manager alert
 // emails it generates cannot grow without bound (modeled on a full mailbox rejecting new

@@ -5,12 +5,14 @@
 
 // IMPORTS
 
-import {test} from 'node:test';
+import {test, after} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {mcpPath, createMCPServer, handleMCP} from './mcp.ts';
 import {metricsPath} from './util.ts';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 
@@ -18,6 +20,13 @@ import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 
 // Set DB_DIR to the fixture database for all tests.
 process.env.DB_DIR = (await import('./test/dbFixture.ts')).fixtureDBDir;
+// Store feature requests and disagreements in a temporary directory, so that the tests neither write into the real data directory nor depend on what earlier runs stored there (an identical request is refused as a duplicate).
+const requestsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kilotest-mcp-requests-'));
+process.env.FEATURE_REQUESTS_PATH = path.join(requestsDir, 'featureRequests.json');
+process.env.DISAGREEMENTS_PATH = path.join(requestsDir, 'disagreements.json');
+after(() => {
+  fs.rmSync(requestsDir, {recursive: true, force: true});
+});
 
 // FUNCTIONS
 
@@ -191,9 +200,15 @@ test('requestNewTest handler accepts a siteID', async () => {
     reason: 'Because accessibility matters',
     reviewImmediately: false
   });
-  assert.equal(result.content[0].type, 'text');
-  assert.equal(result.structuredContent['tool name'], 'requestNewTest');
-  assert.equal(result.structuredContent['response content']['details about your request']['page to be tested']['site identifier'], 's-fixtur');
+  assert.ok(result.content[0].text.startsWith('# Request for a test of a new page: awaiting review by management'));
+  assert.equal(result.structuredContent.outcome, 'pending');
+  assert.equal(result.structuredContent.page.siteID, 's-fixtur');
+  assert.deepEqual(result.structuredContent.next[0], {
+    tool: 'listPages',
+    arguments: {siteID: 's-fixtur'},
+    needs: [],
+    purpose: 'learn later (typically after 1 hour to 1 day) whether the page has been tested'
+  });
   assert.equal(getToolCallCount('requestNewTest'), countBefore + 1);
 });
 
@@ -217,9 +232,8 @@ test('requestFeature handler returns content and structuredContent', async () =>
   const result = await (server as any)._registeredTools.requestFeature.handler({
     feature: 'A new feature idea worth considering'
   });
-  assert.ok(result.content);
-  assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  assert.ok(result.content[0].text.startsWith('# Feature request'));
+  assert.equal(result.structuredContent.message, 'received and logged; manager notified');
   assert.equal(getToolCallCount('requestFeature'), countBefore + 1);
 });
 
@@ -234,13 +248,18 @@ test('questionDiagnosis handler returns content and structuredContent', async ()
     ruleID: 'r11',
     reason: 'The element does have an accessible name'
   });
-  assert.ok(result.content);
-  assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  assert.ok(result.content[0].text.startsWith('# Questioned diagnosis'));
+  assert.deepEqual(result.structuredContent.diagnosis, {
+    reportID: '260101T0000-mix',
+    issueID: 'linkNoText',
+    catalogIndex: '0',
+    engineID: 'axe',
+    ruleID: 'r11'
+  });
   assert.equal(getToolCallCount('questionDiagnosis'), countBefore + 1);
 });
 
-test('requestNewTest handler with reviewImmediately enqueues a job and returns request-vocabulary keys', async () => {
+test('requestNewTest handler with reviewImmediately enqueues a job and returns its reportID', async () => {
   const {jobsPath} = await import('./util.ts');
   const server = createMCPServer();
   const countBefore = getToolCallCount('requestNewTest');
@@ -266,16 +285,15 @@ test('requestNewTest handler with reviewImmediately enqueues a job and returns r
   assert.equal(result.content[0].type, 'text');
   assert.ok(result.structuredContent);
   assert.equal(getToolCallCount('requestNewTest'), countBefore + 1);
-  const content = result.structuredContent['response content'];
-  assert.equal(content['details about your order'], undefined);
-  assert.equal(content['disposition of your order'], undefined);
-  const reportIdentifier = content['disposition of your request']['report identifier'];
+  assert.equal(result.structuredContent.outcome, 'testing');
+  const reportIdentifier = result.structuredContent.reportID;
   assert.ok(reportIdentifier);
+  assert.deepEqual(result.structuredContent.next.map((step: any) => step.tool), ['awaitTest', 'listIssues']);
   const queuedPath = `${jobsPath()}/queue/${reportIdentifier}.json`;
   fs.unlinkSync(queuedPath);
 });
 
-test('requestRetest handler with reviewImmediately enqueues a job and returns request-vocabulary keys', async () => {
+test('requestRetest handler with reviewImmediately enqueues a job and returns its reportID', async () => {
   const {jobsPath} = await import('./util.ts');
   const server = createMCPServer();
   const countBefore = getToolCallCount('requestRetest');
@@ -290,11 +308,10 @@ test('requestRetest handler with reviewImmediately enqueues a job and returns re
   assert.equal(result.content[0].type, 'text');
   assert.ok(result.structuredContent);
   assert.equal(getToolCallCount('requestRetest'), countBefore + 1);
-  const content = result.structuredContent['response content'];
-  assert.equal(content['details about your order'], undefined);
-  assert.equal(content['disposition of your order'], undefined);
-  const reportIdentifier = content['disposition of your request']['report identifier'];
+  assert.equal(result.structuredContent.outcome, 'testing');
+  const reportIdentifier = result.structuredContent.reportID;
   assert.ok(reportIdentifier);
+  assert.deepEqual(result.structuredContent.next.map((step: any) => step.tool), ['awaitTest', 'listIssues']);
   const queuedPath = `${jobsPath()}/queue/${reportIdentifier}.json`;
   fs.unlinkSync(queuedPath);
 });
@@ -308,7 +325,8 @@ test('awaitTest handler returns content and structuredContent for an already-com
   assert.ok(result.content);
   assert.equal(result.content[0].type, 'text');
   assert.ok(result.structuredContent);
-  assert.equal(result.structuredContent['response content']['disposition of your wait'].outcome, 'completed');
+  assert.equal(result.structuredContent.outcome, 'completed');
+  assert.ok(result.content[0].text.startsWith('# Wait for report 260101T0000-mix: completed'));
   assert.equal(getToolCallCount('awaitTest'), countBefore + 1);
 });
 

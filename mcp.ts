@@ -23,18 +23,27 @@ import {version} from './api/version.ts';
 import {recordMetric} from './util.ts';
 import {collectionDescription, sharedContext} from './content.ts';
 import {
+  awaitTestOutputSchema,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
   listSitesOutputSchema,
-  listViolatorsOutputSchema
+  listViolatorsOutputSchema,
+  questionDiagnosisOutputSchema,
+  requestFeatureOutputSchema,
+  testRequestOutputSchema
 } from './mcpSchemas.ts';
 import {
+  getAwaitTestView,
   getListDiagnosesView,
   getListIssuesView,
   getListPagesView,
   getListSitesView,
-  getListViolatorsView
+  getListViolatorsView,
+  getQuestionDiagnosisView,
+  getRequestFeatureView,
+  getRequestNewTestView,
+  getRequestRetestView
 } from './mcpViews.ts';
 import type {ToolView} from './mcpViews.ts';
 
@@ -49,12 +58,7 @@ import {
   requestFeatureSchema,
   awaitTestSchema,
   questionDiagnosisSchema,
-  getReportResponseSchema,
-  requestNewTestResponseSchema,
-  requestRetestResponseSchema,
-  requestFeatureResponseSchema,
-  awaitTestResponseSchema,
-  questionDiagnosisResponseSchema
+  getReportResponseSchema
 } from './api/schemas.ts';
 
 // CONSTANTS
@@ -214,7 +218,7 @@ export const createMCPServer = (): McpServer => {
     {
       description: 'Records and submits to management a disagreement with or doubts about one diagnosis reported by the listDiagnoses tool. Call this tool to question a diagnosis or its issue classification. Requires a reportID, issueID, catalogIndex, engineID, and ruleID from listDiagnoses (if the ruleID there is null, give the description of the violation as ruleID), and a reason explaining your concern. If your objection is more general than a single diagnosis, call requestFeature instead.',
       inputSchema: questionDiagnosisSchema,
-      outputSchema: questionDiagnosisResponseSchema,
+      outputSchema: questionDiagnosisOutputSchema,
       annotations: {
         title: 'Question a diagnosis',
         readOnlyHint: false,
@@ -224,9 +228,9 @@ export const createMCPServer = (): McpServer => {
       }
     },
     async ({issueID, reportID, catalogIndex, engineID, ruleID, reason}) => {
-      const result = await questionDiagnosisAPI.response([issueID, reportID, catalogIndex, engineID, ruleID, reason]);
+      const response = await questionDiagnosisAPI.response([issueID, reportID, catalogIndex, engineID, ruleID, reason]);
       await recordMetric('mcpToolCalls', 'questionDiagnosis');
-      return {content: [{type: 'text', text: JSON.stringify(result)}], structuredContent: result};
+      return getToolResult(getQuestionDiagnosisView(response, reportID, catalogIndex));
     }
   );
   server.registerTool(
@@ -252,9 +256,9 @@ export const createMCPServer = (): McpServer => {
   server.registerTool(
     'requestNewTest',
     {
-      description: 'Requests that a not yet tested page be tested. Call this tool after listSites or listPages. Requires either a siteID from listSites if the site has been tested, or a siteName, namely the brand or organization name of the site, like the names shown by listSites, but distinct from the name of any tested site when lower-cased and stripped of punctuation and white space. Also requires a pageName describing the purpose of the page, such as home, about, contact, shop, blog, subscribe, sign up, or Benefactors Club; a URL; and a reason justifying the request. If the site has been tested, the pageName must be distinct from the names of all other tested pages of the site shown by listPages. Permits an optional boolean reviewImmediately parameter. If it is true, the response will notify you of approval (with a report identifier, and with an opportunity to call awaitTest and wait for, typically, 2 to 4 minutes), rejection, or queuing for management review. If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has already been tested, call requestRetest instead.',
+      description: 'Requests that a not yet tested page be tested. Call this tool after listSites or listPages. Requires either a siteID from listSites if the site has been tested, or a siteName, namely the brand or organization name of the site, like the names shown by listSites, but distinct from the name of any tested site when lower-cased and stripped of punctuation and white space. Also requires a pageName describing the purpose of the page, such as home, about, contact, shop, blog, subscribe, sign up, or Benefactors Club; a URL; and a reason justifying the request. If the site has been tested, the pageName must be distinct from the names of all other tested pages of the site shown by listPages. Permits an optional boolean reviewImmediately parameter. If it is true, the result tells you whether the request was approved (giving the reportID of the report to be produced, which you can pass to awaitTest to wait, typically, 2 to 4 minutes), refused, or referred to management review (listing any possible duplicates and similar sites, whose results you can use at once). If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has already been tested, call requestRetest instead.',
       inputSchema: requestNewTestSchema,
-      outputSchema: requestNewTestResponseSchema,
+      outputSchema: testRequestOutputSchema,
       annotations: {
         title: 'Request testing of a new page',
         readOnlyHint: false,
@@ -264,17 +268,17 @@ export const createMCPServer = (): McpServer => {
       }
     },
     async ({siteID = '', siteName = '', pageName, URL, reason, reviewImmediately = false}) => {
-      const result = await requestNewTestAPI.response([siteID, siteName, pageName, URL, reason, String(reviewImmediately === true)], 'MCP');
+      const response = await requestNewTestAPI.response([siteID, siteName, pageName, URL, reason, String(reviewImmediately === true)], 'MCP');
       await recordMetric('mcpToolCalls', 'requestNewTest');
-      return {content: [{type: 'text', text: JSON.stringify(result)}], structuredContent: result};
+      return getToolResult(getRequestNewTestView(response, siteID || undefined));
     }
   );
   server.registerTool(
     'requestRetest',
     {
-      description: 'Requests that a page be tested again. Call this tool if you have reason to consider the latest report about the page outdated. Requires a reportID from listPages or listIssues and a reason justifying the request. Permits an optional boolean reviewImmediately parameter. If it is true, the response will notify you of approval (with a report identifier, and with an opportunity to call awaitTest and wait for, typically, 2 to 4 minutes), rejection, or queuing for management review. If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has not yet been tested, call requestNewTest instead.',
+      description: 'Requests that a page be tested again. Call this tool if you have reason to consider the latest report about the page outdated. Requires a reportID from listPages or listIssues and a reason justifying the request. Permits an optional boolean reviewImmediately parameter. If it is true, the result tells you whether the request was approved (giving the reportID of the report to be produced, which you can pass to awaitTest to wait, typically, 2 to 4 minutes), refused, or referred to management review (listing any possible duplicates and similar sites, whose results you can use at once). If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has not yet been tested, call requestNewTest instead.',
       inputSchema: requestRetestSchema,
-      outputSchema: requestRetestResponseSchema,
+      outputSchema: testRequestOutputSchema,
       annotations: {
         title: 'Request a retest',
         readOnlyHint: false,
@@ -284,9 +288,9 @@ export const createMCPServer = (): McpServer => {
       }
     },
     async ({reportID, reason, reviewImmediately = false}) => {
-      const result = await requestRetestAPI.response([reportID, reason, String(reviewImmediately === true)], 'MCP');
+      const response = await requestRetestAPI.response([reportID, reason, String(reviewImmediately === true)], 'MCP');
       await recordMetric('mcpToolCalls', 'requestRetest');
-      return {content: [{type: 'text', text: JSON.stringify(result)}], structuredContent: result};
+      return getToolResult(getRequestRetestView(response, reportID));
     }
   );
   server.registerTool(
@@ -294,7 +298,7 @@ export const createMCPServer = (): McpServer => {
     {
       description: 'Requests a new feature or an improvement to an existing one. Requires a feature parameter describing the requested feature or improvement. If you want to question a diagnosis, call questionDiagnosis instead.',
       inputSchema: requestFeatureSchema,
-      outputSchema: requestFeatureResponseSchema,
+      outputSchema: requestFeatureOutputSchema,
       annotations: {
         title: 'Request a feature',
         readOnlyHint: false,
@@ -304,9 +308,9 @@ export const createMCPServer = (): McpServer => {
       }
     },
     async ({feature}) => {
-      const result = await requestFeatureAPI.response([feature]);
+      const response = await requestFeatureAPI.response([feature]);
       await recordMetric('mcpToolCalls', 'requestFeature');
-      return {content: [{type: 'text', text: JSON.stringify(result)}], structuredContent: result};
+      return getToolResult(getRequestFeatureView(response));
     }
   );
   server.registerTool(
@@ -314,7 +318,7 @@ export const createMCPServer = (): McpServer => {
     {
       description: 'Blocks and waits for completion (or failure or 5-minute timeout) of a requested job. Call this tool if you requested a new test or retest with immediate review and you want to block the workflow until the test is complete. Requires a reportID from requestNewTest or requestRetest. If you choose not to wait or the wait times out, call listIssues with the reportID later to check whether the results are available.',
       inputSchema: awaitTestSchema,
-      outputSchema: awaitTestResponseSchema,
+      outputSchema: awaitTestOutputSchema,
       annotations: {
         title: 'Wait for a job requested with immediate review to finish',
         readOnlyHint: true,
@@ -324,9 +328,9 @@ export const createMCPServer = (): McpServer => {
       }
     },
     async ({reportID}) => {
-      const result = await awaitTestAPI.response([reportID]);
+      const response = await awaitTestAPI.response([reportID]);
       await recordMetric('mcpToolCalls', 'awaitTest');
-      return {content: [{type: 'text', text: JSON.stringify(result)}], structuredContent: result};
+      return getToolResult(getAwaitTestView(response, reportID));
     }
   );
   server.registerResource(

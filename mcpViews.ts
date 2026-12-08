@@ -18,13 +18,22 @@ import type * as listPagesAPI from './api/listPages.ts';
 import type * as listIssuesAPI from './api/listIssues.ts';
 import type * as listViolatorsAPI from './api/listViolators.ts';
 import type * as listDiagnosesAPI from './api/listDiagnoses.ts';
+import type * as requestNewTestAPI from './api/requestNewTest.ts';
+import type * as requestRetestAPI from './api/requestRetest.ts';
+import type * as awaitTestAPI from './api/awaitTest.ts';
+import type * as questionDiagnosisAPI from './api/questionDiagnosis.ts';
+import type * as requestFeatureAPI from './api/requestFeature.ts';
 import type {
+  awaitTestOutputSchema,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
   listSitesOutputSchema,
   listViolatorsOutputSchema,
-  nextStepSchema
+  nextStepSchema,
+  questionDiagnosisOutputSchema,
+  requestFeatureOutputSchema,
+  testRequestOutputSchema
 } from './mcpSchemas.ts';
 
 // TYPES
@@ -41,6 +50,10 @@ type ListPagesResponse = Awaited<ReturnType<typeof listPagesAPI.response>>;
 type ListIssuesResponse = Awaited<ReturnType<typeof listIssuesAPI.response>>;
 type ListViolatorsResponse = Awaited<ReturnType<typeof listViolatorsAPI.response>>;
 type ListDiagnosesResponse = Awaited<ReturnType<typeof listDiagnosesAPI.response>>;
+type TestRequestResponse = Awaited<ReturnType<typeof requestNewTestAPI.response>> | Awaited<ReturnType<typeof requestRetestAPI.response>>;
+type AwaitTestResponse = Awaited<ReturnType<typeof awaitTestAPI.response>>;
+type QuestionDiagnosisResponse = Awaited<ReturnType<typeof questionDiagnosisAPI.response>>;
+type RequestFeatureResponse = Awaited<ReturnType<typeof requestFeatureAPI.response>>;
 // Parts of REST responses shared by several responses.
 type ReportBasics = Exclude<ListIssuesResponse['response content']['basics about the report'], {error: string}>;
 type TestedPage = ReportBasics['tested web page'];
@@ -51,6 +64,10 @@ export type ListPagesContent = z.infer<typeof listPagesOutputSchema>;
 export type ListIssuesContent = z.infer<typeof listIssuesOutputSchema>;
 export type ListViolatorsContent = z.infer<typeof listViolatorsOutputSchema>;
 export type ListDiagnosesContent = z.infer<typeof listDiagnosesOutputSchema>;
+export type TestRequestContent = z.infer<typeof testRequestOutputSchema>;
+export type AwaitTestContent = z.infer<typeof awaitTestOutputSchema>;
+export type QuestionDiagnosisContent = z.infer<typeof questionDiagnosisOutputSchema>;
+export type RequestFeatureContent = z.infer<typeof requestFeatureOutputSchema>;
 // Parts of structured contents shared by several contents.
 type Page = ListIssuesContent['report']['page'];
 type ReportContext = ListViolatorsContent['report'];
@@ -74,6 +91,11 @@ export const getTable = (headings: string[], rows: Cell[][]): string => [
   `|${headings.map(() => '---').join('|')}|`,
   ...rows.map(row => `| ${row.map(getCellText).join(' | ')} |`)
 ].join('\n');
+// Returns a message as a sentence, beginning with a capital letter and ending with a period. The REST API’s error messages are lower-case phrases, such as “request invalid: the reportID is malformed”.
+export const getSentence = (message: string): string => {
+  const capitalized = `${message.charAt(0).toUpperCase()}${message.slice(1)}`;
+  return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+};
 // Returns a list of suggested next tool calls, one per line.
 export const getNextStepsText = (next: NextStep[]): string => next
 .map(({tool, arguments: args, needs, purpose}) => {
@@ -83,6 +105,10 @@ export const getNextStepsText = (next: NextStep[]): string => next
 })
 .join('\n');
 
+// Returns the lines of the section of a text rendering that lists the suggested next tool calls, or no lines if there are none.
+const getNextStepsLines = (next: NextStep[]): string[] => next.length
+  ? ['', '## Next steps', '', getNextStepsText(next)]
+  : [];
 // Returns the lines describing the report and page that a result is about.
 const getReportContextLines = (report: ReportContext): string[] => [
   `Page: ${report.page.name} (pageID ${report.page.pageID}), ${report.page.URL}`,
@@ -154,10 +180,7 @@ export const getListSitesText = (content: ListSitesContent): string => [
     ['siteID', 'name', 'tested pages'],
     content.sites.map(site => [site.siteID, site.name, site.pageCount])
   ),
-  '',
-  '## Next steps',
-  '',
-  getNextStepsText(content.next)
+  ...getNextStepsLines(content.next)
 ].join('\n');
 // listSites: returns the view of a REST response about the tested sites.
 export const getListSitesView = (response: ListSitesResponse): ToolView<ListSitesContent> => {
@@ -193,10 +216,7 @@ export const getListPagesText = (content: ListPagesContent): string => [
     ['pageID', 'name', 'URL', 'latestReportID'],
     content.pages.map(page => [page.pageID, page.name, page.URL, page.latestReportID])
   ),
-  '',
-  '## Next steps',
-  '',
-  getNextStepsText(content.next)
+  ...getNextStepsLines(content.next)
 ].join('\n');
 // listPages: returns the view of a REST response about the tested pages of a site.
 export const getListPagesView = (response: ListPagesResponse, siteID: string): ToolView<ListPagesContent> => {
@@ -356,10 +376,7 @@ export const getListIssuesText = (content: ListIssuesContent): string => {
       ['reportID', 'completed', 'days ago'],
       history.map(entry => [entry.reportID, entry.completedAt, entry.daysAgo])
     ),
-    '',
-    '## Next steps',
-    '',
-    getNextStepsText(next)
+    ...getNextStepsLines(next)
   ].join('\n');
 };
 // listIssues: returns the view of a REST response about a report.
@@ -399,10 +416,7 @@ export const getListViolatorsText = (content: ListViolatorsContent): string => {
       ['catalogIndex', 'tag', 'inner text', 'reporting rule engines'],
       violators.map(violator => [violator.catalogIndex, violator.tagName, violator.innerText, violator.ruleEngineCount])
     ),
-    '',
-    '## Next steps',
-    '',
-    getNextStepsText(next)
+    ...getNextStepsLines(next)
   ].join('\n');
 };
 // listViolators: returns the view of a REST response about the elements exhibiting an issue in a report.
@@ -501,10 +515,7 @@ export const getListDiagnosesText = (content: ListDiagnosesContent): string => {
       ['engineID', 'ruleID', 'description', 'severity (0 to 3)', 'count'],
       diagnoses.map(diagnosis => [diagnosis.engineID, diagnosis.ruleID, diagnosis.description, diagnosis.severity, diagnosis.count])
     ),
-    '',
-    '## Next steps',
-    '',
-    getNextStepsText(next)
+    ...getNextStepsLines(next)
   ].join('\n');
 };
 // listDiagnoses: returns the view of a REST response about how an element exhibited an issue in a report.
@@ -558,4 +569,290 @@ export const getListDiagnosesView = (
     }]
   };
   return {structured, text: getListDiagnosesText(structured)};
+};
+
+// requestNewTest and requestRetest: returns the structured content about a test request.
+const getTestRequestContent = (
+  details: Exclude<TestRequestResponse['response content']['details about your request'], {error: string}>,
+  disposition: NonNullable<TestRequestResponse['response content']['disposition of your request']>,
+  pendingStep: NextStep
+): TestRequestContent => {
+  const requestedPage = 'page to be tested' in details ? details['page to be tested'] : details['page to be retested'];
+  const reason = 'reason why the page should be tested' in details
+    ? details['reason why the page should be tested']
+    : details['reason why the page should be retested'];
+  const reportID = disposition['report identifier'] ?? null;
+  const referral = disposition['whether your request was referred to management review'];
+  // Get the outcome. Only an approved request has a report identifier, and only a pending request says whether it was referred to management review.
+  const outcome = reportID ? 'testing' : referral === undefined ? 'refused' : 'pending';
+  const possibleDuplicates = (disposition['possible duplicates'] ?? []).map(page => ({
+    pageID: page.identifier,
+    name: page.name,
+    URL: page.URL,
+    latestReportID: page['identifier of the latest report'],
+    reason: page['reason for suspicion']
+  }));
+  const similarSites = (disposition['similar sites'] ?? []).map(site => ({
+    siteID: site.identifier,
+    name: site.name,
+    pageCount: site['count of tested pages'],
+    reason: site['reason for suspicion']
+  }));
+  // Get the suggested next tool calls.
+  const next: NextStep[] = [];
+  if (reportID) {
+    next.push(
+      {
+        tool: 'awaitTest',
+        arguments: {reportID},
+        needs: [],
+        purpose: 'wait until the test is finished (typically 2 to 4 minutes)'
+      },
+      {
+        tool: 'listIssues',
+        arguments: {reportID},
+        needs: [],
+        purpose: 'get the results, once the test is finished'
+      }
+    );
+  }
+  if (outcome === 'pending') {
+    next.push(pendingStep);
+  }
+  if (possibleDuplicates.length) {
+    next.push({
+      tool: 'listIssues',
+      arguments: {},
+      needs: ['reportID'],
+      purpose: 'get the results about one of the possible duplicates (its latestReportID) now'
+    });
+  }
+  if (similarSites.length) {
+    next.push({
+      tool: 'requestNewTest',
+      arguments: {pageName: requestedPage['page name'], URL: requestedPage.URL, reason},
+      needs: ['siteID'],
+      purpose: 'request the test instead as a page of one of the similar sites (its siteID)'
+    });
+  }
+  return {
+    outcome,
+    message: disposition['what happens next'],
+    receivedAt: details['date and time received'],
+    page: {
+      siteID: requestedPage['site identifier'],
+      siteName: requestedPage['site name'],
+      pageID: requestedPage['page identifier'],
+      pageName: requestedPage['page name'],
+      URL: requestedPage.URL
+    },
+    reason,
+    reportID,
+    referredToManagement: referral ?? false,
+    possibleDuplicates,
+    similarSites,
+    next
+  };
+};
+// requestNewTest and requestRetest: returns the text rendering of the structured content.
+export const getTestRequestText = (content: TestRequestContent, title: string): string => {
+  const {page, possibleDuplicates, similarSites} = content;
+  const outcomeTexts = {
+    testing: 'approved; testing has begun',
+    pending: 'awaiting review by management',
+    refused: 'refused'
+  };
+  return [
+    `# ${title}: ${outcomeTexts[content.outcome]}`,
+    '',
+    content.message,
+    '',
+    `Page: ${page.pageName} (${page.pageID ? `pageID ${page.pageID}` : 'not yet tested'}), ${page.URL}`,
+    `Site: ${page.siteName} (${page.siteID ? `siteID ${page.siteID}` : 'not yet tested'})`,
+    `Reason: ${content.reason}`,
+    `Received: ${content.receivedAt}`,
+    ...(content.reportID ? [`Report to be produced: ${content.reportID}`] : []),
+    ...(possibleDuplicates.length ? [
+      '',
+      '## Possible duplicates: tested pages that may be the requested page',
+      '',
+      getTable(
+        ['pageID', 'name', 'URL', 'latestReportID', 'reason for suspicion'],
+        possibleDuplicates.map(duplicate => [duplicate.pageID, duplicate.name, duplicate.URL, duplicate.latestReportID, duplicate.reason])
+      )
+    ] : []),
+    ...(similarSites.length ? [
+      '',
+      '## Similar sites: tested sites that may be the site of the requested page',
+      '',
+      getTable(
+        ['siteID', 'name', 'tested pages', 'reason for suspicion'],
+        similarSites.map(site => [site.siteID, site.name, site.pageCount, site.reason])
+      )
+    ] : []),
+    ...getNextStepsLines(content.next)
+  ].join('\n');
+};
+// requestNewTest and requestRetest: returns the view of a REST response about a test request. errorHint is appended to the message about an invalid request; pendingStep is the suggested way to check later on a pending request.
+const getTestRequestView = (
+  response: TestRequestResponse,
+  title: string,
+  errorHint: string,
+  pendingStep: NextStep
+): ToolView<TestRequestContent> => {
+  const content = response['response content'];
+  const details = content['details about your request'];
+  const disposition = content['disposition of your request'];
+  // If the request is invalid:
+  if ('error' in details) {
+    // Return an error message.
+    return {error: `${getSentence(details.error)} ${errorHint}`};
+  }
+  // Otherwise, if the request was not disposed of:
+  if (!disposition) {
+    // Return an error message.
+    return {error: `Your request could not be processed. ${errorHint}`};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const structured = getTestRequestContent(details, disposition, pendingStep);
+  return {structured, text: getTestRequestText(structured, title)};
+};
+// requestNewTest: returns the view of a REST response about a request for a test of a new page.
+export const getRequestNewTestView = (
+  response: Awaited<ReturnType<typeof requestNewTestAPI.response>>, siteID?: string
+): ToolView<TestRequestContent> => getTestRequestView(
+  response,
+  'Request for a test of a new page',
+  'Give a siteID from listSites for a tested site, or else a siteName for a new site.',
+  siteID ? {
+    tool: 'listPages',
+    arguments: {siteID},
+    needs: [],
+    purpose: 'learn later (typically after 1 hour to 1 day) whether the page has been tested'
+  } : {
+    tool: 'listSites',
+    arguments: {},
+    needs: [],
+    purpose: 'learn later (typically after 1 hour to 1 day) whether the site has been tested, and then call listPages with its siteID'
+  }
+);
+// requestRetest: returns the view of a REST response about a request for a retest of a page.
+export const getRequestRetestView = (
+  response: Awaited<ReturnType<typeof requestRetestAPI.response>>, reportID: string
+): ToolView<TestRequestContent> => getTestRequestView(
+  response,
+  'Request for a retest',
+  'Give the reportID of the latest report about the page, from listPages or listIssues.',
+  {
+    tool: 'listIssues',
+    arguments: {reportID},
+    needs: [],
+    purpose: 'learn later (typically after 1 hour to 1 day), from the history of reports about the page, whether a later report is available'
+  }
+);
+
+// awaitTest: returns the text rendering of the structured content.
+export const getAwaitTestText = (content: AwaitTestContent): string => [
+  `# Wait for report ${content.reportID}: ${content.outcome}`,
+  '',
+  content.message,
+  ...getNextStepsLines(content.next)
+].join('\n');
+// awaitTest: returns the view of a REST response about a wait for a test.
+export const getAwaitTestView = (response: AwaitTestResponse, reportID: string): ToolView<AwaitTestContent> => {
+  const content = response['response content'];
+  const details = content['details about your wait'];
+  const disposition = content['disposition of your wait'];
+  const errorHint = 'Give the reportID returned by requestNewTest or requestRetest with reviewImmediately set to true.';
+  // If the wait is invalid:
+  if ('error' in details) {
+    // Return an error message.
+    return {error: `${getSentence(details.error)} ${errorHint}`};
+  }
+  // Otherwise, if the wait has no outcome:
+  if (!disposition) {
+    // Return an error message.
+    return {error: `The wait could not be performed. ${errorHint}`};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const {outcome} = disposition;
+  const getResultsStep: NextStep = {
+    tool: 'listIssues',
+    arguments: {reportID},
+    needs: [],
+    purpose: outcome === 'completed' ? 'get the results' : 'check later (after a few minutes) whether the report is ready'
+  };
+  const structured: AwaitTestContent = {
+    reportID,
+    outcome,
+    message: disposition['what happened'],
+    next: outcome === 'completed'
+      ? [getResultsStep]
+      : outcome === 'timedOut'
+        ? [{tool: 'awaitTest', arguments: {reportID}, needs: [], purpose: 'wait again'}, getResultsStep]
+        : []
+  };
+  return {structured, text: getAwaitTestText(structured)};
+};
+
+// questionDiagnosis: returns the text rendering of the structured content.
+export const getQuestionDiagnosisText = (content: QuestionDiagnosisContent): string => {
+  const {diagnosis} = content;
+  return [
+    '# Questioned diagnosis',
+    '',
+    `Diagnosis: issueID ${diagnosis.issueID}, engineID ${diagnosis.engineID}, ruleID ${diagnosis.ruleID}, of the element with catalogIndex ${diagnosis.catalogIndex} in report ${diagnosis.reportID}`,
+    `Received: ${content.receivedAt}`,
+    `Disposition: ${content.message}`
+  ].join('\n');
+};
+// questionDiagnosis: returns the view of a REST response about a questioned diagnosis.
+export const getQuestionDiagnosisView = (
+  response: QuestionDiagnosisResponse, reportID: string, catalogIndex: string
+): ToolView<QuestionDiagnosisContent> => {
+  const details = response['response content']['details about your request'];
+  // If the request is invalid:
+  if ('error' in details) {
+    // Return an error message.
+    return {error: `${getSentence(details.error)} Give the reportID, issueID, catalogIndex, engineID, and ruleID of a diagnosis from listDiagnoses.`};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const diagnosis = details['diagnosis you question'];
+  const structured: QuestionDiagnosisContent = {
+    receivedAt: details['date and time received'],
+    diagnosis: {
+      reportID,
+      issueID: diagnosis['issue identifier'],
+      catalogIndex,
+      engineID: diagnosis['identifier of the rule engine'],
+      ruleID: diagnosis['identifier of the violated rule']
+    },
+    message: details.disposition,
+    next: []
+  };
+  return {structured, text: getQuestionDiagnosisText(structured)};
+};
+
+// requestFeature: returns the text rendering of the structured content.
+export const getRequestFeatureText = (content: RequestFeatureContent): string => [
+  '# Feature request',
+  '',
+  `Received: ${content.receivedAt}`,
+  `Disposition: ${content.message}`
+].join('\n');
+// requestFeature: returns the view of a REST response about a feature request.
+export const getRequestFeatureView = (response: RequestFeatureResponse): ToolView<RequestFeatureContent> => {
+  const details = response['response content']['details about your request'];
+  // If the request is invalid:
+  if ('error' in details) {
+    // Return an error message.
+    return {error: getSentence(details.error)};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const structured: RequestFeatureContent = {
+    receivedAt: details['date and time received'],
+    message: details.disposition,
+    next: []
+  };
+  return {structured, text: getRequestFeatureText(structured)};
 };

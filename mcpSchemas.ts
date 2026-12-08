@@ -159,3 +159,63 @@ export const listDiagnosesOutputSchema = z.object({
   })).describe('The diagnoses by rule engines of how the element exhibited the issue. Identical diagnoses are listed once, with their number in count.'),
   next: nextStepsSchema
 });
+
+// requestNewTest and requestRetest
+export const testRequestOutputSchema = z.object({
+  outcome: z.enum(['testing', 'pending', 'refused']).describe('testing if the request was approved and testing has begun; pending if it awaits review by management; refused if it will not be processed.'),
+  message: z.string().describe('What happens next.'),
+  receivedAt: z.string().describe('UTC date and time when the request was received, in ISO 8601 format.'),
+  page: z.object({
+    siteID: z.string().nullable().describe('Identifier of the site, or null if the site has not been tested yet.'),
+    siteName: z.string(),
+    pageID: z.string().nullable().describe('Identifier of the page, or null if the page has not been tested yet.'),
+    pageName: z.string(),
+    URL: z.string()
+  }).describe('The page to be tested.'),
+  reason: z.string().describe('The reason given for the request.'),
+  reportID: z.string().nullable().describe('Identifier of the report that the test will produce, if testing has begun.'),
+  referredToManagement: z.boolean().describe('Whether a request for immediate review was referred to management review, because the page or its site may already have been tested.'),
+  possibleDuplicates: z.array(z.object({
+    pageID: z.string(),
+    name: z.string(),
+    URL: z.string(),
+    latestReportID: z.string(),
+    reason: z.string().describe('Why the page may be the requested page.')
+  })).describe('Tested pages that may be the requested page. If one is, its latest report can be used at once.'),
+  similarSites: z.array(z.object({
+    siteID: z.string(),
+    name: z.string(),
+    pageCount: z.number(),
+    reason: z.string().describe('Why the site may be the requested site.')
+  })).describe('Tested sites that may be the site of the requested page. If one is, request the test with its siteID instead.'),
+  next: nextStepsSchema
+});
+
+// awaitTest
+export const awaitTestOutputSchema = z.object({
+  reportID: z.string(),
+  outcome: z.enum(['completed', 'failed', 'timedOut']).describe('completed if the report is ready; failed if the test failed and no report will be produced; timedOut if the test did not finish within the maximum wait, but may still be running.'),
+  message: z.string().describe('What happened.'),
+  next: nextStepsSchema
+});
+
+// questionDiagnosis
+export const questionDiagnosisOutputSchema = z.object({
+  receivedAt: z.string().describe('UTC date and time when the request was received, in ISO 8601 format.'),
+  diagnosis: z.object({
+    reportID: z.string(),
+    issueID: z.string(),
+    catalogIndex: z.string(),
+    engineID: z.string(),
+    ruleID: z.string()
+  }).describe('The questioned diagnosis.'),
+  message: z.string().describe('What happened to the request.'),
+  next: nextStepsSchema
+});
+
+// requestFeature
+export const requestFeatureOutputSchema = z.object({
+  receivedAt: z.string().describe('UTC date and time when the request was received, in ISO 8601 format.'),
+  message: z.string().describe('What happened to the request.'),
+  next: nextStepsSchema
+});

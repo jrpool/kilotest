@@ -175,6 +175,26 @@ export const getSitePages = (registry: Registry, siteID: string): [string, PageR
 .entries(registry.pages)
 .filter(([, page]) => page.sites.includes(siteID))
 .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}));
+// Returns the identifiers of the sites in a registry that match a query: those whose name keys contain the name key of the query, and, if the query is a URL or host name with at least one dot, those with a page whose host has the same approximate registrable domain. A model looking for a site usually knows a URL of it, not the name under which Kilotest registered it.
+export const getMatchingSiteIDs = (registry: Registry, query: string): Set<string> => {
+  const queryKey = getNameKey(query);
+  const queryHost = getHost(query.includes('://') ? query : `https://${query}`);
+  const queryDomain = queryHost.includes('.') ? getDomain(queryHost) : '';
+  // Get the identifiers of the sites whose names match.
+  const matchingIDs = new Set(Object.keys(registry.sites).filter(
+    siteID => queryKey && getNameKey(registry.sites[siteID] as string).includes(queryKey)
+  ));
+  // If the query has a domain:
+  if (queryDomain) {
+    // Add the identifiers of the sites with pages in that domain.
+    Object.values(registry.pages).forEach(page => {
+      if (getDomain(getHost(page.url)) === queryDomain) {
+        page.sites.forEach(siteID => matchingIDs.add(siteID));
+      }
+    });
+  }
+  return matchingIDs;
+};
 // The name of the registry site whose pages are defect exemplars (see
 // docs/decisions/013-exemplar-pages.md). The site is found by name key, not by
 // identifier, so the exemplar pages are still found if the registry is rebuilt.

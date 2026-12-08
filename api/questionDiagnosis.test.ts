@@ -41,7 +41,7 @@ beforeEach(async () => {
   await fs.writeFile(process.env.DISAGREEMENTS_PATH!, '[]\n');
 });
 
-import {response} from './questionDiagnosis.ts';
+import {getDisagreementsPath, response} from './questionDiagnosis.ts';
 import {questionDiagnosisResponseSchema} from './schemas.ts';
 
 after(async () => {
@@ -214,4 +214,16 @@ test('questionDiagnosis response conforms to its response schema', async () => {
   // advertised to MCP clients (additionalProperties: false) rejects.
   const body = await response(['linkNoText', '260101T0000-mix', '0', 'axe', 'r11', 'A reason submitted only for schema conformance.']);
   assert.deepEqual(questionDiagnosisResponseSchema.parse(body), body);
+});
+
+test('getDisagreementsPath gives DISAGREEMENTS_PATH if set, or else db/disagreements.json', () => {
+  const savedPath = process.env.DISAGREEMENTS_PATH;
+  try {
+    assert.equal(getDisagreementsPath(), savedPath);
+    delete process.env.DISAGREEMENTS_PATH;
+    assert.equal(getDisagreementsPath(), path.join(import.meta.dirname, '../db/disagreements.json'));
+  }
+  finally {
+    process.env.DISAGREEMENTS_PATH = savedPath;
+  }
 });

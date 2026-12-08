@@ -40,7 +40,8 @@ type Disagreement = {
 
 // FUNCTIONS (helpers)
 
-const getDisagreementsPath = () => process.env.DISAGREEMENTS_PATH || path.join(import.meta.dirname, '../db/disagreements.json');
+// Returns the path of the file of diagnosis disagreements: DISAGREEMENTS_PATH if set (as by tests), or otherwise db/disagreements.json.
+export const getDisagreementsPath = () => process.env.DISAGREEMENTS_PATH || path.join(import.meta.dirname, '../db/disagreements.json');
 // Maximum number of diagnosis disagreements held at once. Once reached, a new, distinct
 // disagreement is rejected rather than stored, so the disagreements file and the manager
 // alert emails it generates cannot grow without bound (modeled on the feature-request

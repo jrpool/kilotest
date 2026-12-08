@@ -15,6 +15,7 @@ import {
   exemplarSiteName,
   getExemplarPageIDs,
   getHost,
+  getMatchingSiteIDs,
   getNameKey,
   getNewID,
   getRegistry,
@@ -180,6 +181,23 @@ test('getExemplarPageIDs returns an empty set if the exemplar site does not exis
     assert.deepEqual(getExemplarPageIDs(await getRegistry()), new Set());
     assert.deepEqual(getExemplarPageIDs({sites: {}, pages: {}}), new Set());
   });
+});
+test('getMatchingSiteIDs matches sites by name, ignoring case, white space, and punctuation, and by the domains of their pages', () => {
+  const registry = {
+    sites: {'s-aaaaaa': 'Pacific Northwest Software Quality Conference', 's-bbbbbb': 'Example Org', 's-cccccc': 'Other'},
+    pages: {
+      'p-aaaaaaaa': {sites: ['s-aaaaaa'], name: 'home', url: 'https://pnsqc.org/'},
+      'p-bbbbbbbb': {sites: ['s-bbbbbb'], name: 'shop', url: 'https://shop.example.co.uk/cart'},
+      'p-cccccccc': {sites: ['s-cccccc'], name: 'home', url: 'not a URL'}
+    }
+  };
+  assert.deepEqual(getMatchingSiteIDs(registry, 'software quality'), new Set(['s-aaaaaa']));
+  assert.deepEqual(getMatchingSiteIDs(registry, 'EXAMPLE-ORG'), new Set(['s-bbbbbb']));
+  assert.deepEqual(getMatchingSiteIDs(registry, 'pnsqc.org'), new Set(['s-aaaaaa']));
+  assert.deepEqual(getMatchingSiteIDs(registry, 'https://www.pnsqc.org/about'), new Set(['s-aaaaaa']));
+  assert.deepEqual(getMatchingSiteIDs(registry, 'www.example.co.uk'), new Set(['s-bbbbbb']));
+  assert.deepEqual(getMatchingSiteIDs(registry, 'nowhere.net'), new Set());
+  assert.deepEqual(getMatchingSiteIDs(registry, '...'), new Set());
 });
 test('changeRegistry serializes concurrent changes', async () => {
   await withDB(async () => {

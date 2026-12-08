@@ -1,6 +1,6 @@
 {
   "name": "@jrpool/kilotest",
-  "version": "73.0.0",
+  "version": "74.0.0",
   "description": "Ensemble testing for front-end web quality",
   "type": "module",
   "main": "index.ts",
@@ -87,6 +87,8 @@
     "include": [
       "index.ts",
       "mcp.ts",
+      "mcpSchemas.ts",
+      "mcpViews.ts",
       "alerts.ts",
       "balances.ts",
       "registry.ts",

@@ -21,7 +21,7 @@ const reportIDPattern = /^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0
 const catalogIndexPattern = /^\d+$/;
 
 // Description of a reportID parameter identifying an existing report, reused across schemas below.
-const reportIDDescription = 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history';
+const reportIDDescription = 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page';
 
 // Description of a reportID parameter identifying the retestable latest report of a page.
 const latestReportIDDescription = 'Identifier of the latest report about the page, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z); a superseded identifier is rejected';
@@ -57,7 +57,7 @@ const reviewImmediatelyField = {
 // Shape of a site identifier.
 const siteIDPattern = /^s-[0-9a-z]{6}$/;
 // Site identifier of an existing site, reused across schemas below.
-const siteIDField = z.string().regex(siteIDPattern).describe('Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the identifier field of a site in the listSites output');
+const siteIDField = z.string().regex(siteIDPattern).describe('Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as given by listSites');
 // Fields describing a page to be added by requestNewTest.
 const newPageFields = {
   pageName: z.string().min(1).max(120).describe('1- to 120-character name of the page, distinguishing it from every other page of the site (for the home page of a site, “home”)'),

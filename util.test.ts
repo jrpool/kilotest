@@ -1740,10 +1740,10 @@ test('awaitJob polls until a queued job completes, then returns "completed"', as
   const queuedPath = path.join(jobsPath(), 'queue', `${jobName}.json`);
   const reportPath = path.join(reportsPath(), `${jobName}.json`);
   await fs.writeFile(queuedPath, getJSON({target: {what: 'Polled Page', url: 'https://example.com/polled'}}));
-  // Simulate the job completing shortly after the wait begins.
+  // Simulate the job completing shortly after the wait begins. As in the worker, the report is written before the job file is removed; in the reverse order, a poll between the two steps would find neither and return "notFound", making this test fail intermittently.
   setTimeout(async () => {
-    await fs.unlink(queuedPath).catch(() => {});
     await fs.writeFile(reportPath, getJSON({id: jobName, target: {what: 'Polled Page', url: 'https://example.com/polled'}}));
+    await fs.unlink(queuedPath).catch(() => {});
   }, 50);
   try {
     const outcome = await awaitJob('260101T2222-plj');

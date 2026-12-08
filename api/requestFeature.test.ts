@@ -36,7 +36,7 @@ beforeEach(async () => {
   await fs.writeFile(process.env.FEATURE_REQUESTS_PATH!, '[]\n');
 });
 
-import {response} from './requestFeature.ts';
+import {getFeatureRequestsPath, response} from './requestFeature.ts';
 import {requestFeatureResponseSchema} from './schemas.ts';
 
 after(async () => {
@@ -194,4 +194,16 @@ test('requestFeature response conforms to its response schema', async () => {
   // advertised to MCP clients (additionalProperties: false) rejects.
   const body = await response(['A feature request submitted only for schema conformance.']);
   assert.deepEqual(requestFeatureResponseSchema.parse(body), body);
+});
+
+test('getFeatureRequestsPath gives FEATURE_REQUESTS_PATH if set, or else db/featureRequests.json', () => {
+  const savedPath = process.env.FEATURE_REQUESTS_PATH;
+  try {
+    assert.equal(getFeatureRequestsPath(), savedPath);
+    delete process.env.FEATURE_REQUESTS_PATH;
+    assert.equal(getFeatureRequestsPath(), path.join(import.meta.dirname, '../db/featureRequests.json'));
+  }
+  finally {
+    process.env.FEATURE_REQUESTS_PATH = savedPath;
+  }
 });

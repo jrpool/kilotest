@@ -162,16 +162,34 @@ test('listDiagnoses handler returns content and structuredContent for a valid di
   assert.equal(getToolCallCount('listDiagnoses'), countBefore + 1);
 });
 
-test('getReport handler returns content and structuredContent for a valid report', async () => {
+test('getReport handler returns the size of a report and a link to it, not the report itself', async () => {
   const server = createMCPServer();
   const countBefore = getToolCallCount('getReport');
   const result = await (server as any)._registeredTools.getReport.handler({
     reportID: '260101T0000-mix'
   });
-  assert.ok(result.content);
-  assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  const reportSize = fs.statSync(path.join(process.env.DB_DIR!, 'reports', '260101T0000-mix.json')).size;
+  assert.ok(result.content[0].text.startsWith('# Full report 260101T0000-mix'));
+  assert.equal(result.structuredContent.sizeBytes, reportSize);
+  assert.equal(result.structuredContent.URL, 'https://kilotest.example.com/fullReport.json/260101T0000-mix');
+  assert.deepEqual(result.content[1], {
+    type: 'resource_link',
+    uri: 'https://kilotest.example.com/fullReport.json/260101T0000-mix',
+    name: '260101T0000-mix.json',
+    mimeType: 'application/json',
+    size: reportSize,
+    description: 'Full JSON report 260101T0000-mix'
+  });
   assert.equal(getToolCallCount('getReport'), countBefore + 1);
+});
+
+test('getReport handler returns an error for a nonexistent report', async () => {
+  const server = createMCPServer();
+  const result = await (server as any)._registeredTools.getReport.handler({
+    reportID: '990101T0000-xxx'
+  });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /^Report 990101T0000-xxx is missing/);
 });
 
 test('requestNewTest handler returns content and structuredContent', async () => {

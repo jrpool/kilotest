@@ -25,6 +25,7 @@ import type * as questionDiagnosisAPI from './api/questionDiagnosis.ts';
 import type * as requestFeatureAPI from './api/requestFeature.ts';
 import type {
   awaitTestOutputSchema,
+  getReportOutputSchema,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
@@ -38,8 +39,16 @@ import type {
 
 // TYPES
 
-// The view of the result of a tool: structured content and its text rendering, or an error message.
-export type ToolView<T> = {structured: T; text: string} | {error: string};
+// A link to a resource that a tool result offers for download, instead of including it.
+export type ResourceLink = {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  description: string;
+};
+// The view of the result of a tool: structured content, its text rendering, and any links to resources, or an error message.
+export type ToolView<T> = {structured: T; text: string; links?: ResourceLink[]} | {error: string};
 // A suggested next tool call.
 type NextStep = z.infer<typeof nextStepSchema>;
 // A value in a cell of a text table.
@@ -68,6 +77,7 @@ export type TestRequestContent = z.infer<typeof testRequestOutputSchema>;
 export type AwaitTestContent = z.infer<typeof awaitTestOutputSchema>;
 export type QuestionDiagnosisContent = z.infer<typeof questionDiagnosisOutputSchema>;
 export type RequestFeatureContent = z.infer<typeof requestFeatureOutputSchema>;
+export type GetReportContent = z.infer<typeof getReportOutputSchema>;
 // Parts of structured contents shared by several contents.
 type Page = ListIssuesContent['report']['page'];
 type ReportContext = ListViolatorsContent['report'];
@@ -296,7 +306,7 @@ const getListIssuesContent = (
     tool: 'getReport',
     arguments: {reportID},
     needs: [],
-    purpose: 'get the full JSON report, only to pass it to code for analysis, because it is usually too large to read'
+    purpose: 'get a link to download the full JSON report, for analysis by code'
   });
   return {
     report: {
@@ -855,4 +865,49 @@ export const getRequestFeatureView = (response: RequestFeatureResponse): ToolVie
     next: []
   };
   return {structured, text: getRequestFeatureText(structured)};
+};
+
+// getReport: returns the text rendering of the structured content.
+export const getGetReportText = (content: GetReportContent): string => [
+  `# Full report ${content.reportID}`,
+  '',
+  `Size: ${content.sizeBytes} bytes`,
+  `Download URL: ${content.URL}`,
+  '',
+  'The report is offered as a link rather than included, because a full report is usually too large for a model to read. To read results, use the suggested next call.',
+  ...getNextStepsLines(content.next)
+].join('\n');
+// getReport: returns the view of a report, given its size in bytes (null if it does not exist) and the base URL of this Kilotest host. Unlike the other views, this one does not convert a REST response, because the REST response contains the whole report, which this result deliberately omits.
+export const getGetReportView = (
+  reportID: string, sizeBytes: number | null, thisHost: string
+): ToolView<GetReportContent> => {
+  // If the report does not exist:
+  if (sizeBytes === null) {
+    // Return an error message.
+    return {error: getMissingReportMessage(reportID)};
+  }
+  // Otherwise, return the structured content, its text rendering, and a link to the report.
+  const URL = `${thisHost}/fullReport.json/${reportID}`;
+  const structured: GetReportContent = {
+    reportID,
+    sizeBytes,
+    URL,
+    next: [{
+      tool: 'listIssues',
+      arguments: {reportID},
+      needs: [],
+      purpose: 'read the results of the report, summarized by issue'
+    }]
+  };
+  return {
+    structured,
+    text: getGetReportText(structured),
+    links: [{
+      uri: URL,
+      name: `${reportID}.json`,
+      mimeType: 'application/json',
+      size: sizeBytes,
+      description: `Full JSON report ${reportID}`
+    }]
+  };
 };

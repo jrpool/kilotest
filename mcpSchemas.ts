@@ -219,3 +219,11 @@ export const requestFeatureOutputSchema = z.object({
   message: z.string().describe('What happened to the request.'),
   next: nextStepsSchema
 });
+
+// getReport
+export const getReportOutputSchema = z.object({
+  reportID: z.string(),
+  sizeBytes: z.number().describe('Size of the full JSON report in bytes.'),
+  URL: z.string().describe('URL from which the full JSON report can be downloaded.'),
+  next: nextStepsSchema
+});

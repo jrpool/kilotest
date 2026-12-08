@@ -265,7 +265,7 @@
     },
     {
       "name": "listIssues",
-      "description": "Lists the issues reported in one report, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. The result gives the size of the full report; if you want the whole JSON report for analysis by code, call getReport after this tool. The result suggests next tool calls with the arguments already known.",
+      "description": "Lists the issues reported in one report, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. If you want to download the whole JSON report for analysis by code, call getReport. The result suggests next tool calls with the arguments already known.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1324,7 +1324,7 @@
     },
     {
       "name": "getReport",
-      "description": "Gets an entire report as JSON. A report is typically 0.5 to 2 MB (roughly 150,000 to 600,000 tokens), more than most model contexts can hold, so call this tool only to pass the report to code or a file for analysis, not to read results yourself; for that, use listIssues, listViolators, and listDiagnoses. Requires a reportID from listPages or listIssues. Call listIssues first: its fullReportBytes tells you how large the report is.",
+      "description": "Gives the size of a full JSON report and a link from which to download it, for analysis by code. Does not return the report itself, because a report is typically 0.5 to 2 MB (roughly 150,000 to 600,000 tokens), more than most model contexts can hold; to read results, use listIssues, listViolators, and listDiagnoses instead. Requires a reportID from listPages or listIssues.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1342,244 +1342,70 @@
       "outputSchema": {
         "type": "object",
         "properties": {
-          "tool collection": {
-            "$ref": "#/definitions/ToolsFacts"
-          },
-          "tool name": {
+          "reportID": {
             "type": "string"
           },
-          "this request": {
-            "type": "object",
-            "properties": {
-              "description": {
-                "type": "string"
-              },
-              "method": {
-                "type": "string",
-                "const": "GET"
-              },
-              "URL": {
-                "type": "string"
-              },
-              "closest ancestor request": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/RequestReference"
+          "sizeBytes": {
+            "type": "number",
+            "description": "Size of the full JSON report in bytes."
+          },
+          "URL": {
+            "type": "string",
+            "description": "URL from which the full JSON report can be downloaded."
+          },
+          "next": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string",
+                  "description": "Name of the tool to call."
+                },
+                "arguments": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
                   },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "description",
-              "method",
-              "URL",
-              "closest ancestor request"
-            ],
-            "additionalProperties": false
-          },
-          "URLs of similar requests for web users": {
-            "$ref": "#/definitions/SimilarWebRequests"
-          },
-          "response metadata": {
-            "$ref": "#/definitions/ResponseMetadata"
-          },
-          "response content": {
-            "type": "object",
-            "properties": {
-              "size of the report in bytes": {
-                "type": [
-                  "number",
-                  "string"
-                ]
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Arguments whose values are already known, to be passed unchanged."
+                },
+                "needs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names of further arguments that you must supply, if any."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "What the call does."
+                }
               },
-              "full report": {
-                "description": "The full raw Testaro/Testilo report JSON, copied verbatim, or an error object if it could not be retrieved."
-              }
+              "required": [
+                "tool",
+                "arguments",
+                "needs",
+                "purpose"
+              ],
+              "additionalProperties": false
             },
-            "required": [
-              "size of the report in bytes",
-              "full report"
-            ],
-            "additionalProperties": false
+            "description": "Suggested next tool calls."
           }
         },
         "required": [
-          "tool collection",
-          "tool name",
-          "this request",
-          "URLs of similar requests for web users",
-          "response metadata",
-          "response content"
+          "reportID",
+          "sizeBytes",
+          "URL",
+          "next"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
-        "definitions": {
-          "ToolsFacts": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "description": {
-                "type": "object",
-                "properties": {
-                  "what Kilotest does": {
-                    "type": "string"
-                  },
-                  "how to retrieve findings": {
-                    "type": "object",
-                    "properties": {
-                      "level 1": {
-                        "type": "string"
-                      },
-                      "level 2": {
-                        "type": "string"
-                      },
-                      "level 3": {
-                        "type": "string"
-                      },
-                      "level 4": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "level 1",
-                      "level 2",
-                      "level 3",
-                      "level 4"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "how to generate more findings": {
-                    "type": "object",
-                    "properties": {
-                      "new testing": {
-                        "type": "string"
-                      },
-                      "retesting": {
-                        "type": "string"
-                      },
-                      "approval": {
-                        "type": "string"
-                      },
-                      "latency": {
-                        "type": "string"
-                      },
-                      "request confirmation": {
-                        "type": "string"
-                      },
-                      "immediate-review confirmation": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "new testing",
-                      "retesting",
-                      "approval",
-                      "latency",
-                      "request confirmation",
-                      "immediate-review confirmation"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "required": [
-                  "what Kilotest does",
-                  "how to retrieve findings",
-                  "how to generate more findings"
-                ],
-                "additionalProperties": false,
-                "description": "Explanation of what Kilotest does and how to use its tools."
-              },
-              "URL": {
-                "type": "string",
-                "description": "URL of the Kilotest MCP server."
-              },
-              "web users can obtain similar functionalities at": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "description",
-              "URL",
-              "web users can obtain similar functionalities at"
-            ],
-            "additionalProperties": false
-          },
-          "RequestReference": {
-            "type": "object",
-            "properties": {
-              "tool name": {
-                "type": "string"
-              },
-              "description": {
-                "type": "string"
-              },
-              "method": {
-                "type": "string",
-                "enum": [
-                  "GET",
-                  "POST"
-                ]
-              },
-              "URL": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "tool name",
-              "description",
-              "method",
-              "URL"
-            ],
-            "additionalProperties": false
-          },
-          "SimilarWebRequests": {
-            "type": "object",
-            "properties": {
-              "this request": {
-                "type": "string",
-                "description": "URL of the equivalent web UI page for this request."
-              },
-              "closest ancestor request": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "this request",
-              "closest ancestor request"
-            ],
-            "additionalProperties": false
-          },
-          "ResponseMetadata": {
-            "type": "object",
-            "properties": {
-              "identifier": {
-                "type": "string",
-                "description": "Unique identifier of this response (timestamp and random suffix)."
-              },
-              "date and time": {
-                "type": "string",
-                "description": "UTC date and time when the response was generated, in ISO 8601 format."
-              }
-            },
-            "required": [
-              "identifier",
-              "date and time"
-            ],
-            "additionalProperties": false
-          }
-        }
+        "additionalProperties": false
       },
       "annotations": {
-        "title": "Get a full report",
+        "title": "Get a link to a full report",
         "readOnlyHint": true,
         "idempotentHint": true,
         "destructiveHint": false,

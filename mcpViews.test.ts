@@ -14,6 +14,7 @@ import * as listViolatorsAPI from './api/listViolators.ts';
 import * as listDiagnosesAPI from './api/listDiagnoses.ts';
 import {
   awaitTestOutputSchema,
+  getReportOutputSchema,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
@@ -25,6 +26,7 @@ import {
 } from './mcpSchemas.ts';
 import {
   getAwaitTestView,
+  getGetReportView,
   getInnerText,
   getListDiagnosesView,
   getListIssuesView,
@@ -604,4 +606,32 @@ test('getRequestFeatureView reports the disposition of a feature request, or an 
     getRequestFeatureView(getResponse({'details about your request': {error: 'request invalid: the feature is too short'}})),
     {error: 'Request invalid: the feature is too short.'}
   );
+});
+
+// TESTS: getReport
+
+test('getGetReportView gives the size of a report and a link to download it', () => {
+  const view = getGetReportView('260101T0000-mix', 1234, 'https://kilotest.example.com');
+  const {structured, text} = getContent(view);
+  assert.deepEqual(getReportOutputSchema.parse(structured), structured);
+  assert.deepEqual(structured, {
+    reportID: '260101T0000-mix',
+    sizeBytes: 1234,
+    URL: 'https://kilotest.example.com/fullReport.json/260101T0000-mix',
+    next: [{tool: 'listIssues', arguments: {reportID: '260101T0000-mix'}, needs: [], purpose: 'read the results of the report, summarized by issue'}]
+  });
+  assert.ok('links' in view);
+  assert.deepEqual(view.links, [{
+    uri: 'https://kilotest.example.com/fullReport.json/260101T0000-mix',
+    name: '260101T0000-mix.json',
+    mimeType: 'application/json',
+    size: 1234,
+    description: 'Full JSON report 260101T0000-mix'
+  }]);
+  assert.ok(text.includes('Size: 1234 bytes'));
+  assert.ok(text.includes('Download URL: https://kilotest.example.com/fullReport.json/260101T0000-mix'));
+});
+
+test('getGetReportView reports a nonexistent report as an error', () => {
+  assert.deepEqual(getGetReportView('990101T0000-xxx', null, 'https://kilotest.example.com'), {error: getMissingReportMessage('990101T0000-xxx')});
 });

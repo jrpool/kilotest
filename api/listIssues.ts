@@ -7,6 +7,7 @@
 
 import {z} from 'zod';
 import {
+  compareIssuePriority,
   getIssueSpec,
   getReportBasics,
   getResponseMetadata,
@@ -212,8 +213,8 @@ export const response = async (args: string[]) => {
           URL: `${thisHost}/requestRetestForm.html/${reportID}`
         };
       }
-      // Sort the data about issues by summary.
-      const sortedIssuesData = objectSort(Object.values(issuesData), 'summary', 'alpha');
+      // Sort the data about issues by priority, highest first, and then by summary, so that a reader who stops early, or a client that truncates the list, loses the least important issues.
+      const sortedIssuesData = Object.values(issuesData).sort(compareIssuePriority);
       // Get the basics about the issues.
       const issuesBasics = sortedIssuesData.map((issueData): IssueBasics => {
         const {id, summary, weight, why, reporterIDs} = issueData;

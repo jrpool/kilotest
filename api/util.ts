@@ -6,6 +6,7 @@
 // IMPORTS
 
 import {
+  alphaCompare,
   getAgoDays,
   getReportExtracts,
   getNowStamp,
@@ -298,3 +299,8 @@ export const getIssueSpec = (issueID: string) => {
   // Otherwise, i.e. if it does not exist, return this.
   return null;
 };
+// Compares two issues for sorting by priority, highest first, and then alphabetically by summary. An issue’s weight is its priority on a 1-to-4 scale (4 = highest).
+export const compareIssuePriority = (
+  a: {weight: number; summary: string},
+  b: {weight: number; summary: string}
+): number => b.weight - a.weight || alphaCompare(a.summary, b.summary);

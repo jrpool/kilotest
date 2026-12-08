@@ -1,5 +1,5 @@
 {
-  "_generated": "Do not edit the _generated, version, description, or tools property. They are automatically generated from content.ts, api/schemas.ts/mcp.ts, scripts/generate-lhm.ts, and scripts/update-versions.ts.",
+  "_generated": "Do not edit the _generated, version, description, or tools property. They are automatically generated from content.ts, mcp.ts (with the schemas that it registers, from api/schemas.ts and mcpSchemas.ts), scripts/generate-lhm.ts, and scripts/update-versions.ts.",
   "author": "Jonathan Robert Pool",
   "cloudEndpoint": "https://kilotest.com/mcp",
   "homepage": "https://github.com/jrpool/kilotest",
@@ -865,7 +865,7 @@
     },
     {
       "name": "listIssues",
-      "description": "Lists the issues reported in one report, each with an identifier (to pass as issueID to listViolators), summary, and priority, sorted by summary. Also lists all the reports about the same page chronologically, each with an identifier usable as reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. The response gives the size of the full report; if you want the whole JSON report for analysis by code, call getReport after this tool.",
+      "description": "Lists the issues reported in one report, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. The result gives the size of the full report; if you want the whole JSON report for analysis by code, call getReport after this tool. The result suggests next tool calls with the arguments already known.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -883,753 +883,311 @@
       "outputSchema": {
         "type": "object",
         "properties": {
-          "tool collection": {
-            "$ref": "#/definitions/ToolsFacts"
-          },
-          "tool name": {
-            "type": "string"
-          },
-          "this request": {
+          "report": {
             "type": "object",
             "properties": {
-              "description": {
+              "reportID": {
                 "type": "string"
               },
-              "method": {
+              "completedAt": {
                 "type": "string",
-                "const": "GET"
+                "description": "UTC date and time of completion, in ISO 8601 format."
               },
-              "URL": {
-                "type": "string"
-              },
-              "closest ancestor request": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/RequestReference"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "description",
-              "method",
-              "URL",
-              "closest ancestor request"
-            ],
-            "additionalProperties": false
-          },
-          "URLs of similar requests for web users": {
-            "$ref": "#/definitions/SimilarWebRequests"
-          },
-          "response metadata": {
-            "$ref": "#/definitions/ResponseMetadata"
-          },
-          "response content": {
-            "type": "object",
-            "properties": {
-              "basics about the report": {
-                "$ref": "#/definitions/ReportBasicsOrError"
-              },
-              "history of reports about the page": {
-                "anyOf": [
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "identifier": {
-                          "type": "string",
-                          "description": "Identifier of the report (example: 260503T0432-x9z)."
-                        },
-                        "completion date and time": {
-                          "type": "string"
-                        },
-                        "days since the report was completed": {
-                          "type": [
-                            "number",
-                            "null"
-                          ]
-                        },
-                        "whether it is the oldest report about the page": {
-                          "type": "boolean"
-                        },
-                        "whether it is the latest report about the page": {
-                          "type": "boolean"
-                        },
-                        "whether it is the report described in this response": {
-                          "type": "boolean"
-                        },
-                        "how to get details about the report": {
-                          "type": "object",
-                          "properties": {
-                            "method": {
-                              "type": "string",
-                              "const": "GET"
-                            },
-                            "URL": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "method",
-                            "URL"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "web users can get details about the report at": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "identifier",
-                        "completion date and time",
-                        "days since the report was completed",
-                        "whether it is the oldest report about the page",
-                        "whether it is the latest report about the page",
-                        "whether it is the report described in this response",
-                        "how to get details about the report",
-                        "web users can get details about the report at"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "All reports about the same page, from oldest to latest, or null if the report is unavailable."
-              },
-              "details about the report": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "job definition": {
-                        "type": "object",
-                        "properties": {
-                          "whether the job prohibited redirection": {
-                            "description": "Copied from the report (strict); type not guaranteed."
-                          },
-                          "whether the native results of rule engines are reported": {
-                            "type": "boolean"
-                          },
-                          "whether standardized results are reported": {
-                            "type": "boolean"
-                          },
-                          "device emulated by the job": {
-                            "description": "Device object copied verbatim from the report; shape may vary."
-                          },
-                          "browser type used by the job": {
-                            "description": "Copied from the report (browserID); type not guaranteed."
-                          }
-                        },
-                        "required": [
-                          "whether the job prohibited redirection",
-                          "whether the native results of rule engines are reported",
-                          "whether standardized results are reported",
-                          "device emulated by the job",
-                          "browser type used by the job"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "test results": {
-                        "type": "object",
-                        "properties": {
-                          "rule engines that tried to test the page": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/definitions/RuleEngineFacts"
-                            }
-                          },
-                          "rule engines that could not test the page": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "name": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "reason for failure": {
-                                  "description": "Copied verbatim from the Testaro report; shape may vary."
-                                }
-                              },
-                              "required": [
-                                "name",
-                                "reason for failure"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
-                          "names of rule engines that reported rule violations": {
-                            "type": "array",
-                            "items": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            }
-                          },
-                          "counts of issues by priority": {
-                            "type": "object",
-                            "properties": {
-                              "highest": {
-                                "type": "number"
-                              },
-                              "high": {
-                                "type": "number"
-                              },
-                              "low": {
-                                "type": "number"
-                              },
-                              "lowest": {
-                                "type": "number"
-                              }
-                            },
-                            "required": [
-                              "highest",
-                              "high",
-                              "low",
-                              "lowest"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "number of elements reported as violators": {
-                            "type": "number"
-                          }
-                        },
-                        "required": [
-                          "rule engines that tried to test the page",
-                          "rule engines that could not test the page",
-                          "names of rule engines that reported rule violations",
-                          "counts of issues by priority",
-                          "number of elements reported as violators"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "job definition",
-                      "test results"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "how to request that the page be retested": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "notice": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "notice"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "method": {
-                            "type": "string",
-                            "const": "POST"
-                          },
-                          "URL": {
-                            "type": "string"
-                          },
-                          "request body": {
-                            "type": "object",
-                            "properties": {
-                              "reason": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "reason"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "how to check whether the request has been fulfilled": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "method",
-                          "URL",
-                          "request body",
-                          "how to check whether the request has been fulfilled"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "how a web user can request that the page be retested": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "URL": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "URL"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "how to get the full report in JSON": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "size of the report in bytes": {
-                        "type": "number"
-                      },
-                      "method": {
-                        "type": "string",
-                        "const": "GET"
-                      },
-                      "URL": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "size of the report in bytes",
-                      "method",
-                      "URL"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "how a web user can get the full report in JSON": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "URL": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "URL"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "basics about all issues reported in the report": {
-                "anyOf": [
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "identifier": {
-                          "type": "string"
-                        },
-                        "summary": {
-                          "type": "string"
-                        },
-                        "impact on a user": {
-                          "type": "string"
-                        },
-                        "priority": {
-                          "type": "string",
-                          "enum": [
-                            "lowest",
-                            "low",
-                            "high",
-                            "highest"
-                          ]
-                        },
-                        "rule engines with any violations belonging to the issue": {
-                          "type": "array",
-                          "items": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          }
-                        },
-                        "how to get details about the issue": {
-                          "type": "object",
-                          "properties": {
-                            "method": {
-                              "type": "string",
-                              "const": "GET"
-                            },
-                            "URL": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "method",
-                            "URL"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "web users can get details about the issue at": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "identifier",
-                        "summary",
-                        "impact on a user",
-                        "priority",
-                        "rule engines with any violations belonging to the issue",
-                        "how to get details about the issue",
-                        "web users can get details about the issue at"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "basics about the report",
-              "history of reports about the page",
-              "details about the report",
-              "how to request that the page be retested",
-              "how a web user can request that the page be retested",
-              "how to get the full report in JSON",
-              "how a web user can get the full report in JSON",
-              "basics about all issues reported in the report"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "tool collection",
-          "tool name",
-          "this request",
-          "URLs of similar requests for web users",
-          "response metadata",
-          "response content"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
-        "definitions": {
-          "ToolsFacts": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "description": {
-                "type": "object",
-                "properties": {
-                  "what Kilotest does": {
-                    "type": "string"
-                  },
-                  "how to retrieve findings": {
-                    "type": "object",
-                    "properties": {
-                      "level 1": {
-                        "type": "string"
-                      },
-                      "level 2": {
-                        "type": "string"
-                      },
-                      "level 3": {
-                        "type": "string"
-                      },
-                      "level 4": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "level 1",
-                      "level 2",
-                      "level 3",
-                      "level 4"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "how to generate more findings": {
-                    "type": "object",
-                    "properties": {
-                      "new testing": {
-                        "type": "string"
-                      },
-                      "retesting": {
-                        "type": "string"
-                      },
-                      "approval": {
-                        "type": "string"
-                      },
-                      "latency": {
-                        "type": "string"
-                      },
-                      "request confirmation": {
-                        "type": "string"
-                      },
-                      "immediate-review confirmation": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "new testing",
-                      "retesting",
-                      "approval",
-                      "latency",
-                      "request confirmation",
-                      "immediate-review confirmation"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "required": [
-                  "what Kilotest does",
-                  "how to retrieve findings",
-                  "how to generate more findings"
-                ],
-                "additionalProperties": false,
-                "description": "Explanation of what Kilotest does and how to use its tools."
-              },
-              "URL": {
-                "type": "string",
-                "description": "URL of the Kilotest MCP server."
-              },
-              "web users can obtain similar functionalities at": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "name",
-              "description",
-              "URL",
-              "web users can obtain similar functionalities at"
-            ],
-            "additionalProperties": false
-          },
-          "RequestReference": {
-            "type": "object",
-            "properties": {
-              "tool name": {
-                "type": "string"
-              },
-              "description": {
-                "type": "string"
-              },
-              "method": {
-                "type": "string",
-                "enum": [
-                  "GET",
-                  "POST"
-                ]
-              },
-              "URL": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "tool name",
-              "description",
-              "method",
-              "URL"
-            ],
-            "additionalProperties": false
-          },
-          "SimilarWebRequests": {
-            "type": "object",
-            "properties": {
-              "this request": {
-                "type": "string",
-                "description": "URL of the equivalent web UI page for this request."
-              },
-              "closest ancestor request": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "this request",
-              "closest ancestor request"
-            ],
-            "additionalProperties": false
-          },
-          "ResponseMetadata": {
-            "type": "object",
-            "properties": {
-              "identifier": {
-                "type": "string",
-                "description": "Unique identifier of this response (timestamp and random suffix)."
-              },
-              "date and time": {
-                "type": "string",
-                "description": "UTC date and time when the response was generated, in ISO 8601 format."
-              }
-            },
-            "required": [
-              "identifier",
-              "date and time"
-            ],
-            "additionalProperties": false
-          },
-          "ReportBasicsOrError": {
-            "anyOf": [
-              {
-                "$ref": "#/definitions/ReportBasics"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "error": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "error"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "ReportBasics": {
-            "type": "object",
-            "properties": {
-              "identifier": {
-                "type": "string",
-                "description": "Identifier of the report (example: 260503T0432-x9z)."
-              },
-              "completion date and time": {
-                "type": "string"
-              },
-              "days since the report was completed": {
+              "daysAgo": {
+                "description": "Days since completion.",
                 "type": [
                   "number",
                   "null"
                 ]
               },
-              "tested web page": {
-                "$ref": "#/definitions/TestedPage"
+              "isLatest": {
+                "type": "boolean",
+                "description": "Whether this is the latest report about the page."
               },
-              "whether a later report about the same page exists": {
-                "type": "boolean"
+              "latestReportID": {
+                "type": "string",
+                "description": "Identifier of the latest report about the page (this report, if isLatest is true)."
+              },
+              "page": {
+                "type": "object",
+                "properties": {
+                  "pageID": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Name of the page, distinguishing it from the other pages of its site."
+                  },
+                  "URL": {
+                    "type": "string"
+                  },
+                  "sites": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "siteID": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "siteID",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The sites that the page belongs to (currently always one)."
+                  }
+                },
+                "required": [
+                  "pageID",
+                  "name",
+                  "URL",
+                  "sites"
+                ],
+                "additionalProperties": false
+              },
+              "fullReportBytes": {
+                "description": "Size of the full JSON report in bytes, or null if unknown.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "required": [
-              "identifier",
-              "completion date and time",
-              "days since the report was completed",
-              "tested web page",
-              "whether a later report about the same page exists"
+              "reportID",
+              "completedAt",
+              "daysAgo",
+              "isLatest",
+              "latestReportID",
+              "page",
+              "fullReportBytes"
             ],
             "additionalProperties": false
           },
-          "TestedPage": {
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reportID": {
+                  "type": "string"
+                },
+                "completedAt": {
+                  "type": "string",
+                  "description": "UTC date and time of completion, in ISO 8601 format."
+                },
+                "daysAgo": {
+                  "description": "Days since completion.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "reportID",
+                "completedAt",
+                "daysAgo"
+              ],
+              "additionalProperties": false
+            },
+            "description": "All reports about the page, from oldest to latest, including this one."
+          },
+          "testConditions": {
             "type": "object",
             "properties": {
-              "identifier": {
-                "type": "string",
-                "description": "Identifier of the page (example: p-l6vni7ua)."
+              "browser": {
+                "description": "Browser type used by the job, copied from the report."
               },
-              "name": {
-                "type": "string",
-                "description": "Current name of the page, distinguishing it from the other pages of its site."
-              },
-              "sites": {
+              "device": {
+                "description": "Device emulated by the job, copied from the report."
+              }
+            },
+            "required": [
+              "browser",
+              "device"
+            ],
+            "additionalProperties": false
+          },
+          "ruleEngines": {
+            "type": "object",
+            "properties": {
+              "tried": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/definitions/PageSite"
+                  "type": "string"
                 },
-                "description": "The sites that the page belongs to (currently always one)."
+                "description": "Names of the rule engines that tried to test the page."
               },
-              "URL": {
-                "type": "string",
-                "description": "URL of the page as tested for this report."
+              "failed": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "description": "Reason for the failure, copied from the report."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Rule engines that could not test the page."
+              },
+              "reported": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Names of the rule engines that reported rule violations."
               }
             },
             "required": [
-              "identifier",
-              "name",
-              "sites",
-              "URL"
+              "tried",
+              "failed",
+              "reported"
             ],
             "additionalProperties": false
           },
-          "PageSite": {
+          "issueCounts": {
             "type": "object",
             "properties": {
-              "identifier": {
-                "type": "string",
-                "description": "Identifier of the site (example: s-2fw2ea)."
+              "highest": {
+                "type": "number"
               },
-              "name": {
-                "type": "string",
-                "description": "Current name of the site."
+              "high": {
+                "type": "number"
+              },
+              "low": {
+                "type": "number"
+              },
+              "lowest": {
+                "type": "number"
               }
             },
             "required": [
-              "identifier",
-              "name"
+              "highest",
+              "high",
+              "low",
+              "lowest"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "Counts of issues by priority."
           },
-          "RuleEngineFacts": {
-            "type": "object",
-            "properties": {
-              "identifier": {
-                "type": "string"
+          "violatorCount": {
+            "type": "number",
+            "description": "Number of elements reported as violators of rules belonging to any issue."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issueID": {
+                  "type": "string"
+                },
+                "priority": {
+                  "type": "string",
+                  "enum": [
+                    "highest",
+                    "high",
+                    "low",
+                    "lowest"
+                  ]
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "impact": {
+                  "type": "string",
+                  "description": "Impact of the issue on a user."
+                },
+                "ruleEngines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names of the rule engines that reported violations belonging to the issue."
+                }
               },
-              "name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "sponsor": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
+              "required": [
+                "issueID",
+                "priority",
+                "summary",
+                "impact",
+                "ruleEngines"
+              ],
+              "additionalProperties": false
             },
-            "required": [
-              "identifier",
-              "name",
-              "sponsor"
-            ],
-            "additionalProperties": false
+            "description": "The issues reported in the report, by priority (highest first) and then by summary."
+          },
+          "next": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string",
+                  "description": "Name of the tool to call."
+                },
+                "arguments": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Arguments whose values are already known, to be passed unchanged."
+                },
+                "needs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names of further arguments that you must supply, if any."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "What the call does."
+                }
+              },
+              "required": [
+                "tool",
+                "arguments",
+                "needs",
+                "purpose"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Suggested next tool calls."
           }
-        }
+        },
+        "required": [
+          "report",
+          "history",
+          "testConditions",
+          "ruleEngines",
+          "issueCounts",
+          "violatorCount",
+          "issues",
+          "next"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
       },
       "annotations": {
         "title": "List issues in a report",
@@ -3142,7 +2700,7 @@
     },
     {
       "name": "getReport",
-      "description": "Gets an entire report as JSON. A report is typically 0.5 to 2 MB (roughly 150,000 to 600,000 tokens), more than most model contexts can hold, so call this tool only to pass the report to code or a file for analysis, not to read results yourself; for that, use listIssues, listViolators, and listDiagnoses. Requires a reportID from listPages or listIssues. Call listIssues first: its ‘size of the report in bytes’ tells you how large the report is.",
+      "description": "Gets an entire report as JSON. A report is typically 0.5 to 2 MB (roughly 150,000 to 600,000 tokens), more than most model contexts can hold, so call this tool only to pass the report to code or a file for analysis, not to read results yourself; for that, use listIssues, listViolators, and listDiagnoses. Requires a reportID from listPages or listIssues. Call listIssues first: its fullReportBytes tells you how large the report is.",
       "inputSchema": {
         "type": "object",
         "properties": {

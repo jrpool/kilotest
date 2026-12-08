@@ -123,9 +123,10 @@ test('listIssues handler returns content and structuredContent for a valid repor
   const result = await (server as any)._registeredTools.listIssues.handler({
     reportID: '260101T0000-mix'
   });
-  assert.ok(result.content);
   assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  assert.ok(result.content[0].text.startsWith('# Report 260101T0000-mix'));
+  assert.equal(result.structuredContent.report.reportID, '260101T0000-mix');
+  assert.equal(result.isError, undefined);
   assert.equal(getToolCallCount('listIssues'), countBefore + 1);
 });
 
@@ -320,8 +321,9 @@ test('listIssues handler returns an error for a nonexistent report', async () =>
   const result = await (server as any)._registeredTools.listIssues.handler({
     reportID: '990101T0000-xxx'
   });
-  const reportBasics = result.structuredContent['response content']['basics about the report'];
-  assert.ok(reportBasics.error);
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent, undefined);
+  assert.match(result.content[0].text, /^Report 990101T0000-xxx is missing/);
 });
 
 test('listViolators handler returns an error for an unknown issue', async () => {

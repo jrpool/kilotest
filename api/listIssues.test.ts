@@ -38,6 +38,12 @@ test('listIssues returns 2 issues for the mixed-outcomes report, excluding cantT
   assert.deepEqual(summaries, ['all-capital text', 'link not named']);
 });
 
+test('listIssues lists issues by priority, highest first', async () => {
+  const body = await response(['260101T0000-mix']);
+  const issues = body['response content']['basics about all issues reported in the report'];
+  assert.deepEqual(issues?.map(issue => issue.priority), ['highest', 'lowest']);
+});
+
 test('listIssues returns 0 issues for the all-cantTell report', async () => {
   const body = await response(['260101T0001-ct']);
   const issues = body['response content']['basics about all issues reported in the report'];

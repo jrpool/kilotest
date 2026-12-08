@@ -87,6 +87,8 @@
     "include": [
       "index.ts",
       "mcp.ts",
+      "mcpSchemas.ts",
+      "mcpViews.ts",
       "alerts.ts",
       "balances.ts",
       "registry.ts",

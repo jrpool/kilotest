@@ -16,7 +16,7 @@ for (const key of ['MANAGER_EMAIL', 'ALERT_API_HOST', 'ALERT_API_PATH', 'ALERT_A
   process.env[key] = '';
 }
 
-import {getReportBasics, getResponseMetadata, getRuleEngineFacts, getRuleEnginesFacts, getIssueSpec, getToolsFacts} from './util.ts';
+import {compareIssuePriority, getReportBasics, getResponseMetadata, getRuleEngineFacts, getRuleEnginesFacts, getIssueSpec, getToolsFacts} from './util.ts';
 import {toolsFactsSchema} from './schemas.ts';
 
 // SETUP
@@ -162,4 +162,19 @@ test('getToolsFacts output conforms to toolsFactsSchema', () => {
   // schema advertised to MCP clients (additionalProperties: false) rejects.
   const facts = getToolsFacts();
   assert.deepEqual(toolsFactsSchema.parse(facts), facts);
+});
+
+test('compareIssuePriority sorts issues by priority, highest first, and then by summary', () => {
+  const issues = [
+    {weight: 1, summary: 'b'},
+    {weight: 4, summary: 'z'},
+    {weight: 1, summary: 'A'},
+    {weight: 4, summary: 'c'}
+  ];
+  assert.deepEqual(issues.sort(compareIssuePriority), [
+    {weight: 4, summary: 'c'},
+    {weight: 4, summary: 'z'},
+    {weight: 1, summary: 'A'},
+    {weight: 1, summary: 'b'}
+  ]);
 });

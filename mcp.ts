@@ -26,12 +26,12 @@ import {collectionDescription, sharedContext} from './content.ts';
 import {
   awaitTestOutputSchema,
   getReportOutputSchema,
-  mcpInputSchemas,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
   listSitesOutputSchema,
   listViolatorsOutputSchema,
+  mcpInputSchemas,
   questionDiagnosisOutputSchema,
   requestFeatureOutputSchema,
   testRequestOutputSchema

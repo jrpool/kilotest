@@ -140,8 +140,8 @@ export const getMissingReportMessage = (reportID: string): string => `Report ${r
 export const getUnknownIssueMessage = (issueID: string): string => `Issue ${issueID} is unknown. Issue identifiers cannot be guessed: get the identifiers of the issues reported in a report from listIssues.`;
 // Returns the message reporting that a report reports no violation belonging to an issue.
 export const getUnreportedIssueMessage = (issueID: string, reportID: string): string => `Report ${reportID} reports no violation belonging to issue ${issueID}. Get the identifiers of the issues that it reports from listIssues.`;
-// Returns the message reporting that a report describes no element with a catalog index.
-export const getMissingElementMessage = (catalogIndex: string, reportID: string): string => `Report ${reportID} describes no element with catalogIndex ${catalogIndex}. Get the catalogIndex values of the elements exhibiting an issue from listViolators.`;
+// Returns the message reporting that a report describes no element with a catalog index. This can happen even if listViolators listed the element, because a rule engine can report a violation by an element that the report’s catalog of elements omits; listViolators then lists the element without a tag name or inner text.
+export const getMissingElementMessage = (catalogIndex: string, reportID: string): string => `Report ${reportID} contains no description of an element with catalogIndex ${catalogIndex}, so no diagnoses of it are available. If you did not get this catalogIndex from listViolators, get the catalogIndex values of the elements exhibiting an issue from there.`;
 // Returns the message reporting that an element does not exhibit an issue.
 export const getNonviolatorMessage = (catalogIndex: string, issueID: string, reportID: string): string => `According to report ${reportID}, the element with catalogIndex ${catalogIndex} does not exhibit issue ${issueID}. Get the catalogIndex values of the elements exhibiting the issue from listViolators.`;
 

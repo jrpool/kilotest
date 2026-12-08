@@ -30,7 +30,7 @@ export const response = async (args: string[]) => {
   let howWebUserRequests: ResponseContent['how a web user can request a test of a page of this site not in this list'] = null;
   // If the site does not exist:
   if (siteName === undefined) {
-    siteBasics = {error: `Site ${siteID} does not exist.`};
+    siteBasics = {error: `Site ${siteID} does not exist. Site identifiers cannot be guessed; call listSites to get the identifier of a tested site.`};
   }
   // Otherwise, i.e. if it exists:
   else {
@@ -59,9 +59,9 @@ export const response = async (args: string[]) => {
     'basics about the site': siteBasics,
     'how to get test results about a page': {
       method: 'GET',
-      URL: `${thisHost}/api/listIssues/{identifier}`
+      URL: `${thisHost}/api/listIssues/{reportID}`
     },
-    'web users can get test results about a page at': `${thisHost}/listIssues.html/{identifier}`,
+    'web users can get test results about a page at': `${thisHost}/listIssues.html/{reportID}`,
     'basics about all tested pages of the site': pagesBasics,
     'how to request a test of a page of this site not in this list': howToRequest,
     'how a web user can request a test of a page of this site not in this list': howWebUserRequests

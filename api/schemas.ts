@@ -21,7 +21,7 @@ const reportIDPattern = /^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0
 const catalogIndexPattern = /^\d+$/;
 
 // Description of a reportID parameter identifying an existing report, reused across schemas below.
-const reportIDDescription = 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history';
+const reportIDDescription = 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history';
 
 // Description of a reportID parameter identifying the retestable latest report of a page.
 const latestReportIDDescription = 'Identifier of the latest report about the page, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z); a superseded identifier is rejected';
@@ -57,7 +57,7 @@ const reviewImmediatelyField = {
 // Shape of a site identifier.
 const siteIDPattern = /^s-[0-9a-z]{6}$/;
 // Site identifier of an existing site, reused across schemas below.
-const siteIDField = z.string().regex(siteIDPattern).describe('Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the listSites output');
+const siteIDField = z.string().regex(siteIDPattern).describe('Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the identifier field of a site in the listSites output');
 // Fields describing a page to be added by requestNewTest.
 const newPageFields = {
   pageName: z.string().min(1).max(120).describe('1- to 120-character name of the page, distinguishing it from every other page of the site (for the home page of a site, “home”)'),
@@ -133,7 +133,7 @@ export const toolsFactsSchema = z.object({
       'approval': z.string(),
       'latency': z.string(),
       'request confirmation': z.string(),
-      'order confirmation': z.string()
+      'immediate-review confirmation': z.string()
     })
   }).describe('Explanation of what Kilotest does and how to use its tools.'),
   URL: z.string().describe('URL of the Kilotest MCP server.'),
@@ -266,9 +266,9 @@ const newPageRequestSchema = (bodySchema: ZodTypeAny) => z.object({
 export const listSitesResponseSchema = envelope('GET', z.object({
   'how to list the tested pages of a site': z.object({
     method: z.literal('GET'),
-    URL: z.string().describe('URL template; replace {identifier} with the identifier of the site.')
+    URL: z.string().describe('URL template; replace {siteID} with the identifier of a site in this list.')
   }),
-  'web users can list the tested pages of a site at': z.string().describe('URL template; replace {identifier} with the identifier of the site.'),
+  'web users can list the tested pages of a site at': z.string().describe('URL template; replace {siteID} with the identifier of a site in this list.'),
   'basics about all tested sites': z.array(siteFactsSchema),
   'how to request a test of a page of a site not in this list': newPageRequestSchema(z.object({
     siteName: z.string(), pageName: z.string(), URL: z.string(), reason: z.string(), reviewImmediately: z.string()
@@ -283,9 +283,9 @@ export const listPagesResponseSchema = envelope('GET', z.object({
   ]),
   'how to get test results about a page': z.object({
     method: z.literal('GET'),
-    URL: z.string().describe('URL template; replace {identifier} with the identifier of the latest report about the page.')
+    URL: z.string().describe('URL template; replace {reportID} with the identifier of the latest report about a page in this list.')
   }),
-  'web users can get test results about a page at': z.string().describe('URL template; replace {identifier} with the identifier of the latest report about the page.'),
+  'web users can get test results about a page at': z.string().describe('URL template; replace {reportID} with the identifier of the latest report about a page in this list.'),
   'basics about all tested pages of the site': z.array(pageFactsSchema).nullable().describe('The tested pages of the site, ordered by name, or null if the site does not exist.'),
   'how to request a test of a page of this site not in this list': newPageRequestSchema(z.object({
     siteID: z.string().describe('Identifier of this site, to be given unchanged.'),

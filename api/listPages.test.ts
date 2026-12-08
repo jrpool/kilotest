@@ -85,7 +85,7 @@ test('listPages reports a nonexistent or malformed site identifier', async () =>
   for (const siteID of ['s-zzzzzz', 'nonsense']) {
     const body = await response([siteID]);
     const content = body['response content'];
-    assert.deepEqual(content['basics about the site'], {error: `Site ${siteID} does not exist.`});
+    assert.deepEqual(content['basics about the site'], {error: `Site ${siteID} does not exist. Site identifiers cannot be guessed; call listSites to get the identifier of a tested site.`});
     assert.equal(content['basics about all tested pages of the site'], null);
     assert.equal(content['how to request a test of a page of this site not in this list'], null);
     assert.deepEqual(listPagesResponseSchema.parse(body), body);

@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Kilotest API
   description: Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engines (Axe, HTML CodeSniffer, QualWeb, Nu Html Checker, etc.), with about 1,300 rules, to audit web pages for front-end quality (accessibility, usability, and W3C web standards, including HTML, CSS, ARIA, and WCAG). Each test job generates a standardized public report describing which elements violated which rules and grouping the violations into about 380 issues. Kilotest can list the tested sites and pages, the reports about each page, the issues in each report, the elements violating rules belonging to each issue, and the diagnoses of each violation. Kilotest also accepts requests to test pages not yet tested and to retest already tested pages. Kilotest features are available via a web UI, an API, and a hosted remote MCP server with streamable HTTP and no authentication.
-  version: 72.0.6
+  version: 73.0.0
   license:
     name: MIT
     url: https://github.com/jrpool/kilotest/blob/main/LICENSE
@@ -69,14 +69,14 @@ paths:
                               - GET
                           URL:
                             type: string
-                            description: URL template; replace {identifier} with the identifier of the site.
+                            description: URL template; replace {siteID} with the identifier of a site in this list.
                         required:
                           - method
                           - URL
                         additionalProperties: false
                       web users can list the tested pages of a site at:
                         type: string
-                        description: URL template; replace {identifier} with the identifier of the site.
+                        description: URL template; replace {siteID} with the identifier of a site in this list.
                       basics about all tested sites:
                         type: array
                         items:
@@ -151,9 +151,9 @@ paths:
           schema:
             type: string
             pattern: ^s-[0-9a-z]{6}$
-            description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the listSites output'
+            description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the identifier field of a site in the listSites output'
           required: true
-          description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the listSites output'
+          description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the identifier field of a site in the listSites output'
       responses:
         '200':
           description: List the tested pages of one site
@@ -223,14 +223,14 @@ paths:
                               - GET
                           URL:
                             type: string
-                            description: URL template; replace {identifier} with the identifier of the latest report about the page.
+                            description: URL template; replace {reportID} with the identifier of the latest report about a page in this list.
                         required:
                           - method
                           - URL
                         additionalProperties: false
                       web users can get test results about a page at:
                         type: string
-                        description: URL template; replace {identifier} with the identifier of the latest report about the page.
+                        description: URL template; replace {reportID} with the identifier of the latest report about a page in this list.
                       basics about all tested pages of the site:
                         description: The tested pages of the site, ordered by name, or null if the site does not exist.
                         type: array
@@ -311,9 +311,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
       responses:
         '200':
           description: List basics about the issues in one report
@@ -637,9 +637,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
       responses:
         '200':
           description: List elements reported as exhibiting one issue
@@ -767,9 +767,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
         - in: path
           name: catalogIndex
           schema:
@@ -1106,9 +1106,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the listPages output or a listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
       responses:
         '200':
           description: Get one full report in JSON
@@ -1853,7 +1853,7 @@ components:
                   type: string
                 request confirmation:
                   type: string
-                order confirmation:
+                immediate-review confirmation:
                   type: string
               required:
                 - new testing
@@ -1861,7 +1861,7 @@ components:
                 - approval
                 - latency
                 - request confirmation
-                - order confirmation
+                - immediate-review confirmation
               additionalProperties: false
           required:
             - what Kilotest does

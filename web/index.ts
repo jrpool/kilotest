@@ -34,6 +34,7 @@ import {answer as terms} from './terms/index.ts';
 import {answer as tutorialAI, handleComment as handleTutorialAIComment} from './tutorialAI/index.ts';
 import {answer as aboutExemplars} from './aboutExemplars/index.ts';
 import {answer as ai0BalanceForm} from './ai0BalanceForm/index.ts';
+import {answer as blog} from './blog/index.ts';
 import {answer as deleteNotesForm} from './deleteNotesForm/index.ts';
 import {answer as enqueue} from './enqueue/index.ts';
 import {answer as enqueueForm} from './enqueueForm/index.ts';
@@ -88,6 +89,7 @@ const answer: {
   aboutExemplars: PageHandler;
   accessibility: PageHandler;
   ai0BalanceForm: PageHandler;
+  blog: PageHandler;
   deleteNotesForm: PageHandler;
   'demo-chatgpt': PageHandler;
   enqueue: PageHandler;
@@ -128,6 +130,7 @@ const answer: {
   aboutExemplars,
   accessibility,
   ai0BalanceForm,
+  blog,
   deleteNotesForm,
   'demo-chatgpt': demoChatgpt,
   enqueue,

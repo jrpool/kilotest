@@ -147,9 +147,9 @@ paths:
           schema:
             type: string
             pattern: ^s-[0-9a-z]{6}$
-            description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the identifier field of a site in the listSites output'
+            description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as given by listSites'
           required: true
-          description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as shown in the identifier field of a site in the listSites output'
+          description: 'Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as given by listSites'
       responses:
         '200':
           description: List the tested pages of one site
@@ -306,9 +306,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
       responses:
         '200':
           description: List basics about the issues in one report
@@ -635,9 +635,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
       responses:
         '200':
           description: List elements reported as exhibiting one issue
@@ -764,9 +764,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
         - in: path
           name: catalogIndex
           schema:
@@ -1096,9 +1096,9 @@ paths:
           schema:
             type: string
             pattern: ^\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\d|30)|02(?:0[1-9]|1\d|2[0-9]))T(?:[01]\d|2[0-3])[0-5]\d-[a-z0-9]{3}$
-            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+            description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
           required: true
-          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as shown in the ‘identifier of the latest report’ field of the listPages output or the identifier field of a report in the listIssues report history'
+          description: 'Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page'
       responses:
         '200':
           description: Get one full report in JSON

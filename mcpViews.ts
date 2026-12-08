@@ -13,8 +13,19 @@
 // IMPORTS
 
 import type {z} from 'zod';
+import type * as listSitesAPI from './api/listSites.ts';
+import type * as listPagesAPI from './api/listPages.ts';
 import type * as listIssuesAPI from './api/listIssues.ts';
-import type {listIssuesOutputSchema, nextStepSchema} from './mcpSchemas.ts';
+import type * as listViolatorsAPI from './api/listViolators.ts';
+import type * as listDiagnosesAPI from './api/listDiagnoses.ts';
+import type {
+  listDiagnosesOutputSchema,
+  listIssuesOutputSchema,
+  listPagesOutputSchema,
+  listSitesOutputSchema,
+  listViolatorsOutputSchema,
+  nextStepSchema
+} from './mcpSchemas.ts';
 
 // TYPES
 
@@ -25,9 +36,31 @@ type NextStep = z.infer<typeof nextStepSchema>;
 // A value in a cell of a text table.
 type Cell = string | number | null;
 // REST responses converted by views, as returned by their responders.
+type ListSitesResponse = Awaited<ReturnType<typeof listSitesAPI.response>>;
+type ListPagesResponse = Awaited<ReturnType<typeof listPagesAPI.response>>;
 type ListIssuesResponse = Awaited<ReturnType<typeof listIssuesAPI.response>>;
+type ListViolatorsResponse = Awaited<ReturnType<typeof listViolatorsAPI.response>>;
+type ListDiagnosesResponse = Awaited<ReturnType<typeof listDiagnosesAPI.response>>;
+// Parts of REST responses shared by several responses.
+type ReportBasics = Exclude<ListIssuesResponse['response content']['basics about the report'], {error: string}>;
+type TestedPage = ReportBasics['tested web page'];
+type IssueBasics = Exclude<ListViolatorsResponse['response content']['basics about the issue'], {error: string}>;
 // Structured contents of MCP tool results.
+export type ListSitesContent = z.infer<typeof listSitesOutputSchema>;
+export type ListPagesContent = z.infer<typeof listPagesOutputSchema>;
 export type ListIssuesContent = z.infer<typeof listIssuesOutputSchema>;
+export type ListViolatorsContent = z.infer<typeof listViolatorsOutputSchema>;
+export type ListDiagnosesContent = z.infer<typeof listDiagnosesOutputSchema>;
+// Parts of structured contents shared by several contents.
+type Page = ListIssuesContent['report']['page'];
+type ReportContext = ListViolatorsContent['report'];
+type Issue = ListViolatorsContent['issue'];
+type Diagnosis = ListDiagnosesContent['diagnoses'][number];
+
+// CONSTANTS
+
+// The maximum length of the inner text of an element in a result. Inner texts can be long (the inner text of a body element is the text of the whole page), but a model needs only enough to recognize the element.
+export const innerTextLimit = 200;
 
 // TEXT-RENDERING FUNCTIONS
 
@@ -50,16 +83,161 @@ export const getNextStepsText = (next: NextStep[]): string => next
 })
 .join('\n');
 
+// Returns the lines describing the report and page that a result is about.
+const getReportContextLines = (report: ReportContext): string[] => [
+  `Page: ${report.page.name} (pageID ${report.page.pageID}), ${report.page.URL}`,
+  `Report: ${report.reportID}, completed ${report.completedAt} (${report.daysAgo ?? '?'} days ago), ${report.isLatest ? 'the latest report about the page' : 'superseded by a later report about the page'}`
+];
+// Returns the line describing the issue that a result is about.
+const getIssueLine = (issue: Issue): string => `Issue: ${issue.issueID} (${issue.summary}), priority ${issue.priority}, related to WCAG ${issue.wcag.layer} ${issue.wcag.id}; impact on a user: ${issue.impact}`;
+
 // ERROR MESSAGES
 
+// Returns the message reporting that a site does not exist.
+export const getMissingSiteMessage = (siteID: string): string => `Site ${siteID} does not exist. Site identifiers cannot be guessed: get them from listSites.`;
 // Returns the message reporting that a report is unavailable.
 export const getMissingReportMessage = (reportID: string): string => `Report ${reportID} is missing or unusable. Report identifiers cannot be guessed: get the identifier of the latest report about a page from listPages, or of an earlier report from the report history in a listIssues result.`;
+// Returns the message reporting that an issue is unknown.
+export const getUnknownIssueMessage = (issueID: string): string => `Issue ${issueID} is unknown. Issue identifiers cannot be guessed: get the identifiers of the issues reported in a report from listIssues.`;
+// Returns the message reporting that a report reports no violation belonging to an issue.
+export const getUnreportedIssueMessage = (issueID: string, reportID: string): string => `Report ${reportID} reports no violation belonging to issue ${issueID}. Get the identifiers of the issues that it reports from listIssues.`;
+// Returns the message reporting that a report describes no element with a catalog index.
+export const getMissingElementMessage = (catalogIndex: string, reportID: string): string => `Report ${reportID} describes no element with catalogIndex ${catalogIndex}. Get the catalogIndex values of the elements exhibiting an issue from listViolators.`;
+// Returns the message reporting that an element does not exhibit an issue.
+export const getNonviolatorMessage = (catalogIndex: string, issueID: string, reportID: string): string => `According to report ${reportID}, the element with catalogIndex ${catalogIndex} does not exhibit issue ${issueID}. Get the catalogIndex values of the elements exhibiting the issue from listViolators.`;
+
+// CONVERSION FUNCTIONS
+
+// Returns a value if it is a string, or otherwise null. Some values that REST responses copy from reports have no guaranteed type.
+const getStringOrNull = (value: unknown): string | null => typeof value === 'string' ? value : null;
+// Returns a value if it is a number, or otherwise null.
+const getNumberOrNull = (value: unknown): number | null => typeof value === 'number' ? value : null;
+// Returns the inner text of an element, truncated to innerTextLimit characters.
+export const getInnerText = (value: unknown): string | null => {
+  const text = getStringOrNull(value);
+  return text !== null && text.length > innerTextLimit ? `${text.slice(0, innerTextLimit - 1)}…` : text;
+};
+// Returns a tested page.
+const getPage = (page: TestedPage): Page => ({
+  pageID: page.identifier,
+  name: page.name,
+  URL: page.URL,
+  sites: page.sites.map(site => ({siteID: site.identifier, name: site.name}))
+});
+// Returns the report and page that a result is about.
+const getReportContext = (basics: ReportBasics): ReportContext => ({
+  reportID: basics.identifier,
+  completedAt: basics['completion date and time'],
+  daysAgo: basics['days since the report was completed'],
+  isLatest: !basics['whether a later report about the same page exists'],
+  page: getPage(basics['tested web page'])
+});
+// Returns an issue.
+const getIssue = (basics: IssueBasics): Issue => ({
+  issueID: basics.identifier,
+  priority: basics.priority,
+  summary: basics.summary,
+  impact: basics['impact on a user'],
+  wcag: {
+    layer: basics['related WCAG standard'].layer,
+    id: basics['related WCAG standard'].identifier
+  }
+});
 
 // VIEWS
 
+// listSites: returns the text rendering of the structured content.
+export const getListSitesText = (content: ListSitesContent): string => [
+  `# Tested sites: ${content.sites.length}`,
+  '',
+  getTable(
+    ['siteID', 'name', 'tested pages'],
+    content.sites.map(site => [site.siteID, site.name, site.pageCount])
+  ),
+  '',
+  '## Next steps',
+  '',
+  getNextStepsText(content.next)
+].join('\n');
+// listSites: returns the view of a REST response about the tested sites.
+export const getListSitesView = (response: ListSitesResponse): ToolView<ListSitesContent> => {
+  const structured: ListSitesContent = {
+    sites: response['response content']['basics about all tested sites'].map(site => ({
+      siteID: site.identifier,
+      name: site.name,
+      pageCount: site['count of tested pages']
+    })),
+    next: [
+      {
+        tool: 'listPages',
+        arguments: {},
+        needs: ['siteID'],
+        purpose: 'list the tested pages of one of these sites'
+      },
+      {
+        tool: 'requestNewTest',
+        arguments: {},
+        needs: ['siteName', 'pageName', 'URL', 'reason'],
+        purpose: 'request a test of a page of a site not in this list'
+      }
+    ]
+  };
+  return {structured, text: getListSitesText(structured)};
+};
+
+// listPages: returns the text rendering of the structured content.
+export const getListPagesText = (content: ListPagesContent): string => [
+  `# Tested pages of site ${content.site.name} (siteID ${content.site.siteID}): ${content.pages.length}`,
+  '',
+  getTable(
+    ['pageID', 'name', 'URL', 'latestReportID'],
+    content.pages.map(page => [page.pageID, page.name, page.URL, page.latestReportID])
+  ),
+  '',
+  '## Next steps',
+  '',
+  getNextStepsText(content.next)
+].join('\n');
+// listPages: returns the view of a REST response about the tested pages of a site.
+export const getListPagesView = (response: ListPagesResponse, siteID: string): ToolView<ListPagesContent> => {
+  const content = response['response content'];
+  const site = content['basics about the site'];
+  const pages = content['basics about all tested pages of the site'];
+  // If the site does not exist:
+  if ('error' in site || !pages) {
+    // Return an error message.
+    return {error: getMissingSiteMessage(siteID)};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const structured: ListPagesContent = {
+    site: {siteID: site.identifier, name: site.name},
+    pages: pages.map(page => ({
+      pageID: page.identifier,
+      name: page.name,
+      URL: page.URL,
+      latestReportID: page['identifier of the latest report']
+    })),
+    next: [
+      {
+        tool: 'listIssues',
+        arguments: {},
+        needs: ['reportID'],
+        purpose: 'list the issues in the latest report about one of these pages (its latestReportID)'
+      },
+      {
+        tool: 'requestNewTest',
+        arguments: {siteID: site.identifier},
+        needs: ['pageName', 'URL', 'reason'],
+        purpose: 'request a test of a page of this site not in this list'
+      }
+    ]
+  };
+  return {structured, text: getListPagesText(structured)};
+};
+
 // listIssues: returns the structured content about a report and the issues reported in it.
 const getListIssuesContent = (
-  basics: Exclude<ListIssuesResponse['response content']['basics about the report'], {error: string}>,
+  basics: ReportBasics,
   content: ListIssuesResponse['response content'],
   details: NonNullable<ListIssuesResponse['response content']['details about the report']>,
   history: NonNullable<ListIssuesResponse['response content']['history of reports about the page']>,
@@ -107,12 +285,7 @@ const getListIssuesContent = (
       daysAgo: basics['days since the report was completed'],
       isLatest,
       latestReportID,
-      page: {
-        pageID: page.identifier,
-        name: page.name,
-        URL: page.URL,
-        sites: page.sites.map(site => ({siteID: site.identifier, name: site.name}))
-      },
+      page: getPage(page),
       fullReportBytes
     },
     history: history.map(entry => ({
@@ -206,4 +379,183 @@ export const getListIssuesView = (
   // Otherwise, return the structured content and its text rendering.
   const structured = getListIssuesContent(basics, content, details, history, issues);
   return {structured, text: getListIssuesText(structured)};
+};
+
+// listViolators: returns the text rendering of the structured content.
+export const getListViolatorsText = (content: ListViolatorsContent): string => {
+  const {report, issue, ruleEngines, violators, next} = content;
+  const countText = violators.length
+    ? `Elements exhibiting the issue: ${violators.length}`
+    : 'Elements exhibiting the issue: none identified (the rule engines reported the issue without identifying any element)';
+  return [
+    `# Elements exhibiting issue ${issue.issueID} in report ${report.reportID}`,
+    '',
+    getIssueLine(issue),
+    ...getReportContextLines(report),
+    `Rule engines that reported the issue: ${ruleEngines.join(', ')}`,
+    countText,
+    '',
+    getTable(
+      ['catalogIndex', 'tag', 'inner text', 'reporting rule engines'],
+      violators.map(violator => [violator.catalogIndex, violator.tagName, violator.innerText, violator.ruleEngineCount])
+    ),
+    '',
+    '## Next steps',
+    '',
+    getNextStepsText(next)
+  ].join('\n');
+};
+// listViolators: returns the view of a REST response about the elements exhibiting an issue in a report.
+export const getListViolatorsView = (
+  response: ListViolatorsResponse, issueID: string, reportID: string
+): ToolView<ListViolatorsContent> => {
+  const content = response['response content'];
+  const reportBasics = content['basics about the report'];
+  const issueBasics = content['basics about the issue'];
+  const details = content['details about the issue'];
+  const violators = content['basics about all elements exhibiting the issue'];
+  // If the report is unavailable:
+  if ('error' in reportBasics) {
+    // Return an error message.
+    return {error: getMissingReportMessage(reportID)};
+  }
+  // Otherwise, if the issue is unknown:
+  if ('error' in issueBasics) {
+    // Return an error message.
+    return {error: getUnknownIssueMessage(issueID)};
+  }
+  // Otherwise, if the REST responder could not examine the report:
+  if (!details || !violators) {
+    // Return an error message.
+    return {error: getMissingReportMessage(reportID)};
+  }
+  const ruleEngines = details['rule engines reporting violations belonging to the issue'];
+  // Otherwise, if the report reports no violation belonging to the issue:
+  if (!ruleEngines.length) {
+    // Return an error message.
+    return {error: getUnreportedIssueMessage(issueID, reportID)};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const structured: ListViolatorsContent = {
+    report: getReportContext(reportBasics),
+    issue: getIssue(issueBasics),
+    ruleEngines: ruleEngines.map(engine => engine.name ?? engine.identifier),
+    violators: violators.map(violator => ({
+      catalogIndex: String(violator.identifier),
+      tagName: getStringOrNull(violator['tag name']),
+      innerText: getInnerText(violator['inner text']),
+      ruleEngineCount: violator['count of rule engines reporting that the element exhibited the issue']
+    })),
+    next: [{
+      tool: 'listDiagnoses',
+      arguments: {reportID, issueID},
+      needs: ['catalogIndex'],
+      purpose: 'list the diagnoses of how one of these elements exhibited the issue'
+    }]
+  };
+  return {structured, text: getListViolatorsText(structured)};
+};
+
+// listDiagnoses: returns the diagnoses in a REST response, listing identical diagnoses once with the sum of their counts, by decreasing count. A rule engine can report the same violation by an element many times (for example, a CSS parse error, attributed to the html element, once per error), and a model needs to read it only once.
+const getGroupedDiagnoses = (
+  diagnoses: Exclude<NonNullable<ListDiagnosesResponse['response content']['diagnoses of how the element exhibited the issue']>, {error: string}>
+): Diagnosis[] => {
+  const groups = new Map<string, Diagnosis>();
+  diagnoses.forEach(restDiagnosis => {
+    const diagnosis: Diagnosis = {
+      engineID: String(restDiagnosis['identifier of the rule engine']),
+      ruleID: getStringOrNull(restDiagnosis['identifier of the violated rule']),
+      description: getStringOrNull(restDiagnosis['description of the violation']),
+      severity: getNumberOrNull(restDiagnosis['severity of the violation on a 0-to-3 scale']),
+      count: restDiagnosis['count of violations of the rule by the element']
+    };
+    const key = JSON.stringify([diagnosis.engineID, diagnosis.ruleID, diagnosis.description, diagnosis.severity]);
+    const group = groups.get(key);
+    // If an identical diagnosis is already listed:
+    if (group) {
+      // Add the count of this one to it.
+      group.count += diagnosis.count;
+    }
+    // Otherwise, list this one.
+    else {
+      groups.set(key, diagnosis);
+    }
+  });
+  return [...groups.values()].sort((a, b) => b.count - a.count);
+};
+// listDiagnoses: returns the text rendering of the structured content.
+export const getListDiagnosesText = (content: ListDiagnosesContent): string => {
+  const {report, issue, element, diagnoses, next} = content;
+  const violationCount = diagnoses.reduce((total, diagnosis) => total + diagnosis.count, 0);
+  return [
+    `# Diagnoses of how element ${element.catalogIndex} exhibited issue ${issue.issueID} in report ${report.reportID}`,
+    '',
+    getIssueLine(issue),
+    ...getReportContextLines(report),
+    `Element: catalogIndex ${element.catalogIndex}, tag ${element.tagName ?? 'unknown'}, XPath ${element.XPath ?? 'unknown'}, bounding box (x:y:width:height) ${element.boundingBox ?? 'unknown'}`,
+    `Start tag: ${element.startTag ?? 'unknown'}`,
+    `Inner text: ${element.innerText ?? 'unknown'}`,
+    `Diagnoses: ${diagnoses.length} distinct, of ${violationCount} violations`,
+    '',
+    getTable(
+      ['engineID', 'ruleID', 'description', 'severity (0 to 3)', 'count'],
+      diagnoses.map(diagnosis => [diagnosis.engineID, diagnosis.ruleID, diagnosis.description, diagnosis.severity, diagnosis.count])
+    ),
+    '',
+    '## Next steps',
+    '',
+    getNextStepsText(next)
+  ].join('\n');
+};
+// listDiagnoses: returns the view of a REST response about how an element exhibited an issue in a report.
+export const getListDiagnosesView = (
+  response: ListDiagnosesResponse, issueID: string, reportID: string, catalogIndex: string
+): ToolView<ListDiagnosesContent> => {
+  const content = response['response content'];
+  const reportBasics = content['basics about the report'];
+  const issueBasics = content['basics about the issue'];
+  const elementBasics = content['basics about the element'];
+  const elementDetails = content['details about the element'];
+  const diagnoses = content['diagnoses of how the element exhibited the issue'];
+  // If the report is unavailable:
+  if ('error' in reportBasics) {
+    // Return an error message.
+    return {error: getMissingReportMessage(reportID)};
+  }
+  // Otherwise, if the issue is unknown:
+  if ('error' in issueBasics) {
+    // Return an error message.
+    return {error: getUnknownIssueMessage(issueID)};
+  }
+  // Otherwise, if the report describes no such element:
+  if (!elementBasics || 'error' in elementBasics || !elementDetails) {
+    // Return an error message.
+    return {error: getMissingElementMessage(catalogIndex, reportID)};
+  }
+  // Otherwise, if the element does not exhibit the issue:
+  if (!diagnoses || 'error' in diagnoses || !diagnoses.length) {
+    // Return an error message.
+    return {error: getNonviolatorMessage(catalogIndex, issueID, reportID)};
+  }
+  // Otherwise, return the structured content and its text rendering.
+  const structured: ListDiagnosesContent = {
+    report: getReportContext(reportBasics),
+    issue: getIssue(issueBasics),
+    element: {
+      catalogIndex,
+      tagName: getStringOrNull(elementBasics['tag name']),
+      innerText: getInnerText(elementBasics['inner text']),
+      startTag: getStringOrNull(elementDetails['start tag']),
+      XPath: getStringOrNull(elementDetails.XPath),
+      boundingBox: getStringOrNull(elementDetails['x, y, width, and height of bounding box'])
+    },
+    diagnoses: getGroupedDiagnoses(diagnoses),
+    next: [{
+      tool: 'questionDiagnosis',
+      arguments: {reportID, issueID, catalogIndex},
+      needs: ['engineID', 'ruleID', 'reason'],
+      purpose: 'question one of these diagnoses, giving its engineID and its ruleID (or, if its ruleID is null, its description)'
+    }]
+  };
+  return {structured, text: getListDiagnosesText(structured)};
 };

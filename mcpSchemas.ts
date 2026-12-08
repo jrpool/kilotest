@@ -43,7 +43,48 @@ const reportTimeSchema = z.object({
   daysAgo: z.number().nullable().describe('Days since completion.')
 });
 
+// A report, identified with its page, as the context of a result about part of it.
+const reportContextSchema = reportTimeSchema.extend({
+  isLatest: z.boolean().describe('Whether this is the latest report about the page.'),
+  page: pageSchema
+});
+// An issue.
+const issueSchema = z.object({
+  issueID: z.string(),
+  priority: prioritySchema,
+  summary: z.string(),
+  impact: z.string().describe('Impact of the issue on a user.'),
+  wcag: z.object({
+    layer: z.enum(['success criterion', 'guideline']),
+    id: z.string().describe('Number of the WCAG success criterion or guideline (example: 2.4.4).')
+  }).describe('The WCAG standard most closely related to the issue.')
+});
+// The beginning of the inner text of an element.
+const innerTextSchema = z.string().nullable().describe('Inner text of the element, truncated to 200 characters (ending with “…” if truncated), or null if unknown.');
+
 // TOOL SCHEMAS
+
+// listSites
+export const listSitesOutputSchema = z.object({
+  sites: z.array(z.object({
+    siteID: z.string(),
+    name: z.string(),
+    pageCount: z.number().describe('Number of tested pages of the site.')
+  })).describe('The tested sites, alphabetically by name.'),
+  next: nextStepsSchema
+});
+
+// listPages
+export const listPagesOutputSchema = z.object({
+  site: pageSiteSchema,
+  pages: z.array(z.object({
+    pageID: z.string(),
+    name: z.string().describe('Name of the page, distinguishing it from the other pages of its site.'),
+    URL: z.string(),
+    latestReportID: z.string().describe('Identifier of the latest report about the page.')
+  })).describe('The tested pages of the site, alphabetically by name.'),
+  next: nextStepsSchema
+});
 
 // listIssues
 export const listIssuesOutputSchema = z.object({
@@ -80,5 +121,41 @@ export const listIssuesOutputSchema = z.object({
     impact: z.string().describe('Impact of the issue on a user.'),
     ruleEngines: z.array(z.string()).describe('Names of the rule engines that reported violations belonging to the issue.')
   })).describe('The issues reported in the report, by priority (highest first) and then by summary.'),
+  next: nextStepsSchema
+});
+
+// listViolators
+export const listViolatorsOutputSchema = z.object({
+  report: reportContextSchema,
+  issue: issueSchema,
+  ruleEngines: z.array(z.string()).describe('Names of the rule engines that reported violations belonging to the issue.'),
+  violators: z.array(z.object({
+    catalogIndex: z.string().describe('Identifier of the element in the catalog of elements of the report.'),
+    tagName: z.string().nullable(),
+    innerText: innerTextSchema,
+    ruleEngineCount: z.number().describe('Number of rule engines reporting that the element exhibited the issue.')
+  })).describe('The elements exhibiting the issue, by decreasing number of reporting rule engines and then by catalogIndex. Empty if the issue was reported without identifying any element.'),
+  next: nextStepsSchema
+});
+
+// listDiagnoses
+export const listDiagnosesOutputSchema = z.object({
+  report: reportContextSchema,
+  issue: issueSchema,
+  element: z.object({
+    catalogIndex: z.string(),
+    tagName: z.string().nullable(),
+    innerText: innerTextSchema,
+    startTag: z.string().nullable(),
+    XPath: z.string().nullable(),
+    boundingBox: z.string().nullable().describe('x, y, width, and height of the bounding box of the element, separated by colons.')
+  }),
+  diagnoses: z.array(z.object({
+    engineID: z.string().describe('Identifier of the rule engine.'),
+    ruleID: z.string().nullable().describe('Identifier of the violated rule, or null if the rule engine identifies it only by the description.'),
+    description: z.string().nullable().describe('Description of the violation.'),
+    severity: z.number().nullable().describe('Severity of the violation on a 0-to-3 scale.'),
+    count: z.number().describe('Number of violations with this rule engine, rule, description, and severity.')
+  })).describe('The diagnoses by rule engines of how the element exhibited the issue. Identical diagnoses are listed once, with their number in count.'),
   next: nextStepsSchema
 });

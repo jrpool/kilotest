@@ -101,8 +101,8 @@ test('listSites handler returns content and structuredContent', async () => {
   const server = createMCPServer();
   const countBefore = getToolCallCount('listSites');
   const result = await (server as any)._registeredTools.listSites.handler({});
-  assert.equal(result.content[0].type, 'text');
-  assert.equal(result.structuredContent['tool name'], 'listSites');
+  assert.ok(result.content[0].text.startsWith('# Tested sites: '));
+  assert.equal(result.structuredContent.sites[0].siteID, 's-fixtur');
   assert.equal(getToolCallCount('listSites'), countBefore + 1);
 });
 
@@ -110,10 +110,8 @@ test('listPages handler returns content and structuredContent', async () => {
   const server = createMCPServer();
   const countBefore = getToolCallCount('listPages');
   const result = await (server as any)._registeredTools.listPages.handler({siteID: 's-fixtur'});
-  assert.equal(result.structuredContent['response content']['basics about the site'].name, 'Fixture Site');
-  assert.ok(result.content);
-  assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  assert.equal(result.structuredContent.site.name, 'Fixture Site');
+  assert.ok(result.content[0].text.startsWith('# Tested pages of site Fixture Site'));
   assert.equal(getToolCallCount('listPages'), countBefore + 1);
 });
 
@@ -137,9 +135,8 @@ test('listViolators handler returns content and structuredContent for a valid is
     issueID: 'linkNoText',
     reportID: '260101T0000-mix'
   });
-  assert.ok(result.content);
-  assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  assert.ok(result.content[0].text.startsWith('# Elements exhibiting issue linkNoText in report 260101T0000-mix'));
+  assert.equal(result.structuredContent.violators[0].catalogIndex, '0');
   assert.equal(getToolCallCount('listViolators'), countBefore + 1);
 });
 
@@ -151,9 +148,8 @@ test('listDiagnoses handler returns content and structuredContent for a valid di
     issueID: 'linkNoText',
     reportID: '260101T0000-mix'
   });
-  assert.ok(result.content);
-  assert.equal(result.content[0].type, 'text');
-  assert.ok(result.structuredContent);
+  assert.ok(result.content[0].text.startsWith('# Diagnoses of how element 0 exhibited issue linkNoText'));
+  assert.equal(result.structuredContent.element.catalogIndex, '0');
   assert.equal(getToolCallCount('listDiagnoses'), countBefore + 1);
 });
 
@@ -332,8 +328,8 @@ test('listViolators handler returns an error for an unknown issue', async () => 
     issueID: 'nonexistentIssue',
     reportID: '260101T0000-mix'
   });
-  const issueBasics = result.structuredContent['response content']['basics about the issue'];
-  assert.ok(issueBasics.error);
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /^Issue nonexistentIssue is unknown/);
 });
 
 // INTEGRATION TESTS FOR handleMCP

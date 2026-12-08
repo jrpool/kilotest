@@ -131,10 +131,27 @@ test('getInnerText truncates long inner texts and passes short ones and nonstrin
 test('getListSitesView lists the sites with their siteIDs and conforms to the output schema', async () => {
   const {structured, text} = getContent(getListSitesView(await listSitesAPI.response()));
   assert.deepEqual(listSitesOutputSchema.parse(structured), structured);
+  assert.equal(structured.query, null);
   assert.deepEqual(structured.sites, [{siteID: 's-fixtur', name: 'Fixture Site', pageCount: 7}]);
   assert.deepEqual(structured.next.map(step => step.tool), ['listPages', 'requestNewTest']);
   assert.ok(text.includes('| s-fixtur | Fixture Site | 7 |'));
   assert.ok(text.includes('- listPages with siteID (yours to supply)'));
+});
+
+test('getListSitesView lists only the sites matching a query', async () => {
+  const {structured, text} = getContent(getListSitesView(await listSitesAPI.response(), {query: 'fixture', siteIDs: new Set(['s-fixtur'])}));
+  assert.equal(structured.query, 'fixture');
+  assert.deepEqual(structured.sites.map(site => site.siteID), ['s-fixtur']);
+  assert.ok(text.startsWith('# Tested sites matching “fixture”: 1'));
+});
+
+test('getListSitesView reports that no site matches a query and suggests a test request or a full list', async () => {
+  const {structured, text} = getContent(getListSitesView(await listSitesAPI.response(), {query: 'nowhere.net', siteIDs: new Set()}));
+  assert.deepEqual(listSitesOutputSchema.parse(structured), structured);
+  assert.deepEqual(structured.sites, []);
+  assert.deepEqual(structured.next.map(step => step.tool), ['requestNewTest', 'listSites']);
+  assert.ok(text.includes('No tested site matches the query'));
+  assert.ok(!text.includes('| siteID |'));
 });
 
 // TESTS: listPages
@@ -169,6 +186,22 @@ test('getListIssuesView names identifiers after the parameters they feed', async
   assert.equal(structured.report.page.sites[0]?.siteID, 's-fixtur');
   assert.deepEqual(structured.issues.map(issue => issue.issueID), ['linkNoText', 'allCaps']);
   assert.ok(structured.history.every(entry => entry.reportID));
+});
+
+test('getListIssuesView lists only the issues with at least a minimum priority, if one is given', async () => {
+  const response = await listIssuesAPI.response(['260101T0000-mix']);
+  const all = getContent(getListIssuesView(response, '260101T0000-mix'));
+  assert.equal(all.structured.minPriority, null);
+  assert.deepEqual(all.structured.issues.map(issue => issue.issueID), ['linkNoText', 'allCaps']);
+  assert.ok(!all.text.includes('Issues listed:'));
+  const filtered = getContent(getListIssuesView(response, '260101T0000-mix', 'high'));
+  assert.deepEqual(listIssuesOutputSchema.parse(filtered.structured), filtered.structured);
+  assert.equal(filtered.structured.minPriority, 'high');
+  assert.deepEqual(filtered.structured.issues.map(issue => issue.issueID), ['linkNoText']);
+  assert.ok(filtered.text.includes('Issues: 2 (highest 1, high 0, low 0, lowest 1)'));
+  assert.ok(filtered.text.includes('Issues listed: 1, those with priority high or higher'));
+  const lowest = getContent(getListIssuesView(response, '260101T0000-mix', 'lowest'));
+  assert.equal(lowest.structured.issues.length, 2);
 });
 
 test('getListIssuesView suggests a retest of the latest report', async () => {

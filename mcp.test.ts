@@ -115,6 +115,20 @@ test('listSites handler returns content and structuredContent', async () => {
   assert.equal(getToolCallCount('listSites'), countBefore + 1);
 });
 
+test('listSites handler lists only the sites matching a query', async () => {
+  const server = createMCPServer();
+  const byHost = await (server as any)._registeredTools.listSites.handler({query: 'https://www.example.com/x'});
+  assert.deepEqual(byHost.structuredContent.sites.map((site: any) => site.siteID), ['s-fixtur']);
+  const none = await (server as any)._registeredTools.listSites.handler({query: 'Unknown Org'});
+  assert.deepEqual(none.structuredContent.sites, []);
+});
+
+test('listIssues handler lists only the issues with at least a minimum priority', async () => {
+  const server = createMCPServer();
+  const result = await (server as any)._registeredTools.listIssues.handler({reportID: '260101T0000-mix', minPriority: 'highest'});
+  assert.deepEqual(result.structuredContent.issues.map((issue: any) => issue.issueID), ['linkNoText']);
+});
+
 test('listPages handler returns content and structuredContent', async () => {
   const server = createMCPServer();
   const countBefore = getToolCallCount('listPages');

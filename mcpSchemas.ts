@@ -62,15 +62,26 @@ const issueSchema = z.object({
 // The beginning of the inner text of an element.
 const innerTextSchema = z.string().nullable().describe('Inner text of the element, truncated to 200 characters (ending with “…” if truncated), or null if unknown.');
 
-// TOOL SCHEMAS
+// INPUT SCHEMAS
+
+// Optional input parameters that only the MCP tools accept. The REST API does not filter its responses.
+export const mcpInputSchemas = {
+  // listSites
+  query: z.string().min(1).max(300).optional().describe('If given, only the sites matching this query are listed. A site matches if its name contains the query, ignoring case, white space, and punctuation, or if the query is a URL or host name (such as example.com) in the domain of a tested page of the site.'),
+  // listIssues
+  minPriority: prioritySchema.optional().describe('If given, only the issues with at least this priority are listed (from lowest to highest: lowest, low, high, highest).')
+};
+
+// OUTPUT SCHEMAS
 
 // listSites
 export const listSitesOutputSchema = z.object({
+  query: z.string().nullable().describe('The query that the listed sites match, or null if all tested sites are listed.'),
   sites: z.array(z.object({
     siteID: z.string(),
     name: z.string(),
     pageCount: z.number().describe('Number of tested pages of the site.')
-  })).describe('The tested sites, alphabetically by name.'),
+  })).describe('The tested sites (only those matching the query, if it is not null), alphabetically by name.'),
   next: nextStepsSchema
 });
 
@@ -114,13 +125,14 @@ export const listIssuesOutputSchema = z.object({
     lowest: z.number()
   }).describe('Counts of issues by priority.'),
   violatorCount: z.number().describe('Number of elements reported as violators of rules belonging to any issue.'),
+  minPriority: prioritySchema.nullable().describe('The minimum priority of the listed issues, or null if all issues are listed.'),
   issues: z.array(z.object({
     issueID: z.string(),
     priority: prioritySchema,
     summary: z.string(),
     impact: z.string().describe('Impact of the issue on a user.'),
     ruleEngines: z.array(z.string()).describe('Names of the rule engines that reported violations belonging to the issue.')
-  })).describe('The issues reported in the report, by priority (highest first) and then by summary.'),
+  })).describe('The issues reported in the report (only those with at least minPriority, if it is not null), by priority (highest first) and then by summary.'),
   next: nextStepsSchema
 });
 

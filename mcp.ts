@@ -21,10 +21,12 @@ import * as questionDiagnosisAPI from './api/questionDiagnosis.ts';
 import {version} from './api/version.ts';
 import {getReportStats, recordMetric} from './util.ts';
 import {getThisHost} from './api/util.ts';
+import {getMatchingSiteIDs, getRegistry} from './registry.ts';
 import {collectionDescription, sharedContext} from './content.ts';
 import {
   awaitTestOutputSchema,
   getReportOutputSchema,
+  mcpInputSchemas,
   listDiagnosesOutputSchema,
   listIssuesOutputSchema,
   listPagesOutputSchema,
@@ -71,7 +73,7 @@ const maxBodyBytes = 4 * 1024 * 1024;
 // Detailed overview of the Kilotest domain, data hierarchy, and tool workflow, returned by the getOverview tool and served as the docs://kilotest/overview resource.
 const kilotestOverview = [
   sharedContext,
-  'Typical workflow: Suppose a user wants information about the quality of a website or a particular website page. Call listSites to learn whether the site has been tested. If it has, call listPages to learn which pages of the site have been tested. To get test results for any of those pages, drill down as far as needed to satisfy the user, calling listIssues, listViolators, and/or listDiagnoses. If the full JSON report is wanted for analysis by code, call getReport, which gives its size and a link from which to download it.',
+  'Typical workflow: Suppose a user wants information about the quality of a website or a particular website page. Call listSites, with a URL, host name, or name of the site as its query, to learn whether the site has been tested. If it has, call listPages to learn which pages of the site have been tested. To get test results for any of those pages, drill down as far as needed to satisfy the user, calling listIssues, listViolators, and/or listDiagnoses. If the full JSON report is wanted for analysis by code, call getReport, which gives its size and a link from which to download it.',
   'Requesting more testing: If needed results have not been published, you can call requestNewTest or, for a page with published but outdated results, requestRetest. For both tools, if you set the optional reviewImmediately parameter to true, then your request is immediately reviewed, and, if approved, you can optionally await test completion (typically in 2 to 4 minutes) by calling awaitTest. If reviewImmediately is false or omitted, review and, on approval, testing typically take an hour to a day. Also set the reason parameter to a justification to be considered by the reviewer.',
   'Contributing: You can help improve Kilotest by calling questionDiagnosis to question a diagnosis of a reported rule violation, and by calling requestFeature to request a new feature or a feature improvement.',
   'Exemplar pages: The “Kilotest exemplars” site contains self-documenting pages that exemplify defect types. They are tested like any other pages, so listPages applied to that site lists them and their reports can be compared with their intended contents, helping evaluate the rule engines themselves.',
@@ -123,8 +125,8 @@ export const createMCPServer = (): McpServer => {
   server.registerTool(
     'listSites',
     {
-      description: 'Lists all tested sites, alphabetically by name, each with its siteID, name, and count of tested pages. Call this tool first to learn whether a site has been tested. If it has, call listPages with its siteID to learn which of its pages have been tested. If the site has not been tested and you want it tested, call requestNewTest.',
-      inputSchema: {},
+      description: 'Lists all tested sites, or only those matching an optional query, alphabetically by name, each with its siteID, name, and count of tested pages. Call this tool first to learn whether a site has been tested; to find a site quickly, give its URL, host name, or name as the query. If it has, call listPages with its siteID to learn which of its pages have been tested. If the site has not been tested and you want it tested, call requestNewTest.',
+      inputSchema: {query: mcpInputSchemas.query},
       outputSchema: listSitesOutputSchema,
       annotations: {
         title: 'List tested sites',
@@ -134,10 +136,11 @@ export const createMCPServer = (): McpServer => {
         openWorldHint: false
       }
     },
-    async () => {
+    async ({query}) => {
       const response = await listSitesAPI.response();
+      const filter = query ? {query, siteIDs: getMatchingSiteIDs(await getRegistry(), query)} : undefined;
       await recordMetric('mcpToolCalls', 'listSites');
-      return getToolResult(getListSitesView(response));
+      return getToolResult(getListSitesView(response, filter));
     }
   );
   server.registerTool(
@@ -163,8 +166,8 @@ export const createMCPServer = (): McpServer => {
   server.registerTool(
     'listIssues',
     {
-      description: 'Lists the issues reported in one report, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. If you want to download the whole JSON report for analysis by code, call getReport. The result suggests next tool calls with the arguments already known.',
-      inputSchema: listIssuesSchema,
+      description: 'Lists the issues reported in one report, or only those with at least an optional minPriority, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. If you want to download the whole JSON report for analysis by code, call getReport. The result suggests next tool calls with the arguments already known.',
+      inputSchema: {...listIssuesSchema, minPriority: mcpInputSchemas.minPriority},
       outputSchema: listIssuesOutputSchema,
       annotations: {
         title: 'List issues in a report',
@@ -174,10 +177,10 @@ export const createMCPServer = (): McpServer => {
         openWorldHint: false
       }
     },
-    async ({reportID}) => {
+    async ({reportID, minPriority}) => {
       const response = await listIssuesAPI.response([reportID]);
       await recordMetric('mcpToolCalls', 'listIssues');
-      return getToolResult(getListIssuesView(response, reportID));
+      return getToolResult(getListIssuesView(response, reportID, minPriority));
     }
   );
   server.registerTool(

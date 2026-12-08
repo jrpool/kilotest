@@ -83,9 +83,12 @@ type Page = ListIssuesContent['report']['page'];
 type ReportContext = ListViolatorsContent['report'];
 type Issue = ListViolatorsContent['issue'];
 type Diagnosis = ListDiagnosesContent['diagnoses'][number];
+type Priority = Issue['priority'];
 
 // CONSTANTS
 
+// The priorities of issues, from lowest to highest.
+const priorities: Priority[] = ['lowest', 'low', 'high', 'highest'];
 // The maximum length of the inner text of an element in a result. Inner texts can be long (the inner text of a body element is the text of the whole page), but a model needs only enough to recognize the element.
 export const innerTextLimit = 200;
 
@@ -184,36 +187,42 @@ const getIssue = (basics: IssueBasics): Issue => ({
 
 // listSites: returns the text rendering of the structured content.
 export const getListSitesText = (content: ListSitesContent): string => [
-  `# Tested sites: ${content.sites.length}`,
+  content.query === null
+    ? `# Tested sites: ${content.sites.length}`
+    : `# Tested sites matching “${content.query}”: ${content.sites.length}`,
   '',
-  getTable(
-    ['siteID', 'name', 'tested pages'],
-    content.sites.map(site => [site.siteID, site.name, site.pageCount])
-  ),
+  content.sites.length
+    ? getTable(
+      ['siteID', 'name', 'tested pages'],
+      content.sites.map(site => [site.siteID, site.name, site.pageCount])
+    )
+    : 'No tested site matches the query, so the site has probably not been tested.',
   ...getNextStepsLines(content.next)
 ].join('\n');
-// listSites: returns the view of a REST response about the tested sites.
-export const getListSitesView = (response: ListSitesResponse): ToolView<ListSitesContent> => {
+// listSites: returns the view of a REST response about the tested sites, listing only the sites matching a query, if one is given with the identifiers of the matching sites.
+export const getListSitesView = (
+  response: ListSitesResponse, filter?: {query: string; siteIDs: Set<string>}
+): ToolView<ListSitesContent> => {
+  const sites = response['response content']['basics about all tested sites']
+  .filter(site => !filter || filter.siteIDs.has(site.identifier))
+  .map(site => ({
+    siteID: site.identifier,
+    name: site.name,
+    pageCount: site['count of tested pages']
+  }));
+  const requestStep: NextStep = {
+    tool: 'requestNewTest',
+    arguments: {},
+    needs: ['siteName', 'pageName', 'URL', 'reason'],
+    purpose: 'request a test of a page of a site not in this list'
+  };
   const structured: ListSitesContent = {
-    sites: response['response content']['basics about all tested sites'].map(site => ({
-      siteID: site.identifier,
-      name: site.name,
-      pageCount: site['count of tested pages']
-    })),
-    next: [
-      {
-        tool: 'listPages',
-        arguments: {},
-        needs: ['siteID'],
-        purpose: 'list the tested pages of one of these sites'
-      },
-      {
-        tool: 'requestNewTest',
-        arguments: {},
-        needs: ['siteName', 'pageName', 'URL', 'reason'],
-        purpose: 'request a test of a page of a site not in this list'
-      }
-    ]
+    query: filter?.query ?? null,
+    sites,
+    // Suggest listing the pages of a listed site or, if no site matched a query, listing all sites, in case the site is registered under a name that the query does not match.
+    next: sites.length
+      ? [{tool: 'listPages', arguments: {}, needs: ['siteID'], purpose: 'list the tested pages of one of these sites'}, requestStep]
+      : [requestStep, {tool: 'listSites', arguments: {}, needs: [], purpose: 'list all tested sites, in case the site is registered under a name that the query does not match'}]
   };
   return {structured, text: getListSitesText(structured)};
 };
@@ -271,7 +280,8 @@ const getListIssuesContent = (
   content: ListIssuesResponse['response content'],
   details: NonNullable<ListIssuesResponse['response content']['details about the report']>,
   history: NonNullable<ListIssuesResponse['response content']['history of reports about the page']>,
-  issues: NonNullable<ListIssuesResponse['response content']['basics about all issues reported in the report']>
+  issues: NonNullable<ListIssuesResponse['response content']['basics about all issues reported in the report']>,
+  minPriority: Priority | null
 ): ListIssuesContent => {
   const reportID = basics.identifier;
   const page = basics['tested web page'];
@@ -337,7 +347,10 @@ const getListIssuesContent = (
     },
     issueCounts: testResults['counts of issues by priority'],
     violatorCount: testResults['number of elements reported as violators'],
-    issues: issues.map(issue => ({
+    minPriority,
+    issues: issues
+    .filter(issue => !minPriority || priorities.indexOf(issue.priority) >= priorities.indexOf(minPriority))
+    .map(issue => ({
       issueID: issue.identifier,
       priority: issue.priority,
       summary: issue.summary,
@@ -349,8 +362,9 @@ const getListIssuesContent = (
 };
 // listIssues: returns the text rendering of the structured content.
 export const getListIssuesText = (content: ListIssuesContent): string => {
-  const {report, history, ruleEngines, issueCounts, violatorCount, issues, next} = content;
+  const {report, history, ruleEngines, issueCounts, violatorCount, minPriority, issues, next} = content;
   const {page} = report;
+  const issueTotal = issueCounts.highest + issueCounts.high + issueCounts.low + issueCounts.lowest;
   const sitesText = page.sites.map(site => `${site.name} (siteID ${site.siteID})`).join(', ');
   const latestText = report.isLatest
     ? `the latest of ${history.length} reports about the page`
@@ -370,7 +384,8 @@ export const getListIssuesText = (content: ListIssuesContent): string => {
     `Rule engines that tried to test the page: ${ruleEngines.tried.join(', ')}`,
     `Rule engines that could not test the page: ${failedText}`,
     `Rule engines that reported violations: ${ruleEngines.reported.join(', ') || 'none'}`,
-    `Issues: ${issues.length} (highest ${issueCounts.highest}, high ${issueCounts.high}, low ${issueCounts.low}, lowest ${issueCounts.lowest}), exhibited by ${violatorCount} elements`,
+    `Issues: ${issueTotal} (highest ${issueCounts.highest}, high ${issueCounts.high}, low ${issueCounts.low}, lowest ${issueCounts.lowest}), exhibited by ${violatorCount} elements`,
+    ...(minPriority ? [`Issues listed: ${issues.length}, those with priority ${minPriority} or higher`] : []),
     `Full JSON report: ${sizeText}`,
     '',
     '## Issues, by priority',
@@ -389,9 +404,9 @@ export const getListIssuesText = (content: ListIssuesContent): string => {
     ...getNextStepsLines(next)
   ].join('\n');
 };
-// listIssues: returns the view of a REST response about a report.
+// listIssues: returns the view of a REST response about a report, listing only the issues with at least a minimum priority, if one is given.
 export const getListIssuesView = (
-  response: ListIssuesResponse, reportID: string
+  response: ListIssuesResponse, reportID: string, minPriority?: Priority
 ): ToolView<ListIssuesContent> => {
   const content = response['response content'];
   const basics = content['basics about the report'];
@@ -404,7 +419,7 @@ export const getListIssuesView = (
     return {error: getMissingReportMessage(reportID)};
   }
   // Otherwise, return the structured content and its text rendering.
-  const structured = getListIssuesContent(basics, content, details, history, issues);
+  const structured = getListIssuesContent(basics, content, details, history, issues, minPriority ?? null);
   return {structured, text: getListIssuesText(structured)};
 };
 

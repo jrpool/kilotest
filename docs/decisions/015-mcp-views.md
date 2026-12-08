@@ -50,7 +50,7 @@ The REST API sorts the issues in a report by priority, highest first, and then b
 ## Consequences
 
 - The structured content of the MCP results changes incompatibly. A release containing these changes requires a new major version.
-- The ChatGPT app directory advertises the input schemas of the tools, which do not change, so the legacy-contract handling in `mcp.ts` is not needed for this change.
+- The ChatGPT app directory advertises the input schemas of the tools. The only changes to them are the new optional `query` parameter of `listSites` and `minPriority` parameter of `listIssues`, which only the MCP tools accept. Calls made under the previous schemas remain valid, so the legacy-contract handling in `mcp.ts` is not needed for this change.
 - Each REST responder now has two kinds of consumers: REST clients and its MCP view. A change in a REST response requires a matching change in the view. The views are typed with the return types of the responders, so many such mismatches are caught by the type checker, and the view tests catch others.
 
 ## Implementation

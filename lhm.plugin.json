@@ -42,15 +42,29 @@
     },
     {
       "name": "listSites",
-      "description": "Lists all tested sites, alphabetically by name, each with its siteID, name, and count of tested pages. Call this tool first to learn whether a site has been tested. If it has, call listPages with its siteID to learn which of its pages have been tested. If the site has not been tested and you want it tested, call requestNewTest.",
+      "description": "Lists all tested sites, or only those matching an optional query, alphabetically by name, each with its siteID, name, and count of tested pages. Call this tool first to learn whether a site has been tested; to find a site quickly, give its URL, host name, or name as the query. If it has, call listPages with its siteID to learn which of its pages have been tested. If the site has not been tested and you want it tested, call requestNewTest.",
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "query": {
+            "description": "If given, only the sites matching this query are listed. A site matches if its name contains the query, ignoring case, white space, and punctuation, or if the query is a URL or host name (such as example.com) in the domain of a tested page of the site.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
         "type": "object",
         "properties": {
+          "query": {
+            "description": "The query that the listed sites match, or null if all tested sites are listed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "sites": {
             "type": "array",
             "items": {
@@ -74,7 +88,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "The tested sites, alphabetically by name."
+            "description": "The tested sites (only those matching the query, if it is not null), alphabetically by name."
           },
           "next": {
             "type": "array",
@@ -119,6 +133,7 @@
           }
         },
         "required": [
+          "query",
           "sites",
           "next"
         ],
@@ -265,7 +280,7 @@
     },
     {
       "name": "listIssues",
-      "description": "Lists the issues reported in one report, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. If you want to download the whole JSON report for analysis by code, call getReport. The result suggests next tool calls with the arguments already known.",
+      "description": "Lists the issues reported in one report, or only those with at least an optional minPriority, each with its issueID, priority, summary, impact on a user, and reporting rule engines, sorted by priority (highest first) and then by summary. Also gives facts about the report and its page, and lists all the reports about the same page chronologically, each with its reportID. Call this tool after listPages to begin getting test results about a page (optionally continuing to drill down with listViolators and listDiagnoses), or to switch to an earlier or later report. Also call this tool after requestNewTest or requestRetest to learn whether the requested test results are available. Requires a reportID from listPages, the list of reports, requestNewTest, or requestRetest. After this tool, if you want to know which elements violated rules belonging to one of the issues, call listViolators. If you want to download the whole JSON report for analysis by code, call getReport. The result suggests next tool calls with the arguments already known.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -273,6 +288,16 @@
             "type": "string",
             "pattern": "^\\d{2}(?:(?:0[13578]|1[02])(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)(?:0[1-9]|[12]\\d|30)|02(?:0[1-9]|1\\d|2[0-9]))T(?:[01]\\d|2[0-3])[0-5]\\d-[a-z0-9]{3}$",
             "description": "Identifier of the report, formatted YYMMDDTHHMM-xxx (example: 260503T0432-x9z), as given by listPages for the latest report about a page, or by listIssues in the history of reports about a page"
+          },
+          "minPriority": {
+            "description": "If given, only the issues with at least this priority are listed (from lowest to highest: lowest, low, high, highest).",
+            "type": "string",
+            "enum": [
+              "highest",
+              "high",
+              "low",
+              "lowest"
+            ]
           }
         },
         "required": [
@@ -491,6 +516,23 @@
             "type": "number",
             "description": "Number of elements reported as violators of rules belonging to any issue."
           },
+          "minPriority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "highest",
+                  "high",
+                  "low",
+                  "lowest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The minimum priority of the listed issues, or null if all issues are listed."
+          },
           "issues": {
             "type": "array",
             "items": {
@@ -532,7 +574,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "The issues reported in the report, by priority (highest first) and then by summary."
+            "description": "The issues reported in the report (only those with at least minPriority, if it is not null), by priority (highest first) and then by summary."
           },
           "next": {
             "type": "array",
@@ -583,6 +625,7 @@
           "ruleEngines",
           "issueCounts",
           "violatorCount",
+          "minPriority",
           "issues",
           "next"
         ],

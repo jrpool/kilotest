@@ -54,8 +54,9 @@ The external features that support the use of Kilotest as a collection of AI too
 - Registration of Kilotest with the [LobeHub MCP Market](https://lobehub.com/mcp) (identifier: `jrpool-kilotest`), enabled with an `lhm.plugin.json` file.
 - Registration of Kilotest with [MCPTry](https://mcptry.com/servers/io.github.jrpool/kilotest).
 - Registration of the MCP server as a community connector in the [Claude directory of plugins and connectors](https://claude.ai/directory/kilotest).
-- Registration and publication of Kilotest as an approved [plugin at OpenAI](https://chatgpt.com/plugins/plugin_asdk_app_6ade293658c081918aeaa3e249b9a53b).
+- Registration and publication of Kilotest as an approved plugin at OpenAI, managed in the [OpenAI plugin submission portal](https://platform.openai.com/plugins).
 - Registration of Kilotest and its sitemap at [Google Search Console](https://search.google.com/search-console?resource_id=sc-domain:kilotest.com) and [Bing Webmaster Tools](https://www.bing.com/webmasters/home?siteUrl=https://kilotest.com/).
+- Registration of Kilotest with [SealKeeper](https://sealkeeper.run/me/item/kilotest.com/kilotest-com).
 - Submission of the MCP server to `mcp.directory`.
 - Submission of the MCP server to [MCP.so](https://mcp.so/). The submission is in review.
 
@@ -114,7 +115,7 @@ A change to the tool or API contract (tool names, parameter names, schemas, resp
 #### External registries requiring maintainer action
 
 - The LobeHub MCP Market listing is published from `lhm.plugin.json` and is non-automated, because LobeHub requires browser-based OAuth. A normal release pushes the updated file when `npm run postPR` runs `npm run publish:lhm`; to push a contract update without a release, run `npm run publish:lhm` manually.
-- The OpenAI plugin listing (the ChatGPT app directory) is published from the files in `docs/openai-plugin` after review by OpenAI, so resubmit them whenever they change. Until OpenAI rechecks the server, the directory may advertise a previous tool contract; `legacyMCPCalls` in `mcp.ts` answers calls made under it with guidance, so add an entry there whenever the name or the input parameters of a tool change incompatibly.
+- The OpenAI plugin listing (the ChatGPT app directory) is managed in the [plugin submission portal](https://platform.openai.com/plugins) and needs two kinds of maintenance. After a change to the tools of the deployed MCP server, select **Rescan** (under the plugin’s **MCPs** → the server → **Issues**), or wait for OpenAI’s daily scan; no new package is needed. After a change to the files in `docs/openai-plugin`, upload a ZIP of them with an increased `version` (**Upload plugin to make changes**), and complete the review and publication; the procedure is step 16 of the contract-change steps in `README.md`. Until OpenAI rechecks the server, the directory may advertise a previous tool contract; `legacyMCPCalls` in `mcp.ts` answers calls made under it with guidance, so add an entry there whenever the name or the input parameters of a tool change incompatibly.
 - The RapidAPI Hub listing stores a copy of the API endpoints. Its importer accepts only OpenAPI 3.0 documents, so after releasing a contract change, update the definition in Studio: `My APIs` → the Kilotest API project → `Hub Listing` → `Definitions` → `CI/CD` → `Import OpenAPI`, and upload the regenerated `openapi-3.0.yaml` (not `openapi.yaml`, which is 3.1 and is rejected). The `/publish/…` pages contain only listing metadata, not the spec.
 
 ## Use cases

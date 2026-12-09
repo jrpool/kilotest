@@ -67,7 +67,7 @@ const innerTextSchema = z.string().nullable().describe('Inner text of the elemen
 // Optional input parameters that only the MCP tools accept. The REST API does not filter its responses.
 export const mcpInputSchemas = {
   // listSites
-  query: z.string().min(1).max(300).optional().describe('If given, only the sites matching this query are listed. A site matches if its name contains the query, ignoring case, white space, and punctuation, or if the query is a URL or host name (such as example.com) in the domain of a tested page of the site.'),
+  query: z.string().min(1).max(300).optional().describe('If given, only the sites matching this query are listed. A site matches if its name contains the query, ignoring case, white space, and punctuation, or if the query is a URL or host name (such as example.com) in the domain of a tested page of the site. A part of a name suffices: XYZ or XYZ Industries matches a site named XYZ Industries, Inc., but words that the site name lacks prevent a match, so give a distinctive part of the name rather than the full name.'),
   // listIssues
   minPriority: prioritySchema.optional().describe('If given, only the issues with at least this priority are listed (from lowest to highest: lowest, low, high, highest).')
 };

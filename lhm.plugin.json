@@ -18,7 +18,7 @@
     "wcag",
     "web standards"
   ],
-  "version": "74.0.0",
+  "version": "75.0.0",
   "description": "Tools that test web pages with an ensemble of 12 rule engines for front-end quality (accessibility, usability, and W3C web standards, including HTML, CSS, ARIA, and WCAG)",
   "tools": [
     {
@@ -42,12 +42,12 @@
     },
     {
       "name": "listSites",
-      "description": "Lists all tested sites, or only those matching an optional query, alphabetically by name, each with its siteID, name, and count of tested pages. Call this tool first to learn whether a site has been tested; to find a site quickly, give its URL, host name, or name as the query. If it has, call listPages with its siteID to learn which of its pages have been tested. If the site has not been tested and you want it tested, call requestNewTest.",
+      "description": "Lists all tested sites, or only those matching an optional query, alphabetically by name, each with its siteID, name, and count of tested pages. Call this tool first to learn whether a site has been tested; to find a site quickly, give its URL, its host name, or a distinctive part of its name as the query. If the site has been tested, call listPages with its siteID to learn which of its pages have been tested. If the site has not been tested and you want it tested, call requestNewTest.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "query": {
-            "description": "If given, only the sites matching this query are listed. A site matches if its name contains the query, ignoring case, white space, and punctuation, or if the query is a URL or host name (such as example.com) in the domain of a tested page of the site.",
+            "description": "If given, only the sites matching this query are listed. A site matches if its name contains the query, ignoring case, white space, and punctuation, or if the query is a URL or host name (such as example.com) in the domain of a tested page of the site. A part of a name suffices: XYZ or XYZ Industries matches a site named XYZ Industries, Inc., but words that the site name lacks prevent a match, so give a distinctive part of the name rather than the full name.",
             "type": "string",
             "minLength": 1,
             "maxLength": 300

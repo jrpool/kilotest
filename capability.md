@@ -18,11 +18,11 @@ Language models and AI platforms often need accurate, page-specific data about t
 
 ## Initial input
 
-A request for a list of tested sites.
+A request for a list of tested sites. Via MCP, the list can be limited to the sites matching a URL, host name, or site name.
 
 ## Initial output
 
-A list of tested sites, with URLs for listing the tested pages of each site, which in turn link to their test results.
+A list of tested sites, with the identifier of each site for listing its tested pages, whose entries in turn identify their test results.
 
 ## Subsequent inputs
 
@@ -36,6 +36,7 @@ A list of tested sites, with URLs for listing the tested pages of each site, whi
 - From a request for a new test or a retest **without** immediate review: if valid, confirmation of receipt. If the request is approved by management and executed, the list of available reports will include the new report, typically in 1 hour to 1 day.
 - From a request for a new test or a retest **with** immediate review: if valid, confirmation of receipt and immediate approval or rejection, unless the page or its site may already have been tested, in which case the request is referred to management review and the output lists the pages and sites that may already have been tested. If the request is approved, the output will include the identifier of the forthcoming report and two methods for getting the report: (1) allowing time (2 to 4 minutes) for completion of the report and then requesting results, and (2) making a request whose response will await the report and then link to its results. Immediate review is enabled in the MCP and API interfaces only.
 - From a request for results: Details at several granularities about issues reported, related WCAG standards, what rules were violated, and which DOM elements violated them.
+- From a request for a full report: via the API, the report in JSON (typically 0.5 to 2 MB); via MCP, its size and a link from which to download it.
 - From complaints and suggestions about violation diagnoses and features: acknowledgment of receipt and of the manager being notified.
 
 ## Exemplar pages

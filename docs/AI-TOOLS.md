@@ -54,7 +54,7 @@ The external features that support the use of Kilotest as a collection of AI too
 - Registration of Kilotest with the [LobeHub MCP Market](https://lobehub.com/mcp) (identifier: `jrpool-kilotest`), enabled with an `lhm.plugin.json` file.
 - Registration of Kilotest with [MCPTry](https://mcptry.com/servers/io.github.jrpool/kilotest).
 - Registration of the MCP server as a community connector in the [Claude directory of plugins and connectors](https://claude.ai/directory/kilotest).
-- Registration and publication of Kilotest as an approved [plugin at OpenAI](https://chatgpt.com/plugins/plugin_asdk_app_6ade293658c081918aeaa3e249b9a53b).
+- Registration and publication of Kilotest as an approved plugin at OpenAI, managed in the [OpenAI plugin submission portal](https://platform.openai.com/plugins).
 - Registration of Kilotest and its sitemap at [Google Search Console](https://search.google.com/search-console?resource_id=sc-domain:kilotest.com) and [Bing Webmaster Tools](https://www.bing.com/webmasters/home?siteUrl=https://kilotest.com/).
 - Submission of the MCP server to `mcp.directory`.
 - Submission of the MCP server to [MCP.so](https://mcp.so/). The submission is in review.

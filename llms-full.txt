@@ -179,7 +179,7 @@ The MCP server at `https://kilotest.com/mcp` (streamable HTTP, no authentication
 - results: each result has structured content and the same content as text, with lists rendered as Markdown tables; results omit the URLs and the repeated description of Kilotest that API responses contain
 - identifiers: each identifier in a result is named after the parameter that it feeds (`siteID`, `pageID`, `reportID`, `issueID`, `catalogIndex`, `engineID`, `ruleID`), so it can be passed unchanged; identifiers cannot be guessed, so take each one from an earlier result
 - next steps: each result ends with suggested next tool calls, giving the arguments already known and naming those that you must supply
-- `listSites`: an optional `query` limits the list to the sites whose names contain it (ignoring case, white space, and punctuation) or, if it is a URL or host name, to the sites with a tested page in its domain; if no site matches, the site has probably not been tested
+- `listSites`: an optional `query` limits the list to the sites whose names contain it (ignoring case, white space, and punctuation, so a distinctive part of a name suffices, but words that a site name lacks prevent a match) or, if it is a URL or host name, to the sites with a tested page in its domain; if no site matches, the site has probably not been tested
 - `listIssues`: an optional `minPriority` (`lowest`, `low`, `high`, or `highest`) limits the list to the issues with at least that priority
 - `listViolators` and `listDiagnoses`: the inner text of an element is truncated to 200 characters, and identical diagnoses of an element are listed once, with their number
 - `getReport`: the result gives the size of the report and a link from which to download it, not the report itself

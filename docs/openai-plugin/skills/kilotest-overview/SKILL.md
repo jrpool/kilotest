@@ -22,7 +22,7 @@ Results are organized as a hierarchy:
 
 ## Typical workflow
 
-1. Call `listSites` to determine whether the site of the page has been tested, giving a URL, host name, or name of the site as `query` to list only the matching sites.
+1. Call `listSites` to determine whether the site of the page has been tested, giving a URL or host name of the site, or a distinctive part of its name, as `query` to list only the matching sites. A name query matches every site whose name contains it, so words that the registered name lacks (such as “Inc.”) prevent a match.
 2. If it has, call `listPages` with the identifier of the site to determine whether the page has been tested.
 3. If the page has been tested:
    - Use `listIssues` to identify reports about the page and summarize the issues reported by one report, optionally with `minPriority` to list only the more important issues.

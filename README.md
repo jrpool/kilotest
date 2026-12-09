@@ -103,8 +103,10 @@ When you **make an API or tool contract change** in a feature branch:
 11. Execute `npm run postPR` (with interactive browser authentication). It publishes the package to npm and `lhm.plugin.json` to the LobeHub MCP Market (`npm run publish:lhm`), among other things.
 12. Wait until `npmjs.com` has processed the publication.
 13. Use `git pull`, `npm ci`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server.
-14. API: Visit the [RapidAPI Studio](https://rapidapi.com/studio) and update the API definition at `Hub Listing` → `Definitions` → `CI/CD` → `Import OpenAPI` by uploading the regenerated `openapi-3.0.yaml`.
+14. API: Visit the [RapidAPI Studio](https://rapidapi.com/studio/api_91f2ce07-2572-48bd-a34d-ff01ed6cd039/publish/general) and update the API definition at `Hub Listing` → `Definitions` → `CI/CD` → `Import OpenAPI` by uploading the regenerated `openapi-3.0.yaml`.
 15. MCP: Visit the [Claude directory](https://claude.ai/directory/manage/kilotest?tab=edit), edit any changed entries, and submit the changes.
-16. MCP: If the files in `docs/openai-plugin` changed, resubmit the plugin for review by OpenAI (see [AI-TOOLS.md](docs/AI-TOOLS.md#registrations)).
+16. MCP: Update the OpenAI plugin in the [plugin submission portal](https://platform.openai.com/plugins):
+    - If the tools of the deployed MCP server changed: open the plugin, select **MCPs**, choose the connected server, and under **Issues** select **Rescan**. No new package is needed. (OpenAI also rescans the server daily.)
+    - If any file in `docs/openai-plugin` changed: check that step 6 increased the `version` in `plugin.json`. Create a ZIP of the contents of `docs/openai-plugin`, excluding `.DS_Store` files (for example, `cd docs/openai-plugin && zip -r ../../kilotest-plugin.zip . -x '*.DS_Store'`). Open the plugin, select **Upload plugin to make changes**, confirm the version under **Metadata & Skills**, resolve any required issues in the automated findings, complete the review steps, and publish the approved version. The version that the portal shows is that of the last uploaded package, which is unrelated to the version of the npm package.
 
 If any step fails, see the details in `docs/AI-TOOLS.md` for troubleshooting instructions.

@@ -56,6 +56,7 @@ The external features that support the use of Kilotest as a collection of AI too
 - Registration of the MCP server as a community connector in the [Claude directory of plugins and connectors](https://claude.ai/directory/kilotest).
 - Registration and publication of Kilotest as an approved plugin at OpenAI, managed in the [OpenAI plugin submission portal](https://platform.openai.com/plugins).
 - Registration of Kilotest and its sitemap at [Google Search Console](https://search.google.com/search-console?resource_id=sc-domain:kilotest.com) and [Bing Webmaster Tools](https://www.bing.com/webmasters/home?siteUrl=https://kilotest.com/).
+- Registration of Kilotest with [SealKeeper](https://sealkeeper.run/me/item/kilotest.com/kilotest-com).
 - Submission of the MCP server to `mcp.directory`.
 - Submission of the MCP server to [MCP.so](https://mcp.so/). The submission is in review.
 

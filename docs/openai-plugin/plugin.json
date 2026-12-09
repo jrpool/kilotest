@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kilotest",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Test web pages for front-end quality (accessibility, usability, and web standards, including HTML, CSS, ARIA, and WCAG) with an ensemble of 12 rule engines, and inspect the structured reports.",
   "author": {
     "name": "Jonathan Robert Pool",
@@ -126,7 +126,7 @@
           "MX",
           "IL"
         ],
-        "release_notes": "Pages are organized by site. The new listSites tool lists the tested sites, listPages lists the tested pages of one site, and requestNewTest takes either the identifier of a tested site or the name of a new site, together with the name of the page. An immediate order for a page that may already have been tested is referred to management review. The overview-and-workflow skill describes the new workflow."
+        "release_notes": "Tool results are compact: structured content with a Markdown text rendering, identifiers named after the parameters that they feed, and suggested next calls. listSites accepts an optional query (a URL, host name, or site name), and listIssues an optional minPriority. getReport returns the size of a report and a link from which to download it, instead of the whole report. The overview-and-workflow skill describes these features."
       }
     }
   }

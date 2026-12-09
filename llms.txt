@@ -18,7 +18,8 @@ Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engin
 
 ## MCP Server
 
-- [MCP server for Kilotest](https://kilotest.com/mcp)
+- [MCP server for Kilotest](https://kilotest.com/mcp): streamable HTTP, no authentication. Call the `getOverview` tool first if the workflow is unclear. The tools have the same names as the API endpoints above, but return compact results: structured content with a Markdown text rendering, identifiers named after the parameters that they feed, and suggested next calls. `listSites` accepts an optional `query` (a URL, host name, or site name), and `listIssues` an optional `minPriority`. `getReport` returns the size of a report and a link from which to download it, not the report itself.
+- [How the MCP tools differ from the API](https://kilotest.com/llms-full.txt), in its “MCP server” section
 
 ## Web UI
 

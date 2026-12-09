@@ -42,7 +42,7 @@ In the steps below, hosts `T` and `K` may be the same host or two different host
 
 ### Usage
 
-1. In the `testaro` directory, make Testaro start listening for jobs: `node call netWatch true nn true`, where `nn` is the number of seconds to wait between checks for new jobs. Note that Kilotest promises nearly immediate review and, on approval, immediate execution of “orders” for tests and retests, with typical total elapsed time 2 to 4 minutes. That promise implies a promise to keep `nn` small. A reasonable value is between 10 and 20.
+1. In the `testaro` directory, make Testaro start listening for jobs: `node call netWatch true nn true`, where `nn` is the number of seconds to wait between checks for new jobs. Note that Kilotest promises nearly immediate review and, on approval, immediate execution of requests for tests and retests with immediate review (`reviewImmediately` set to `true`), with typical total elapsed time 2 to 4 minutes. That promise implies a promise to keep `nn` small. A reasonable value is between 10 and 20.
 1. In the `kilotest` directory, start the Kilotest service: `node index`.
 
 ### Contributing
@@ -57,7 +57,7 @@ See the [`SERVICE.md`](docs/SERVICE.md) file for instructions on how to make Kil
 
 Kilotest is not only a web application but also an API and an MCP server. AI platforms and models can use Kilotest via those interfaces.
 
-The public URL for models using the MCP server at `kilotest.com` is `https://kilotest.com/mcp`. The MCP server is registered at several registries. See [AI-TOOLS.md](docs/AI-TOOLS.md#External-features) for details.
+The public URL for models using the MCP server at `kilotest.com` is `https://kilotest.com/mcp`. The MCP tools have the same names as the API endpoints, but their results are designed for models rather than REST clients: compact structured content with a Markdown text rendering, identifiers named after the parameters that they feed, and suggested next calls. [ADR 015](docs/decisions/015-mcp-views.md) explains the design. The MCP server is registered at several registries. See [AI-TOOLS.md](docs/AI-TOOLS.md#External-features) for details.
 
 There is additional documentation at:
 
@@ -84,21 +84,27 @@ When you make a change in a feature branch **without** any API or tool contract 
 6. Wait until `npmjs.com` has processed the publication.
 7. Use `git pull`, `npm ci`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server.
 
-### API changes
+### API or tool contract changes
+
+The REST API and the MCP tools have distinct contracts: the MCP tools convert API responses into results of their own and accept some parameters that the API does not (see [ADR 015](docs/decisions/015-mcp-views.md)). A contract change is a change to either contract: names of endpoints or tools, parameters, schemas, shapes of responses or results, or paths. Steps marked “API” or “MCP” below apply only to a change of that contract.
 
 When you **make an API or tool contract change** in a feature branch:
 
-1. `llms.txt`: Update entries in the “API” section as needed. The initial pagagraph is generated, so do not edit it.
-2. `llms-full.txt`: Update descriptions as needed. The initial pagagraph is generated, so do not edit it.
-3. `capability.md` and `README.md`: Update their prose to describe the changed behavior.
-4. Stage, commit, and optionally push all changes.
-5. Execute `npm run prePR -- <level>` (`major`, `minor`, or `patch`).
-6. Submit a pull request.
-7. When all checks succeed, squash-merge to `main` and delete the feature branch on GitHub.
-8. Execute `npm run postPR` (with interactive browser authentication). It runs the `generate:lhm` script, among other things.
-9. Wait until `npmjs.com` has processed the publication.
-10. Use `git pull`, `npm ci`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server.
-11. Visit the [RapidAPI Studio](https://rapidapi.com/studio) and update the API definition at `Hub Listing` → `Definitions` → `CI/CD` → `Import OpenAPI` by uploading the regenerated `openapi-3.0.yaml`.
-12. Visit the [Claude directory](https://claude.ai/directory/manage/kilotest?tab=edit), edit any changed entries, and submit the changes.
+1. MCP: Update the in-band documentation, which MCP clients read first: in `mcp.ts`, the descriptions of the changed tools and the `getOverview` text (`kilotestOverview`); in `mcpSchemas.ts` and `api/schemas.ts`, the descriptions of changed parameters and result fields.
+2. MCP: If the name or the input parameters of a tool change incompatibly, add an entry to `legacyMCPCalls` in `mcp.ts`, because the ChatGPT app directory keeps advertising the previous contract until OpenAI rechecks the server.
+3. `llms.txt`: Update entries in the “API” and “MCP Server” sections as needed. The initial paragraph is generated, so do not edit it.
+4. `llms-full.txt`: Update the “API” and “MCP server” sections and other descriptions as needed. The initial paragraph is generated, so do not edit it.
+5. `capability.md` and `README.md`: Update their prose to describe the changed behavior.
+6. MCP: Update `docs/openai-plugin/skills/kilotest-overview/SKILL.md` and the `tools_triggered` fields of the test cases in `docs/openai-plugin/plugin.json`. If either file changes, increase the `version` of `plugin.json` and rewrite its `release_notes`.
+7. Stage, commit, and optionally push all changes.
+8. Execute `npm run prePR -- <level>` (`major`, `minor`, or `patch`). It regenerates `openapi.yaml`, `openapi-3.0.yaml`, `lhm.plugin.json`, and the version of `server.json`, among other things.
+9. Submit a pull request.
+10. When all checks succeed, squash-merge to `main` and delete the feature branch on GitHub.
+11. Execute `npm run postPR` (with interactive browser authentication). It publishes the package to npm and `lhm.plugin.json` to the LobeHub MCP Market (`npm run publish:lhm`), among other things.
+12. Wait until `npmjs.com` has processed the publication.
+13. Use `git pull`, `npm ci`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server.
+14. API: Visit the [RapidAPI Studio](https://rapidapi.com/studio) and update the API definition at `Hub Listing` → `Definitions` → `CI/CD` → `Import OpenAPI` by uploading the regenerated `openapi-3.0.yaml`.
+15. MCP: Visit the [Claude directory](https://claude.ai/directory/manage/kilotest?tab=edit), edit any changed entries, and submit the changes.
+16. MCP: If the files in `docs/openai-plugin` changed, resubmit the plugin for review by OpenAI (see [AI-TOOLS.md](docs/AI-TOOLS.md#registrations)).
 
 If any step fails, see the details in `docs/AI-TOOLS.md` for troubleshooting instructions.

@@ -13,7 +13,7 @@ import {getReportDefects} from './reportSchema.ts';
 
 // HELPER
 
-// Returns a fresh copy of a real Testaro report (of https://example.com, with its page image removed), as produced by a worker and saved by Kilotest.
+// Returns a fresh copy of a real Testaro report (of https://example.com, with the worker’s self-reported agent label replaced by a placeholder), as produced by a worker and saved by Kilotest.
 const getRealReport = (): any => JSON.parse(
   fs.readFileSync(path.join(import.meta.dirname, 'test/fixtures/testaroReport.json'), 'utf8')
 );

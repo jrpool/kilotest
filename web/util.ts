@@ -22,7 +22,7 @@ import {
 import {getPageTitle} from '../registry.ts';
 import type {Registry} from '../registry.ts';
 import {issues as issueSpecs} from 'testaro-issues';
-import type {Catalog} from 'testaro';
+import type {Catalog} from '../reportSchema.ts';
 import type {UsableReport} from '../util.ts';
 /* c8 ignore stop */
 import wcagMap from '../wcagMap.json' with {type: 'json'};

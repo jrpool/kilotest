@@ -82,7 +82,7 @@ When you make a change in a feature branch **without** any API or tool contract 
 4. When all checks succeed, squash-merge to `main` and delete the feature branch on GitHub.
 5. Execute `npm run postPR` (with interactive browser authentication).
 6. Wait until `npmjs.com` has processed the publication.
-7. Use `git pull`, `npm ci`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server.
+7. Use `git pull`, `npm ci --omit=dev`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server. The `--omit=dev` option keeps the development dependencies, none of which the service uses at run time, and their installation scripts off the server.
 
 ### API or tool contract changes
 
@@ -102,7 +102,7 @@ When you **make an API or tool contract change** in a feature branch:
 10. When all checks succeed, squash-merge to `main` and delete the feature branch on GitHub.
 11. Execute `npm run postPR` (with interactive browser authentication). It publishes the package to npm and `lhm.plugin.json` to the LobeHub MCP Market (`npm run publish:lhm`), among other things.
 12. Wait until `npmjs.com` has processed the publication.
-13. Use `git pull`, `npm ci`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server.
+13. Use `git pull`, `npm ci --omit=dev`, and `pm2 restart kilotest` (but **not** `npm audit fix`) to deploy the revised `main` branch on the public server (see step 7 of “No API changes” about `--omit=dev`).
 14. API: In [RapidAPI Studio](https://rapidapi.com/studio/api_91f2ce07-2572-48bd-a34d-ff01ed6cd039/publish/general), update the existing version of the API at `Hub Listing` → `Definitions` → `CI/CD` → `Import OpenAPI` by uploading the regenerated `openapi-3.0.yaml`; this replaces any configuration edited in Studio. Do not create a new version, unless the change is incompatible (for example, a removed or renamed endpoint or parameter) and earlier versions must remain available. In that case, create it with the versions dropdown → **Manage Versions**, set it Active and Current, and expect subscribers to switch to it themselves. RapidAPI version names are independent of the npm version in the document’s `info.version`.
 15. MCP: Visit the [Claude directory](https://claude.ai/directory/manage/kilotest?tab=edit), edit any changed entries, and submit the changes.
 16. MCP: Update the OpenAI plugin in the [plugin submission portal](https://platform.openai.com/plugins):

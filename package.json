@@ -1,6 +1,6 @@
 {
   "name": "@jrpool/kilotest",
-  "version": "75.0.1",
+  "version": "75.1.0",
   "description": "Ensemble testing for front-end web quality",
   "type": "module",
   "main": "index.ts",

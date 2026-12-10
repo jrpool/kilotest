@@ -1801,6 +1801,44 @@ test('POST /worker/report with valid authentication and valid claimed job proces
   assert.equal(body.status, 'ok');
 });
 
+test('POST /worker/report saves the sources of the job, not sources that the worker added', {timeout: 500}, async () => {
+  // Use a unique job ID that does not conflict with existing fixtures.
+  const jobID = '990101T0006-src';
+  const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
+  const jobPath = path.join(fixtureDBDir, 'jobs', 'claimed', `${jobID}.json`);
+  await fs.unlink(reportPath).catch(() => {});
+  // Create a claimed job assigned to Worker One, with the sources that Kilotest wrote.
+  const jobSources = {application: 'Kilotest', pageID: 'p-test0001', worker: 'Worker One'};
+  await fs.writeFile(jobPath, JSON.stringify({
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: jobSources
+  }));
+  const auth = Buffer.from('worker1:secret1').toString('base64');
+  // A report whose sources the worker altered, adding its ID (as Testaro's netWatch does) and changing a value.
+  const report = {
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: {...jobSources, agent: 'worker1', pageID: 'p-forged01'},
+    acts: [{type: 'test', which: 'axe', result: {standardResult: {instances: []}}}],
+    jobData: {endTime: '26-01-01T00:00'},
+    catalog: {}
+  };
+  try {
+    const res = await request('POST', '/worker/report', {report}, {
+      authorization: `Basic ${auth}`
+    });
+    assert.equal(res.statusCode, 200);
+    const savedReport = JSON.parse(await fs.readFile(reportPath, 'utf8'));
+    assert.deepEqual(savedReport.sources, jobSources);
+  }
+  finally {
+    // Clean up the report file and any remaining claimed job.
+    await fs.unlink(reportPath).catch(() => {});
+    await fs.unlink(jobPath).catch(() => {});
+  }
+});
+
 test('POST /worker/report with a claimed job but an unusable report returns an error and reclassifies the job', {timeout: 500}, async () => {
   // Use a unique job ID that does not conflict with existing fixtures.
   const jobID = '990101T0001-unu';

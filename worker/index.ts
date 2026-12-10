@@ -374,8 +374,8 @@ export const handleWorkerRequest = async (
           // The conforming report becomes usable once annotated, which adds issue
           // identifiers to its instances, so it is typed as usable for annotation.
           const usableReport = reportObj as UsableReport;
-          // Add the public worker name to the report.
-          usableReport.sources = {...usableReport.sources, worker: workerName};
+          // Replace the sources of the report with those of the job, which Kilotest wrote, with the public worker name, discarding any property that the worker added, such as sources.agent, which Testaro's netWatch sets to the worker ID, a credential that must not be published.
+          usableReport.sources = {...(claimedJob as ManagedJob).sources, worker: workerName};
           // Annotate the report before it is ever written, rather than writing it,
           // reading it back, annotating that copy, and writing it again: the read-back
           // could fail even though the just-written report is fine.

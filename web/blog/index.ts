@@ -1,6 +1,6 @@
 /*
   index.ts
-  Serves the blog index page and individual blog posts. A post is a complete HTML document in the posts directory, named <slug>.html, using the same shared placeholders (__head__, __header__, __footer__) as every other page, so posts automatically have the site styling. Adding a post means adding its file, linking it from the index template, and adding it to sitemap.xml.
+  Serves the blog index page and individual blog posts. A post is a complete HTML document at posts/<slug>/index.html, using the same shared placeholders (__head__, __header__, __footer__) as every other page, so posts automatically have the site styling. Adding a post means: (1) creating posts/<slug>/index.html with the article metadata in its head (og:type=article, og:title, og:description, og:url of https://kilotest.com/blog.html/<slug>, article:published_time, and article:author) and an article element whose header contains the h1 and a byline naming the author in a link with rel="author", followed by the date in a time element with a datetime attribute; (2) linking it from the index template; (3) adding it to sitemap.xml; and (4) adding it to the Blog section of llms.txt and the blog entry to llms-full.txt.
 */
 
 // IMPORTS

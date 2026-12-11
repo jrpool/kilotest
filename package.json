@@ -1,6 +1,6 @@
 {
   "name": "@jrpool/kilotest",
-  "version": "75.0.1",
+  "version": "75.1.0",
   "description": "Ensemble testing for front-end web quality",
   "type": "module",
   "main": "index.ts",
@@ -60,7 +60,6 @@
     "js-yaml": "*",
     "markdownlint-cli2": "*",
     "node-html-parser": "*",
-    "testaro": "*",
     "typescript": "*",
     "typescript-eslint": "*",
     "zod-openapi": "*"
@@ -92,6 +91,7 @@
       "alerts.ts",
       "balances.ts",
       "registry.ts",
+      "reportSchema.ts",
       "testRequests.ts",
       "util.ts",
       "api/**/*.{js,ts,cts}",

@@ -10,7 +10,7 @@
 // artifact in its remapping of Node's type-stripped source.
 import {sendAlert} from './alerts.ts';
 import {rules as ruleSpecs} from 'testaro-issues';
-import type {Act, Catalog, Report, StandardInstance} from 'testaro';
+import type {Act, Report, StandardInstance} from './reportSchema.ts';
 import {execFile} from 'node:child_process';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
@@ -91,17 +91,12 @@ export type AnnotatedAct = Act & {
   };
 };
 
-// The shape of a Report that has passed isUsableReport: optional fields that
-// the guard verifies are narrowed to their required/non-null forms.
+// The shape of a Report that has passed isUsableReport, with its instances annotated.
 // error?: never is a discriminant: UsableReport.error is always undefined/never (falsy),
 // so if (report.error) narrows a UsableReport | {error: string} union to {error: string},
 // and the else/after-return branch is narrowed to UsableReport.
-export type UsableReport = Omit<Report, 'target' | 'catalog' | 'jobData' | 'acts'> & {
+export type UsableReport = Report & {
   error?: never;
-  id: string;
-  target: {what: string; url: string};
-  catalog: Catalog;
-  jobData: NonNullable<Report['jobData']> & {endTime: string; issuelessRules?: string[]};
   acts: AnnotatedAct[];
 };
 

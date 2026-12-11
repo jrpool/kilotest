@@ -1,0 +1,1769 @@
+{
+  "id": "261210T2216-cao",
+  "what": "Kilotest job",
+  "strict": false,
+  "standard": "only",
+  "observe": false,
+  "device": {
+    "id": "default",
+    "windowOptions": {
+      "reducedMotion": "no-preference"
+    }
+  },
+  "browserID": "chromium",
+  "creationTimeStamp": "261210T2216",
+  "executionTimeStamp": "261210T2216",
+  "target": {
+    "what": "Example home",
+    "url": "https://example.com"
+  },
+  "sources": {
+    "application": "Kilotest",
+    "siteID": "s-qpx35z",
+    "pageID": "p-5oznazo1",
+    "siteName": "Example",
+    "pageName": "home",
+    "reason": "Report format has changed",
+    "worker": "Locally Deployed Testaro",
+    "agent": "exampleAgent"
+  },
+  "acts": [
+    {
+      "type": "test",
+      "launch": {},
+      "which": "alfa",
+      "what": "Alfa",
+      "startTime": 1796941032570,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 0,
+            "cantTell": 0
+          },
+          "instances": []
+        }
+      },
+      "endTime": 1796941037933
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "aslint",
+      "what": "ASLint",
+      "startTime": 1796941037934,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            7,
+            12,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 12,
+            "cantTell": 7
+          },
+          "instances": [
+            {
+              "ruleID": "h1_must_be",
+              "what": "Expected at least one heading <code>h1</code> element, but found none.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "h1Not1"
+            },
+            {
+              "ruleID": "link_with_unclear_purpose",
+              "what": "This anchor text content <code>learn more</code> is unclear out of context.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "linkVaguenessRisk"
+            },
+            {
+              "ruleID": "links_language_destination",
+              "what": "Following url <code>https://iana.org/help/example-domains</code> points to an external resource. If the content behind the link is in a different language then consider add some text or graphic to the link indicating that the target document is in another language.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "rtl_content",
+              "what": "You are using RTL direction (text and other elements go from right to left). Make sure all features are available in RTL mode.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "directionRisk"
+            },
+            {
+              "ruleID": "meaningful_content_sequence",
+              "what": "The content should be organised into meaningul sequence when linearized, e.g. when style sheets are diabled or unavailable.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "flickering",
+              "what": "Check that the page do not contain anything that flashes more than three times in any one second period, or the flash is below the general flash and red flash thresholds.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aaa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aaa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aaa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aaa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "color_contrast_aaa",
+              "what": "Element was excluded from scanning because it's not visible either due to being explicitly hidden or e.g. is being rendered outside of viewport, having transparency etc.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "no_headings",
+              "what": "You have no defined headings <code>h1-h6</code>.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "headingNone"
+            },
+            {
+              "ruleID": "reflow",
+              "what": "Content can be presented without loss of information or function, and without requiring scrolling in two directions.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "motion_actuation",
+              "what": "Is API DeviceMotionEvent and DeviceOrientationEvent supported on the current environment? true. However, unless it is an essential part of the application purpose, don't rely on device motion for functionality and use an alternative and traditional controls that do the same function.",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941039733
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "axe",
+      "what": "Axe",
+      "detailLevel": 2,
+      "startTime": 1796941039733,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            1,
+            9,
+            4
+          ],
+          "outcomeTotals": {
+            "failed": 13,
+            "cantTell": 1
+          },
+          "instances": [
+            {
+              "ruleID": "bypass",
+              "what": "Page must have means to bypass repeated blocks; No valid skip link found; Page does not have a heading; Page does not have a landmark region",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "skipRepeatedContent"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Elements must meet enhanced color contrast ratio thresholds; Element has insufficient color contrast of 5.5 (foreground color: #5f5f5f, background color: #eeeeee, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 7:1",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Elements must meet enhanced color contrast ratio thresholds; Element has insufficient color contrast of 5.5 (foreground color: #5f5f5f, background color: #eeeeee, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 7:1",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Elements must meet enhanced color contrast ratio thresholds; Element has insufficient color contrast of 5.5 (foreground color: #5f5f5f, background color: #eeeeee, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 7:1",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Elements must meet enhanced color contrast ratio thresholds; Element has insufficient color contrast of 5.5 (foreground color: #5f5f5f, background color: #eeeeee, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 7:1",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "landmark-one-main",
+              "what": "Document should have one main landmark; Document does not have a main landmark",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "mainNone"
+            },
+            {
+              "ruleID": "page-has-heading-one",
+              "what": "Page should contain a level-one heading; Page must have a level-one heading",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "h1Not1"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "14",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            },
+            {
+              "ruleID": "region",
+              "what": "All page content should be contained by landmarks; Some page content is not contained by landmarks",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941041705
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "ed11y",
+      "what": "Editoria11y",
+      "startTime": 1796941041705,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 0,
+            "cantTell": 0
+          },
+          "instances": []
+        }
+      },
+      "endTime": 1796941043228
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "htmlcs",
+      "what": "HTML CodeSniffer",
+      "startTime": 1796941043228,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 0,
+            "cantTell": 0
+          },
+          "instances": []
+        }
+      },
+      "endTime": 1796941044795
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "ibm",
+      "what": "Accessibility Checker",
+      "withItems": true,
+      "withNewContent": false,
+      "startTime": 1796941044795,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 2,
+            "cantTell": 0
+          },
+          "instances": [
+            {
+              "ruleID": "skip_main_exists",
+              "what": "The page does not provide a way to quickly navigate to the main content (ARIA \"main\" landmark or a skip link)",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "7",
+              "checkpoint": 0,
+              "issueID": "skipRepeatedContent"
+            },
+            {
+              "ruleID": "aria_content_in_landmark",
+              "what": "Content is not within a landmark element",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "14",
+              "checkpoint": 0,
+              "issueID": "contentBeyondLandmarks"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941047078
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "nuVal",
+      "what": "Html Checker API",
+      "withSource": false,
+      "startTime": 1796941047079,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "outcomeTotals": {
+            "failed": 2,
+            "cantTell": 0
+          },
+          "instances": [
+            {
+              "ruleID": "Style rule svg not allowed outside an @scope rule in a style element in body.",
+              "what": "Style rule svg not allowed outside an @scope rule in a style element in body. Extract: style[1]\">svg{displ",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "atRuleInvalid"
+            },
+            {
+              "ruleID": "Style rule p+p not allowed outside an @scope rule in a style element in body.",
+              "what": "Style rule p+p not allowed outside an @scope rule in a style element in body. Extract: acity:.55}p+p{font-",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "atRuleInvalid"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941049017
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "nuVnu",
+      "what": "Html Checker",
+      "withSource": false,
+      "startTime": 1796941049017,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {
+        "skipped": true,
+        "reason": "nuVal succeeded"
+      },
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 0,
+            "cantTell": 0
+          },
+          "instances": []
+        }
+      },
+      "endTime": 1796941050522
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "pour",
+      "what": "Pour Engine",
+      "startTime": 1796941050522,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {
+        "passRuleCount": 24,
+        "passElementCount": 141,
+        "inapplicableRuleCount": 58,
+        "manualReviewCriterionCount": 86
+      },
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            1,
+            1,
+            3,
+            6
+          ],
+          "outcomeTotals": {
+            "failed": 9,
+            "cantTell": 2
+          },
+          "instances": [
+            {
+              "ruleID": "document-title",
+              "what": "The page must have a title that describes its topic or purpose",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "pageTitle"
+            },
+            {
+              "ruleID": "link-text-generic",
+              "what": "Link text should describe where the link goes",
+              "ordinalSeverity": 0,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "linkVaguenessRisk"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Text must have enhanced contrast against its background (AAA)",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Text must have enhanced contrast against its background (AAA)",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Text must have enhanced contrast against its background (AAA)",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Text must have enhanced contrast against its background (AAA)",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "color-contrast-enhanced",
+              "what": "Text must have enhanced contrast against its background (AAA)",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "link-text-generic-only",
+              "what": "Link text alone must identify where the link goes (AAA)",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "linkVaguenessRisk"
+            },
+            {
+              "ruleID": "target-size-enhanced",
+              "what": "Interactive targets must be at least 44\u00d744 pixels (AAA)",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "targetSmall"
+            },
+            {
+              "ruleID": "landmark-one-main",
+              "what": "The page should have exactly one main landmark",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "mainNone"
+            },
+            {
+              "ruleID": "page-heading-one",
+              "what": "Every page should start its outline with an <h1>",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "0",
+              "checkpoint": 0,
+              "issueID": "h1Not1"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941052091
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "qualWeb",
+      "what": "QualWeb",
+      "withNewContent": false,
+      "startTime": 1796941052092,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {},
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            2,
+            8,
+            5
+          ],
+          "outcomeTotals": {
+            "failed": 14,
+            "cantTell": 1
+          },
+          "instances": [
+            {
+              "ruleID": "QW-ACT-R62",
+              "what": "[warning] Check if the element has some visible focus indication",
+              "ordinalSeverity": 1,
+              "outcome": "cantTell",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-ACT-R76",
+              "what": "[failed] Element has contrast ratio lower than minimum.",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "QW-ACT-R76",
+              "what": "[failed] Element has contrast ratio lower than minimum.",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "QW-ACT-R76",
+              "what": "[failed] Element has contrast ratio lower than minimum.",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "QW-ACT-R76",
+              "what": "[failed] Element has contrast ratio lower than minimum.",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "QW-ACT-R76",
+              "what": "[failed] Element has contrast ratio lower than minimum.",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "QW-WCAG-T23",
+              "what": "[failed] The first focusable control on the Web page links to an inexistent element.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "14",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-WCAG-T31",
+              "what": "[failed] The test target has a author defined background property but not a color css property.",
+              "ordinalSeverity": 2,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "ignorable"
+            },
+            {
+              "ruleID": "QW-BP15",
+              "what": "[failed] The test target `width` attribute uses absolute units.",
+              "ordinalSeverity": 1,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "9",
+              "checkpoint": 0,
+              "issueID": "boxSizeAbsolute"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941054011
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "surea11y",
+      "what": "SureA11y",
+      "startTime": 1796941054012,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {
+        "passRuleCount": 14,
+        "inapplicableRuleCount": 64,
+        "manualRuleCount": 54,
+        "manualOccurrenceCount": 13
+      },
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            0,
+            0,
+            0,
+            5
+          ],
+          "outcomeTotals": {
+            "failed": 5,
+            "cantTell": 0
+          },
+          "instances": [
+            {
+              "ruleID": "contrast-enhanced",
+              "what": "Element has insufficient color contrast (AAA) of 5.50:1 (foreground: #5f5f5f, background: #eeeeee, font size: 14px, font weight: normal). Expected contrast ratio of 7:1 (normal text).",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "15",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "contrast-enhanced",
+              "what": "Element has insufficient color contrast (AAA) of 5.50:1 (foreground: #5f5f5f, background: #eeeeee, font size: 14px, font weight: normal). Expected contrast ratio of 7:1 (normal text).",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "16",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "contrast-enhanced",
+              "what": "Element has insufficient color contrast (AAA) of 5.50:1 (foreground: #5f5f5f, background: #eeeeee, font size: 14px, font weight: normal). Expected contrast ratio of 7:1 (normal text).",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "17",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "contrast-enhanced",
+              "what": "Element has insufficient color contrast (AAA) of 5.50:1 (foreground: #5f5f5f, background: #eeeeee, font size: 14px, font weight: normal). Expected contrast ratio of 7:1 (normal text).",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "18",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            },
+            {
+              "ruleID": "contrast-enhanced",
+              "what": "Element has insufficient color contrast (AAA) of 5.50:1 (foreground: #5f5f5f, background: #eeeeee, font size: 14px, font weight: normal). Expected contrast ratio of 7:1 (normal text).",
+              "ordinalSeverity": 3,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "19",
+              "checkpoint": 0,
+              "issueID": "contrastAAA"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941055669
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "testaro",
+      "what": "Testaro",
+      "withItems": true,
+      "stopOnFail": false,
+      "rulesForcedOff": [
+        "styleDiff"
+      ],
+      "rulesForcedOn": [
+        "allCapStyle",
+        "buttonStyles",
+        "headingStyles",
+        "linkStyles",
+        "motion"
+      ],
+      "startTime": 1796941055669,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {
+        "prevented": false,
+        "error": "",
+        "rulePreventions": {},
+        "rulesInvalid": [],
+        "ruleTestTimes": [
+          [
+            "motion",
+            16
+          ],
+          [
+            "adbID",
+            0
+          ],
+          [
+            "allCapStyle",
+            0
+          ],
+          [
+            "allCaps",
+            0
+          ],
+          [
+            "allHidden",
+            0
+          ],
+          [
+            "allSlanted",
+            0
+          ],
+          [
+            "altScheme",
+            0
+          ],
+          [
+            "bulk",
+            0
+          ],
+          [
+            "buttonStyles",
+            0
+          ],
+          [
+            "captionLoc",
+            0
+          ],
+          [
+            "datalistRef",
+            0
+          ],
+          [
+            "distortion",
+            0
+          ],
+          [
+            "docType",
+            0
+          ],
+          [
+            "embAc",
+            0
+          ],
+          [
+            "headEl",
+            0
+          ],
+          [
+            "headingAmb",
+            0
+          ],
+          [
+            "headingStyles",
+            0
+          ],
+          [
+            "hr",
+            0
+          ],
+          [
+            "imageLink",
+            0
+          ],
+          [
+            "labClash",
+            0
+          ],
+          [
+            "legendLoc",
+            0
+          ],
+          [
+            "lineHeight",
+            0
+          ],
+          [
+            "linkExt",
+            0
+          ],
+          [
+            "linkOldAtt",
+            0
+          ],
+          [
+            "linkTo",
+            0
+          ],
+          [
+            "linkStyles",
+            0
+          ],
+          [
+            "linkUl",
+            0
+          ],
+          [
+            "miniText",
+            0
+          ],
+          [
+            "nonTable",
+            0
+          ],
+          [
+            "optRoleSel",
+            0
+          ],
+          [
+            "pseudoP",
+            0
+          ],
+          [
+            "radioSet",
+            0
+          ],
+          [
+            "role",
+            0
+          ],
+          [
+            "secHeading",
+            0
+          ],
+          [
+            "targetsNear",
+            0
+          ],
+          [
+            "textSem",
+            0
+          ],
+          [
+            "titledEl",
+            0
+          ],
+          [
+            "zIndex",
+            0
+          ],
+          [
+            "dupAtt",
+            0
+          ],
+          [
+            "autocomplete",
+            0
+          ],
+          [
+            "linkAmb",
+            0
+          ],
+          [
+            "phOnly",
+            0
+          ],
+          [
+            "buttonMenu",
+            0
+          ],
+          [
+            "focAll",
+            0
+          ],
+          [
+            "focAndOp",
+            0
+          ],
+          [
+            "focInd",
+            0
+          ],
+          [
+            "focVis",
+            0
+          ],
+          [
+            "hover",
+            0
+          ],
+          [
+            "hovInd",
+            0
+          ],
+          [
+            "tabNav",
+            0
+          ]
+        ],
+        "ruleData": {
+          "allCaps": {
+            "candidateCount": 0
+          },
+          "buttonStyles": {
+            "counts": {},
+            "distributions": {}
+          },
+          "docType": {
+            "docHasType": true
+          },
+          "headEl": {
+            "total": 0,
+            "badTagNames": []
+          },
+          "headingStyles": {
+            "counts": {},
+            "distributions": {}
+          },
+          "linkStyles": {
+            "counts": {
+              "-1:adjacent": 1
+            },
+            "distributions": {}
+          },
+          "motion": {
+            "graceMs": 1500,
+            "intervalsMs": [
+              4900,
+              5500
+            ],
+            "prescanScroll": false,
+            "viewport": {
+              "width": 1920,
+              "height": 8640
+            },
+            "loadMs": 128,
+            "shotTimes": [
+              1501,
+              6402,
+              11900
+            ],
+            "changes": [
+              0,
+              0
+            ],
+            "autoplayers": []
+          },
+          "dupAtt": {
+            "total": 0,
+            "items": []
+          },
+          "focAll": {
+            "focusableCount": 1,
+            "tabFocused": 1,
+            "discrepancy": 0,
+            "unreachedCount": 0,
+            "unexpectedCount": 0
+          },
+          "hover": {
+            "hoverableCount": 0
+          },
+          "hovInd": {
+            "triggerCount": 1,
+            "inspectedCount": 1
+          },
+          "tabNav": {
+            "totals": {
+              "navigations": {
+                "all": {
+                  "total": 0,
+                  "correct": 0,
+                  "incorrect": 0
+                },
+                "specific": {
+                  "tab": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  },
+                  "left": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  },
+                  "right": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  },
+                  "up": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  },
+                  "down": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  },
+                  "home": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  },
+                  "end": {
+                    "total": 0,
+                    "correct": 0,
+                    "incorrect": 0
+                  }
+                }
+              },
+              "tabElements": {
+                "total": 0,
+                "correct": 0,
+                "incorrect": 0
+              },
+              "tabLists": {
+                "total": 0,
+                "correct": 0,
+                "incorrect": 0
+              }
+            },
+            "tabElements": {
+              "incorrect": [],
+              "correct": []
+            }
+          }
+        }
+      },
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 2,
+            "cantTell": 0
+          },
+          "instances": [
+            {
+              "ruleID": "distortion",
+              "what": "Element distorts its text with a rotation transformation",
+              "ordinalSeverity": 0,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "11",
+              "checkpoint": 0,
+              "issueID": "textDistortion"
+            },
+            {
+              "ruleID": "focInd",
+              "what": "Element when focused has an outline thinner than 2 pixels",
+              "ordinalSeverity": 1,
+              "outcome": "failed",
+              "count": 1,
+              "catalogIndex": "20",
+              "checkpoint": 0,
+              "issueID": "focusIndicationImprovable"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941071808
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "wave",
+      "what": "WAVE",
+      "reportType": 4,
+      "startTime": 1796941071808,
+      "checkpoint": 0,
+      "actualURL": "https://example.com/",
+      "data": {
+        "pageTitle": "Example Domain",
+        "pageURL": "https://example.com/",
+        "elapsedSeconds": "3.34",
+        "creditsRemaining": 68,
+        "allItemCount": 10,
+        "totalElements": 22,
+        "waveURL": "http://wave.webaim.org/report?url=https://example.com/"
+      },
+      "result": {
+        "standardResult": {
+          "prevented": false,
+          "totals": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "outcomeTotals": {
+            "failed": 0,
+            "cantTell": 2
+          },
+          "instances": [
+            {
+              "ruleID": "heading_missing",
+              "what": "No heading structure",
+              "ordinalSeverity": 0,
+              "outcome": "cantTell",
+              "count": 1,
+              "checkpoint": 0,
+              "issueID": "headingNone"
+            },
+            {
+              "ruleID": "region_missing",
+              "what": "No page regions",
+              "ordinalSeverity": 0,
+              "outcome": "cantTell",
+              "count": 1,
+              "checkpoint": 0,
+              "issueID": "noLandmarks"
+            }
+          ]
+        }
+      },
+      "endTime": 1796941077068
+    }
+  ],
+  "jobData": {
+    "tmpDir": "/Users/pool/Documents/Topics/repos/testaro/tmp/261210T2216-cao-IbYrih",
+    "startTime": "26-12-10T22:17",
+    "endTime": "26-12-10T22:17",
+    "elapsedSeconds": 50,
+    "visitLatency": 22,
+    "logCount": 108,
+    "logSize": 7269,
+    "errorLogCount": 14,
+    "errorLogSize": 889,
+    "prohibitedCount": 0,
+    "visitRejectionCount": 0,
+    "aborted": false,
+    "abortedAct": null,
+    "abortTime": "",
+    "abortMessage": "",
+    "presses": 0,
+    "amountRead": 0,
+    "toolTimes": {
+      "testaro": 16,
+      "alfa": 5,
+      "wave": 5,
+      "aslint": 2,
+      "axe": 2,
+      "ed11y": 2,
+      "htmlcs": 2,
+      "ibm": 2,
+      "nuVal": 2,
+      "nuVnu": 2,
+      "pour": 2,
+      "qualWeb": 2,
+      "surea11y": 2
+    },
+    "preventions": {},
+    "isolation": "process",
+    "catalogData": {
+      "elementCount": 22,
+      "entryCount": 11,
+      "checkpoints": {
+        "0": {
+          "elementCount": 22,
+          "entryCount": 11
+        }
+      },
+      "text": {
+        "count": 8,
+        "countPercent": 73,
+        "linkableCount": 8,
+        "linkablePercent": 100
+      },
+      "tools": {
+        "alfa": {
+          "instanceCount": 0,
+          "catalogCount": 0,
+          "catalogPercent": null
+        },
+        "aslint": {
+          "instanceCount": 19,
+          "catalogCount": 19,
+          "catalogPercent": 100
+        },
+        "axe": {
+          "instanceCount": 14,
+          "catalogCount": 14,
+          "catalogPercent": 100
+        },
+        "ed11y": {
+          "instanceCount": 0,
+          "catalogCount": 0,
+          "catalogPercent": null
+        },
+        "htmlcs": {
+          "instanceCount": 0,
+          "catalogCount": 0,
+          "catalogPercent": null
+        },
+        "ibm": {
+          "instanceCount": 2,
+          "catalogCount": 2,
+          "catalogPercent": 100
+        },
+        "nuVal": {
+          "instanceCount": 2,
+          "catalogCount": 2,
+          "catalogPercent": 100
+        },
+        "nuVnu": {
+          "instanceCount": 0,
+          "catalogCount": 0,
+          "catalogPercent": null
+        },
+        "pour": {
+          "instanceCount": 11,
+          "catalogCount": 11,
+          "catalogPercent": 100
+        },
+        "qualWeb": {
+          "instanceCount": 15,
+          "catalogCount": 15,
+          "catalogPercent": 100
+        },
+        "surea11y": {
+          "instanceCount": 5,
+          "catalogCount": 5,
+          "catalogPercent": 100
+        },
+        "testaro": {
+          "instanceCount": 2,
+          "catalogCount": 2,
+          "catalogPercent": 100
+        },
+        "wave": {
+          "instanceCount": 2,
+          "catalogCount": 0,
+          "catalogPercent": 0
+        }
+      }
+    },
+    "issuelessRules": []
+  },
+  "catalog": {
+    "0": {
+      "tagName": "HTML",
+      "id": "",
+      "startTag": "<html lang=\"en\">",
+      "text": "",
+      "textLinkable": false,
+      "boxID": "0:0:1920:865",
+      "pathID": "/html",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "7": {
+      "tagName": "BODY",
+      "id": "",
+      "startTag": "<body>",
+      "text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\nLearn more",
+      "textLinkable": true,
+      "boxID": "720:0:480:865",
+      "pathID": "/html/body",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "9": {
+      "tagName": "svg",
+      "id": "",
+      "startTag": "<svg viewBox=\"0,0,20,20\" width=\"44\" height=\"44\" fill=\"currentColor\" aria-hidden=\"true\">",
+      "text": "",
+      "textLinkable": false,
+      "boxID": "938:226:44:44",
+      "pathID": "/html/body/svg[1]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "11": {
+      "tagName": "g",
+      "id": "",
+      "startTag": "<g transform=\"rotate(-6,13.6,8.3)\">",
+      "text": "",
+      "textLinkable": false,
+      "boxID": "963:240:10:8",
+      "pathID": "/html/body/svg[1]/g[1]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "14": {
+      "tagName": "P",
+      "id": "",
+      "startTag": "<p lang=\"en\">",
+      "text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+      "textLinkable": true,
+      "boxID": "752:286:416:77",
+      "pathID": "/html/body/p[1]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "15": {
+      "tagName": "P",
+      "id": "",
+      "startTag": "<p lang=\"ar\" dir=\"rtl\">",
+      "text": "\u0647\u0630\u0627 \u0627\u0644\u0646\u0637\u0627\u0642 \u0645\u064f\u062e\u0635\u0635 \u0644\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0641\u064a \u0623\u0645\u062b\u0644\u0629 \u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u062f\u0648\u0646 \u0627\u0644\u062d\u0627\u062c\u0629 \u0625\u0644\u0649 \u0625\u0630\u0646. \u0647\u0630\u0647 \u0644\u064a\u0633\u062a \u062e\u062f\u0645\u0629\u060c \u064a\u064f\u0631\u062c\u0649 \u062a\u062c\u0646\u0628 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0639\u0644\u064a\u0647\u0627 \u0644\u0623\u063a\u0631\u0627\u0636 \u0627\u0644\u0627\u062e\u062a\u0628\u0627\u0631 \u0648\u0627\u0644\u0645\u0631\u0627\u0642\u0628\u0629.",
+      "textLinkable": true,
+      "boxID": "752:379:416:45",
+      "pathID": "/html/body/p[2]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "16": {
+      "tagName": "P",
+      "id": "",
+      "startTag": "<p lang=\"zh\">",
+      "text": "\u8be5\u57df\u540d\u4ec5\u7528\u4e8e\u6587\u6863\u793a\u4f8b\uff0c\u65e0\u9700\u83b7\u5f97\u8bb8\u53ef\u3002\u8fd9\u5e76\u975e\u4e00\u9879\u670d\u52a1\uff0c\u8bf7\u52ff\u5c06\u5176\u7528\u4e8e\u6d4b\u8bd5\u548c\u76d1\u63a7\u76ee\u7684\u3002",
+      "textLinkable": true,
+      "boxID": "752:438:416:45",
+      "pathID": "/html/body/p[3]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "17": {
+      "tagName": "P",
+      "id": "",
+      "startTag": "<p lang=\"fr\">",
+      "text": "L\u2019usage de ce domaine est r\u00e9serv\u00e9 \u00e0 des exemples de documentation, sans autorisation pr\u00e9alable. Il ne s\u2019agit pas d\u2019un service ; son utilisation \u00e0 des fins de test ou de surveillance est \u00e0 \u00e9viter.",
+      "textLinkable": true,
+      "boxID": "752:496:416:90",
+      "pathID": "/html/body/p[4]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "18": {
+      "tagName": "P",
+      "id": "",
+      "startTag": "<p lang=\"ru\">",
+      "text": "\u0414\u0430\u043d\u043d\u044b\u0439 \u0434\u043e\u043c\u0435\u043d \u043f\u0440\u0435\u0434\u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d \u0434\u043b\u044f \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u044f \u0432 \u043f\u0440\u0438\u043c\u0435\u0440\u0430\u0445 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u0446\u0438\u0438 \u0431\u0435\u0437 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c\u043e\u0441\u0442\u0438 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f \u043f\u0440\u0435\u0434\u0432\u0430\u0440\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0433\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044f. \u042d\u0442\u043e \u043d\u0435 \u0441\u0435\u0440\u0432\u0438\u0441; \u043d\u0435 \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u0442\u0441\u044f \u0435\u0433\u043e \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u043b\u044f \u0442\u0435\u0441\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f \u0438 \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u0438\u043d\u0433\u0430.",
+      "textLinkable": true,
+      "boxID": "752:600:416:112",
+      "pathID": "/html/body/p[5]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "19": {
+      "tagName": "P",
+      "id": "",
+      "startTag": "<p lang=\"es\">",
+      "text": "Este dominio est\u00e1 destinado al uso en ejemplos de documentaci\u00f3n sin necesidad de permiso. Esto no es un servicio; evitar utilizarlo para realizar pruebas o monitoreos.",
+      "textLinkable": true,
+      "boxID": "752:726:416:67",
+      "pathID": "/html/body/p[6]",
+      "headingIndex": "",
+      "checkpoint": 0
+    },
+    "20": {
+      "tagName": "A",
+      "id": "",
+      "startTag": "<a href=\"https://iana.org/help/example-domains\">",
+      "text": "Learn more",
+      "textLinkable": true,
+      "boxID": "919:810:82:18",
+      "pathID": "/html/body/a[1]",
+      "headingIndex": "",
+      "checkpoint": 0
+    }
+  },
+  "checkpoints": [
+    {
+      "index": 0,
+      "name": "start",
+      "implicit": false,
+      "actIndex": null,
+      "launchActIndex": null,
+      "launchURL": "https://example.com/",
+      "replay": [],
+      "interaction": {
+        "modality": "efficient"
+      },
+      "kind": "navigation",
+      "url": "https://example.com/",
+      "title": "Example Domain",
+      "imageIndexes": [],
+      "catalogRange": [
+        0,
+        21
+      ],
+      "elementCount": 22,
+      "ariaSnapshot": "- paragraph: This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n- paragraph: \u0647\u0630\u0627 \u0627\u0644\u0646\u0637\u0627\u0642 \u0645\u064f\u062e\u0635\u0635 \u0644\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0641\u064a \u0623\u0645\u062b\u0644\u0629 \u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u062f\u0648\u0646 \u0627\u0644\u062d\u0627\u062c\u0629 \u0625\u0644\u0649 \u0625\u0630\u0646. \u0647\u0630\u0647 \u0644\u064a\u0633\u062a \u062e\u062f\u0645\u0629\u060c \u064a\u064f\u0631\u062c\u0649 \u062a\u062c\u0646\u0628 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0639\u0644\u064a\u0647\u0627 \u0644\u0623\u063a\u0631\u0627\u0636 \u0627\u0644\u0627\u062e\u062a\u0628\u0627\u0631 \u0648\u0627\u0644\u0645\u0631\u0627\u0642\u0628\u0629.\n- paragraph: \u8be5\u57df\u540d\u4ec5\u7528\u4e8e\u6587\u6863\u793a\u4f8b\uff0c\u65e0\u9700\u83b7\u5f97\u8bb8\u53ef\u3002\u8fd9\u5e76\u975e\u4e00\u9879\u670d\u52a1\uff0c\u8bf7\u52ff\u5c06\u5176\u7528\u4e8e\u6d4b\u8bd5\u548c\u76d1\u63a7\u76ee\u7684\u3002\n- paragraph: L\u2019usage de ce domaine est r\u00e9serv\u00e9 \u00e0 des exemples de documentation, sans autorisation pr\u00e9alable. Il ne s\u2019agit pas d\u2019un service ; son utilisation \u00e0 des fins de test ou de surveillance est \u00e0 \u00e9viter.\n- paragraph: \u0414\u0430\u043d\u043d\u044b\u0439 \u0434\u043e\u043c\u0435\u043d \u043f\u0440\u0435\u0434\u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d \u0434\u043b\u044f \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u044f \u0432 \u043f\u0440\u0438\u043c\u0435\u0440\u0430\u0445 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u0446\u0438\u0438 \u0431\u0435\u0437 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c\u043e\u0441\u0442\u0438 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f \u043f\u0440\u0435\u0434\u0432\u0430\u0440\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0433\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044f. \u042d\u0442\u043e \u043d\u0435 \u0441\u0435\u0440\u0432\u0438\u0441; \u043d\u0435 \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u0442\u0441\u044f \u0435\u0433\u043e \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u043b\u044f \u0442\u0435\u0441\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f \u0438 \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u0438\u043d\u0433\u0430.\n- paragraph: Este dominio est\u00e1 destinado al uso en ejemplos de documentaci\u00f3n sin necesidad de permiso. Esto no es un servicio; evitar utilizarlo para realizar pruebas o monitoreos.\n- link \"Learn more\":\n  - /url: https://iana.org/help/example-domains",
+      "elapsedMs": 57,
+      "testActs": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  ]
+}

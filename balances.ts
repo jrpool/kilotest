@@ -9,7 +9,7 @@ import {sendAlert} from './alerts.ts';
 import {errorMessage, getJSON} from './util.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type {Act, Report} from 'testaro';
+import type {Act, Report} from './reportSchema.ts';
 
 // CONSTANTS
 

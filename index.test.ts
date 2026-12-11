@@ -1801,6 +1801,44 @@ test('POST /worker/report with valid authentication and valid claimed job proces
   assert.equal(body.status, 'ok');
 });
 
+test('POST /worker/report saves the sources of the job, not sources that the worker added', {timeout: 500}, async () => {
+  // Use a unique job ID that does not conflict with existing fixtures.
+  const jobID = '990101T0006-src';
+  const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
+  const jobPath = path.join(fixtureDBDir, 'jobs', 'claimed', `${jobID}.json`);
+  await fs.unlink(reportPath).catch(() => {});
+  // Create a claimed job assigned to Worker One, with the sources that Kilotest wrote.
+  const jobSources = {application: 'Kilotest', pageID: 'p-test0001', worker: 'Worker One'};
+  await fs.writeFile(jobPath, JSON.stringify({
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: jobSources
+  }));
+  const auth = Buffer.from('worker1:secret1').toString('base64');
+  // A report whose sources the worker altered, adding its ID (as Testaro's netWatch does) and changing a value.
+  const report = {
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: {...jobSources, agent: 'worker1', pageID: 'p-forged01'},
+    acts: [{type: 'test', which: 'axe', result: {standardResult: {instances: []}}}],
+    jobData: {endTime: '26-01-01T00:00'},
+    catalog: {}
+  };
+  try {
+    const res = await request('POST', '/worker/report', {report}, {
+      authorization: `Basic ${auth}`
+    });
+    assert.equal(res.statusCode, 200);
+    const savedReport = JSON.parse(await fs.readFile(reportPath, 'utf8'));
+    assert.deepEqual(savedReport.sources, jobSources);
+  }
+  finally {
+    // Clean up the report file and any remaining claimed job.
+    await fs.unlink(reportPath).catch(() => {});
+    await fs.unlink(jobPath).catch(() => {});
+  }
+});
+
 test('POST /worker/report with a claimed job but an unusable report returns an error and reclassifies the job', {timeout: 500}, async () => {
   // Use a unique job ID that does not conflict with existing fixtures.
   const jobID = '990101T0001-unu';
@@ -1844,6 +1882,67 @@ test('POST /worker/report with a claimed job but an unusable report returns an e
   assert.ok(failedExists, 'Job should be moved to the failed directory');
   const claimedExists = await fs.access(claimedJobPath).then(() => true).catch(() => false);
   assert.equal(claimedExists, false, 'Job should be removed from the claimed directory');
+  // Clean up.
+  await fs.unlink(failedJobPath).catch(() => {});
+});
+
+test('POST /worker/report with a report of an aborted job does not save it and fails the job without a retry', {timeout: 500}, async () => {
+  // Use a unique job ID that does not conflict with existing fixtures.
+  const jobID = '990101T0005-abo';
+  const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
+  const claimedDir = path.join(fixtureDBDir, 'jobs', 'claimed');
+  const queueDir = path.join(fixtureDBDir, 'jobs', 'queue');
+  const failedDir = path.join(fixtureDBDir, 'jobs', 'failed');
+  const jobFile = `${jobID}.json`;
+  const claimedJobPath = path.join(claimedDir, jobFile);
+  const queuedJobPath = path.join(queueDir, jobFile);
+  const failedJobPath = path.join(failedDir, jobFile);
+  // Clean up any leftover files.
+  await fs.unlink(reportPath).catch(() => {});
+  await fs.unlink(queuedJobPath).catch(() => {});
+  await fs.unlink(failedJobPath).catch(() => {});
+  // Create a claimed job assigned to Worker One, tried only under chromium, so a
+  // retry under another browser type would be possible.
+  await fs.writeFile(claimedJobPath, JSON.stringify({
+    id: jobID,
+    browserID: 'chromium',
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: {worker: 'Worker One'}
+  }));
+  const auth = Buffer.from('worker1:secret1').toString('base64');
+  // A report that has every property isUsableReport requires, but whose job was
+  // aborted, so its test acts have no results and it would be indistinguishable from
+  // a report of a page with no violations.
+  const report = {
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    acts: [{type: 'test', which: 'axe'}],
+    jobData: {
+      endTime: '26-01-01T00:00',
+      aborted: true,
+      abortedAct: 'none',
+      abortMessage: 'Launch or navigation failed; retries and browser types exhausted'
+    },
+    catalog: {}
+  };
+  const res = await request('POST', '/worker/report', {report}, {
+    authorization: `Basic ${auth}`
+  });
+  assert.equal(res.statusCode, 400);
+  const body = jsonBody(res);
+  assert.ok(body.error.message.includes('aborted job'));
+  // The report should not have been recorded.
+  const reportExists = await fs.access(reportPath).then(() => true).catch(() => false);
+  assert.equal(reportExists, false, 'Report of an aborted job should not be saved');
+  // Wait for the async rename to complete.
+  await new Promise<void>(resolve => setTimeout(resolve, 100));
+  // The job should have been reclassified as failed rather than left claimed or requeued.
+  const failedExists = await fs.access(failedJobPath).then(() => true).catch(() => false);
+  assert.ok(failedExists, 'Job should be moved to the failed directory');
+  const claimedExists = await fs.access(claimedJobPath).then(() => true).catch(() => false);
+  assert.equal(claimedExists, false, 'Job should be removed from the claimed directory');
+  const queuedExists = await fs.access(queuedJobPath).then(() => true).catch(() => false);
+  assert.equal(queuedExists, false, 'Job should not be requeued');
   // Clean up.
   await fs.unlink(failedJobPath).catch(() => {});
 });

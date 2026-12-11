@@ -20,9 +20,10 @@ import {
   isAllowedRedirectTarget,
   isAllowedReport,
   isReportID,
-  isUsableReport,
-  jobsPath
+  jobsPath,
+  type UsableReport
 } from '../util.ts';
+import {getReportDefects} from '../reportSchema.ts';
 import {sendAlert} from '../alerts.ts';
 import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
@@ -30,7 +31,7 @@ import {removeOrphans} from '../testRequests.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
-import type {Report} from 'testaro';
+import type {Report} from '../reportSchema.ts';
 /* c8 ignore stop */
 
 // CONSTANTS
@@ -327,6 +328,8 @@ export const handleWorkerRequest = async (
       }
       // If the job was actually assigned to this worker:
       if (typeof claimedJob === 'object' && claimedJob !== null && (claimedJob as {sources?: {worker?: string}}).sources?.worker === workerName) {
+        // Get any deviations of the report from the schema of the parts of a report that Kilotest reads.
+        const reportDefects = getReportDefects(reportObj);
         // If the report is on a target this deployment allows (a redirect during
         // navigation, possibly via DNS rebinding, can take a worker to a target that
         // was disallowed even though the originally submitted URL passed that check
@@ -348,20 +351,40 @@ export const handleWorkerRequest = async (
           // Report the error.
           await serveError({message: `ERROR: Report ${id} is on a disallowed target`}, response, false);
         }
-        // Otherwise, if the report is usable by Kilotest (as any report of an assigned job should be):
-        else if (isUsableReport(reportObj)) {
+        // Otherwise, if the report is from an aborted job, whose test acts have no results, so that, if saved, it would be indistinguishable from a report of a page with no violations:
+        else if (reportObj.jobData?.aborted) {
+          const abortMessage = reportObj.jobData.abortMessage || 'no reason given';
+          console.error(`ERROR: Report ${id} from worker ${workerName} is from an aborted job (${abortMessage})`);
+          // Alert a manager, since the requester will get no report.
+          await sendAlert(
+            'Kilotest: aborted job failed',
+            `Job ${id} (${description}) from worker ${workerName} was aborted (${abortMessage}). The report was discarded and the job was reclassified as failed.`
+          );
+          // The job is reclassified as failed without a retry under another browser
+          // type, because Testaro aborts a job only when the job is invalid or when
+          // launching a browser and visiting the target have failed after its own
+          // retries under every browser type, so a retry would repeat them.
+          await failJob(claimedPath(), `${id}.json`);
+          // Report the error.
+          await serveError({message: `ERROR: Report ${id} is from an aborted job`}, response, false);
+        }
+        // Otherwise, if the report conforms to the schema of the parts of a report that Kilotest reads (as any report of an assigned job should):
+        else if (!reportDefects) {
           console.log(`Testaro report ${id} was received from worker ${workerName}`);
-          // Add the public worker name to the report.
-          report!.sources = {...report!.sources, worker: workerName};
+          // The conforming report becomes usable once annotated, which adds issue
+          // identifiers to its instances, so it is typed as usable for annotation.
+          const usableReport = reportObj as UsableReport;
+          // Replace the sources of the report with those of the job, which Kilotest wrote, with the public worker name, discarding any property that the worker added, such as sources.agent, which Testaro's netWatch sets to the worker ID, a credential that must not be published.
+          usableReport.sources = {...(claimedJob as ManagedJob).sources, worker: workerName};
           // Annotate the report before it is ever written, rather than writing it,
           // reading it back, annotating that copy, and writing it again: the read-back
           // could fail even though the just-written report is fine.
-          await annotateReportObject(reportObj);
+          await annotateReportObject(usableReport);
           // Save the annotated report.
-          await fs.writeFile(getReportPath(id), getJSON(report));
+          await fs.writeFile(getReportPath(id), getJSON(usableReport));
           console.log(`Testaro report ${id} was annotated and saved`);
           // Check the monetary balances and send alerts if nearing exhaustion.
-          await checkBalancesForAlerts(report!);
+          await checkBalancesForAlerts(usableReport);
           // Delete the job.
           await fs.unlink(path.join(claimedPath(), `${id}.json`));
           console.log(`Completed job ${id} deleted`);
@@ -374,7 +397,7 @@ export const handleWorkerRequest = async (
         }
         // Otherwise, i.e. if the report is not usable by Kilotest:
         else {
-          console.error(`ERROR: Report ${id} from worker ${workerName} is not usable`);
+          console.error(`ERROR: Report ${id} from worker ${workerName} is not usable (${reportDefects})`);
           // Retry the job under the next untried browser type, if one
           // remains: an unusable report may reflect a failure specific to
           // the engine used (e.g. a navigation crash), which another
@@ -389,7 +412,7 @@ export const handleWorkerRequest = async (
             // Alert a manager, since an assigned job should never produce an unusable report.
             await sendAlert(
               'Kilotest: unusable report received',
-              `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded.`
+              `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded. Defects of the report:\n${reportDefects}`
             );
             // Reclassify the job as failed, instead of recording the unusable report or
             // leaving the job claimed indefinitely.

@@ -2,5 +2,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="publisher" content="Jonathan Robert Pool">
     <meta name="creator" content="Jonathan Robert Pool">
+    <meta name="author" content="Jonathan Robert Pool">
+    <meta property="og:site_name" content="Kilotest">
+    <meta property="og:image" content="https://kilotest.com/logo.png">
+    <meta name="twitter:card" content="summary">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/style.css?v=__styleVersion__">

@@ -227,6 +227,7 @@ More information about Kilotest features and internals:
 - [Tutorial on authorizing language models to use Kilotest](https://kilotest.com/tutorialAI.html)
 - [README file](https://github.com/jrpool/kilotest/blob/main/README.md)
 - [Summary of Kilotest capabilities](https://kilotest.com/capability.md)
+- [Kilotest blog](https://kilotest.com/blog.html): news and essays on ensemble testing, accessibility, web standards, and the use of MCP tools with AI
 - [Testaro rule-engine orchestrator](https://github.com/YRA-Tech/testaro)
 - [Testaro rule classifier](https://github.com/jrpool/testaro-issues)
 - [Research report on Testaro](https://arxiv.org/abs/2309.10167)

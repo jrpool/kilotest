@@ -42,6 +42,12 @@ Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engin
 - [Tutorial, “Accessibility testing strategies”](https://kilotest.com/tutorialWeb.html)
 - [Tutorial, “Kilotest and AI”](https://kilotest.com/tutorialAI.html)
 
+## Blog
+
+- [Kilotest blog](https://kilotest.com/blog.html): news and essays on ensemble testing, accessibility, web standards, and the use of MCP tools with AI
+- [Welcome to the Kilotest blog](https://kilotest.com/blog.html/welcome): what the blog will cover, and why
+- [How do LLMs use testing tools?](https://kilotest.com/blog.html/llm-comparison): an observational study comparing how 89 model, platform, and configuration conditions used the Kilotest MCP tools
+
 ## More documents
 
 - [Detailed explanation of Kilotest and its capabilities for LLMs](https://kilotest.com/llms-full.txt)

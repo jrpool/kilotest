@@ -24,8 +24,7 @@
     "siteName": "Example",
     "pageName": "home",
     "reason": "Report format has changed",
-    "worker": "Locally Deployed Testaro",
-    "agent": "exampleAgent"
+    "worker": "Locally Deployed Testaro"
   },
   "acts": [
     {

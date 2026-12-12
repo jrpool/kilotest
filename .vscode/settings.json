@@ -1,3 +1,8 @@
 {
-  "eslint.rules.customizations": []
+  "eslint.rules.customizations": [],
+  "chat.mcp.gallery.enabled": true,
+  "chat.mcp.discovery.enabled": {
+    "claude-desktop": true,
+    "windsurf": true
+  }
 }

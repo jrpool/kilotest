@@ -1377,12 +1377,11 @@ test('POST /worker/job with a claimed job assigned to the worker returns an erro
   const failedJobPath = path.join(failedDir, jobFile);
   // Clean up any existing files.
   await fs.unlink(failedJobPath).catch(() => {});
-  // Every browser type has already been tried, so the job cannot be retried.
   await fs.writeFile(claimedJobPath, JSON.stringify({
     id: '260101T0000-mix',
     browserID: 'firefox',
     target: {what: 'Test', url: 'https://example.com/test'},
-    sources: {worker: 'Worker One', browsersTried: ['chromium', 'webkit', 'firefox']}
+    sources: {worker: 'Worker One'}
   }));
   const auth = Buffer.from('worker1:secret1').toString('base64');
   const res = await request('POST', '/worker/job', {}, {
@@ -1400,17 +1399,18 @@ test('POST /worker/job with a claimed job assigned to the worker returns an erro
   await fs.unlink(failedJobPath).catch(() => {});
 });
 
-test('POST /worker/job with a claimed job requeues it under the next untried browser type', {timeout: 500}, async () => {
-  // Create a claimed job assigned to Worker One, having been tried only under chromium.
+test('POST /worker/job with a claimed job fails it without a retry', {timeout: 500}, async () => {
+  // Create a claimed job assigned to Worker One.
   const claimedDir = path.join(fixtureDBDir, 'jobs', 'claimed');
   const queueDir = path.join(fixtureDBDir, 'jobs', 'queue');
   const failedDir = path.join(fixtureDBDir, 'jobs', 'failed');
   const jobFile = '260101T0000-mix.json';
   const claimedJobPath = path.join(claimedDir, jobFile);
   const queuedJobPath = path.join(queueDir, jobFile);
+  const failedJobPath = path.join(failedDir, jobFile);
   // Clean up any existing files.
   await fs.unlink(queuedJobPath).catch(() => {});
-  await fs.unlink(path.join(failedDir, jobFile)).catch(() => {});
+  await fs.unlink(failedJobPath).catch(() => {});
   await fs.writeFile(claimedJobPath, JSON.stringify({
     id: '260101T0000-mix',
     browserID: 'chromium',
@@ -1424,20 +1424,17 @@ test('POST /worker/job with a claimed job requeues it under the next untried bro
   // The worker should still get an error about the incomplete job.
   const body = jsonBody(res);
   assert.ok(body.error.message.includes('has not completed job'));
-  // Wait for the async move to complete.
+  // Wait for the async rename to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
-  // The job should have been moved back to the queue, retried under webkit, with
-  // the types tried recorded and the former assignee removed.
+  // The job should have been moved to failed rather than left claimed or requeued.
   const claimedExists = await fs.access(claimedJobPath).then(() => true).catch(() => false);
   assert.equal(claimedExists, false, 'Job should be removed from the claimed directory');
-  const requeued = JSON.parse(await fs.readFile(queuedJobPath, 'utf8'));
-  assert.equal(requeued.browserID, 'webkit');
-  assert.deepEqual(requeued.sources.browsersTried, ['chromium', 'webkit']);
-  assert.equal(requeued.sources.worker, undefined);
-  const failedExists = await fs.access(path.join(failedDir, jobFile)).then(() => true).catch(() => false);
-  assert.equal(failedExists, false, 'Job should not be moved to the failed directory');
+  const queuedExists = await fs.access(queuedJobPath).then(() => true).catch(() => false);
+  assert.equal(queuedExists, false, 'Job should not be requeued');
+  const failedExists = await fs.access(failedJobPath).then(() => true).catch(() => false);
+  assert.ok(failedExists, 'Job should be moved to the failed directory');
   // Clean up.
-  await fs.unlink(queuedJobPath).catch(() => {});
+  await fs.unlink(failedJobPath).catch(() => {});
 });
 
 test('POST /worker/job with a claimed job lacking a browser type fails it as defective', {timeout: 500}, async () => {
@@ -1626,12 +1623,11 @@ test('POST /worker/job with a queued job whose host now redirects to a disallowe
   // private address, which only a fetch-based check, not a DNS-only one, can see.
   t.mock.method(globalThis, 'fetch', async () => ({url: 'https://192.168.1.1/test'}) as Response);
   try {
-    // Every browser type has already been tried, so the job cannot be retried.
     await fs.writeFile(path.join(queueDir, jobFile), JSON.stringify({
       id: '260101T0000-mix',
       browserID: 'firefox',
       target: {what: 'Test Page', url: 'https://example.com/test'},
-      sources: {browsersTried: ['chromium', 'webkit', 'firefox']}
+      sources: {}
     }));
     const auth = Buffer.from('worker1:secret1').toString('base64');
     const res = await request('POST', '/worker/job', {}, {
@@ -1658,7 +1654,7 @@ test('POST /worker/job with a queued job whose host now redirects to a disallowe
   }
 });
 
-test('POST /worker/job with a queued job on a disallowed target requeues it under the next untried browser type', {timeout: 500}, async (t) => {
+test('POST /worker/job with a queued job on a disallowed target fails it without assigning or requeuing it', {timeout: 500}, async (t) => {
   delete process.env.ALLOW_INTERNAL_TARGETS;
   // Clean up claimed, queue, and failed directories.
   const claimedDir = path.join(fixtureDBDir, 'jobs', 'claimed');
@@ -1680,7 +1676,6 @@ test('POST /worker/job with a queued job on a disallowed target requeues it unde
   // private address, which only a fetch-based check, not a DNS-only one, can see.
   t.mock.method(globalThis, 'fetch', async () => ({url: 'https://192.168.1.1/test'}) as Response);
   try {
-    // The job has been tried only under chromium, so a retry under webkit remains.
     await fs.writeFile(queuedJobPath, JSON.stringify({
       id: '260101T0000-mix',
       browserID: 'chromium',
@@ -1695,16 +1690,15 @@ test('POST /worker/job with a queued job on a disallowed target requeues it unde
     assert.equal(res.statusCode, 200);
     const body = jsonBody(res);
     assert.equal(body.id, undefined);
-    // Wait for the async write to complete.
+    // Wait for the async rename to complete.
     await new Promise<void>(resolve => setTimeout(resolve, 100));
-    // The job should stay queued, retried under webkit, never claimed or failed.
-    const requeued = JSON.parse(await fs.readFile(queuedJobPath, 'utf8'));
-    assert.equal(requeued.browserID, 'webkit');
-    assert.deepEqual(requeued.sources.browsersTried, ['chromium', 'webkit']);
+    // The job should have been moved from queue to failed, never claimed or requeued.
+    const queueExists = await fs.access(queuedJobPath).then(() => true).catch(() => false);
+    assert.equal(queueExists, false, 'Job should be removed from queue');
     const claimedExists = await fs.access(path.join(claimedDir, jobFile)).then(() => true).catch(() => false);
     assert.equal(claimedExists, false, 'Job should not be moved to claimed directory');
     const failedExists = await fs.access(failedJobPath).then(() => true).catch(() => false);
-    assert.equal(failedExists, false, 'Job should not be moved to the failed directory');
+    assert.ok(failedExists, 'Job should be moved to the failed directory');
   } finally {
     t.mock.reset();
     process.env.ALLOW_INTERNAL_TARGETS = 'true';
@@ -1851,13 +1845,12 @@ test('POST /worker/report with a claimed job but an unusable report returns an e
   // Clean up any leftover files.
   await fs.unlink(reportPath).catch(() => {});
   await fs.unlink(failedJobPath).catch(() => {});
-  // Create a claimed job assigned to Worker One, with every browser type already
-  // tried, so the job cannot be retried.
+  // Create a claimed job assigned to Worker One.
   await fs.writeFile(claimedJobPath, JSON.stringify({
     id: jobID,
     browserID: 'firefox',
     target: {what: 'Test', url: 'https://example.com/test'},
-    sources: {worker: 'Worker One', browsersTried: ['chromium', 'webkit', 'firefox']}
+    sources: {worker: 'Worker One'}
   }));
   const auth = Buffer.from('worker1:secret1').toString('base64');
   // A report that is syntactically valid (has id, target.what, target.url) but is not
@@ -1947,7 +1940,7 @@ test('POST /worker/report with a report of an aborted job does not save it and f
   await fs.unlink(failedJobPath).catch(() => {});
 });
 
-test('POST /worker/report with an unusable report requeues the job under the next untried browser type', {timeout: 500}, async () => {
+test('POST /worker/report with an unusable report fails the job without a retry', {timeout: 500}, async () => {
   // Use a unique job ID that does not conflict with existing fixtures.
   const jobID = '990101T0003-ret';
   const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
@@ -1962,7 +1955,8 @@ test('POST /worker/report with an unusable report requeues the job under the nex
   await fs.unlink(reportPath).catch(() => {});
   await fs.unlink(queuedJobPath).catch(() => {});
   await fs.unlink(failedJobPath).catch(() => {});
-  // Create a claimed job assigned to Worker One, tried only under chromium.
+  // Create a claimed job assigned to Worker One, tried only under chromium, so a
+  // retry under another browser type would be possible.
   await fs.writeFile(claimedJobPath, JSON.stringify({
     id: jobID,
     browserID: 'chromium',
@@ -1987,17 +1981,15 @@ test('POST /worker/report with an unusable report requeues the job under the nex
   assert.equal(reportExists, false, 'Unusable report should not be saved');
   // Wait for the async move to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
-  // The job should have been requeued under webkit rather than left claimed or failed.
+  // The job should have been reclassified as failed rather than left claimed or requeued.
   const claimedExists = await fs.access(claimedJobPath).then(() => true).catch(() => false);
   assert.equal(claimedExists, false, 'Job should be removed from the claimed directory');
-  const requeued = JSON.parse(await fs.readFile(queuedJobPath, 'utf8'));
-  assert.equal(requeued.browserID, 'webkit');
-  assert.deepEqual(requeued.sources.browsersTried, ['chromium', 'webkit']);
-  assert.equal(requeued.sources.worker, undefined);
+  const queuedExists = await fs.access(queuedJobPath).then(() => true).catch(() => false);
+  assert.equal(queuedExists, false, 'Job should not be requeued');
   const failedExists = await fs.access(failedJobPath).then(() => true).catch(() => false);
-  assert.equal(failedExists, false, 'Job should not be moved to the failed directory');
+  assert.ok(failedExists, 'Job should be moved to the failed directory');
   // Clean up.
-  await fs.unlink(queuedJobPath).catch(() => {});
+  await fs.unlink(failedJobPath).catch(() => {});
 });
 
 test('POST /worker/report with an unusable report fails a job lacking a browser type as defective', {timeout: 500}, async () => {

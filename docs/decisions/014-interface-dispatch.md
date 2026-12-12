@@ -7,7 +7,7 @@ status: accepted
 
 ## Context and problem
 
-`index.ts` is the single request dispatcher for every interface Kilotest serves: the web pages, the REST API, the MCP server, the Testaro worker callbacks, and the static and metadata assets. At roughly 1,700 lines it mixes all five jurisdictions: a route-authorization table (`routes`), page-policy sets (`managerPages`, `selfSubmittingManagerPages`, `noDirectGetPages`, `renamedPagePrefixes`, `legacyReportTails`), the Testaro job lifecycle (`processJobRequest`, `requeueJob`, `failJob`, `failDefectiveJob`), shared request plumbing (`serveError`, `getAbuseError`, `logRequestOnFinish`, metrics exclusion, worker authentication), and a method-switched dispatch chain (`handleRequest`, about 900 lines) that interleaves them. Jurisdiction boundaries exist only as the ordering of that chain, so the file is difficult to navigate and a change to one interface requires reading code owned by the others.
+`index.ts` is the single request dispatcher for every interface Kilotest serves: the web pages, the REST API, the MCP server, the Testaro worker callbacks, and the static and metadata assets. At roughly 1,700 lines it mixes all five jurisdictions: a route-authorization table (`routes`), page-policy sets (`managerPages`, `selfSubmittingManagerPages`, `noDirectGetPages`, `renamedPagePrefixes`, `legacyReportTails`), the Testaro job lifecycle (`processJobRequest`, `failJob`, `failDefectiveJob`), shared request plumbing (`serveError`, `getAbuseError`, `logRequestOnFinish`, metrics exclusion, worker authentication), and a method-switched dispatch chain (`handleRequest`, about 900 lines) that interleaves them. Jurisdiction boundaries exist only as the ordering of that chain, so the file is difficult to navigate and a change to one interface requires reading code owned by the others.
 
 The MCP interface already demonstrates the intended shape: `mcp.ts` exports `handleMCP`, to which `index.ts` delegates once it recognizes `/mcp` requests.
 
@@ -41,7 +41,7 @@ Owns the API responder registry and dispatch for GET and POST `/api/*`. Dispatch
 
 ### `worker/index.ts`
 
-Owns worker authentication (`getBasicAuth`, `getWorkerCredentials`, `getAuthorizedWorkerName`), the job lifecycle (`queuePath`, `claimedPath`, `failedPath`, `failJob`, `requeueJob`, `failDefectiveJob`, `processJobRequest`, `browserRetryOrder`), and POST dispatch for `/worker/job` and `/worker/report`. Exports `workerRoutes` for those two paths.
+Owns worker authentication (`getBasicAuth`, `getWorkerCredentials`, `getAuthorizedWorkerName`), the job lifecycle (`queuePath`, `claimedPath`, `failedPath`, `failJob`, `failDefectiveJob`, `processJobRequest`), and POST dispatch for `/worker/job` and `/worker/report`. Exports `workerRoutes` for those two paths.
 
 ### Root `index.ts`
 

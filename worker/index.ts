@@ -51,17 +51,10 @@ type ManagedJob = {
   id: string;
   browserID?: string;
   target: {what: string; url: string};
-  sources: {worker?: string; browsersTried?: string[]} & Record<string, unknown>;
+  sources: {worker?: string} & Record<string, unknown>;
 };
 
 // CONSTANTS
-
-// The browser types, in the order a job that has failed is retried with before it
-// is classified as failed. A failure can be specific to the browser engine used:
-// the edge protection of a target may reset the connections of some engines, and
-// a page may crash one engine but not another. Each type is therefore tried once
-// before a failure is accepted.
-const browserRetryOrder = ['chromium', 'webkit', 'firefox'];
 
 // FUNCTIONS
 
@@ -80,34 +73,6 @@ const failDefectiveJob = async (dirPath: string, jobFileName: string, job: Manag
     `Job ${job.id} (${job.target.what}) has no browser type, although every job is created as a modified copy of job.json, which specifies one. The job was reclassified as failed.`
   );
   await failJob(dirPath, jobFileName);
-};
-// Requeues a job for a retry under the first browser type in the retry order that
-// it has not already used, and returns that type. Returns 'defective' if the job
-// has no browser type, since it is then defective and cannot be retried, or null
-// if it has used every type. The job keeps its identifier, which is also the
-// identifier under which its report is announced to the requester and eventually
-// saved. The types already used are recorded in sources.browsersTried, a property
-// Testaro does not read or alter (like sources.worker, which the requeue removes,
-// since the retry is unassigned).
-const requeueJob = async (dirPath: string, jobFileName: string, job: ManagedJob): Promise<string | 'defective' | null> => {
-  if (!job.browserID) {
-    return 'defective';
-  }
-  const tried = job.sources.browsersTried ?? [job.browserID];
-  const nextBrowserID = browserRetryOrder.find(id => !tried.includes(id));
-  if (!nextBrowserID) {
-    return null;
-  }
-  job.browserID = nextBrowserID;
-  job.sources = {...job.sources, browsersTried: [...tried, nextBrowserID]};
-  delete job.sources.worker;
-  // The job is written to the queue before any removal from its current
-  // directory, so a failure during the move cannot lose it.
-  await fs.writeFile(path.join(queuePath(), jobFileName), getJSON(job));
-  if (dirPath !== queuePath()) {
-    await fs.unlink(path.join(dirPath, jobFileName));
-  }
-  return nextBrowserID;
 };
 // Gets the ID and secret from a request's HTTP Basic Authorization header, or null if the header
 // is absent or malformed.
@@ -178,18 +143,20 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       const messageEnd = `but has not completed job ${id}`;
       // Report this.
       await serveError({message: `${messageStart}${messageEnd}`}, response, false);
-      // Retry the job under the next untried browser type, or reclassify it as
-      // failed if all types have been tried or it is defective: an abandoned job
-      // may have failed only under the engine it was assigned (e.g. a crash on
-      // the target).
-      const retriedBrowserID = await requeueJob(claimedPath(), jobName, job as ManagedJob);
-      if (retriedBrowserID === 'defective') {
+      // Reclassify the job as failed. No report was produced, so Kilotest has no
+      // evidence about the cause of the abandonment, and a blind retry under
+      // another browser type would be a guess; diagnosis belongs to the Kilotest
+      // and Testaro logs and, if wanted, an explicit managerial requeue.
+      if (!(job as ManagedJob).browserID) {
         await failDefectiveJob(claimedPath(), jobName, job as ManagedJob);
       }
-      else if (retriedBrowserID) {
-        console.log(`Job ${id} is being retried with ${retriedBrowserID}`);
-      }
       else {
+        // Alert a manager, since an abandoned job indicates a failure that
+        // produced no report and needs diagnosis and correction.
+        await sendAlert(
+          'Kilotest: abandoned job failed',
+          `Job ${id} (${(job as ManagedJob).target.what}) was claimed by worker ${workerName}, which then requested a job again without ever submitting a report for it. The job was reclassified as failed.`
+        );
         await failJob(claimedPath(), jobName);
       }
       clean = false;
@@ -213,30 +180,22 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       // which is rare, and a redirect introduced after acceptance is the likelier attack):
       if (!(await isAllowedRedirectTarget(firstJob.target.url))) {
         console.error(`ERROR: Queued job ${firstJob.id} is on a target this deployment does not allow`);
-        // Requeue the job under the next untried browser type, if one remains: the
-        // check also fails on any fetch error, so a rejection that is transient
-        // (e.g. an intermittent reset by the edge protection of the target) can be
-        // healed by the re-check a retried job gets when it reaches the head of
-        // the queue again. A persistently disallowed target consumes one retry
-        // per assignment attempt, so the rechecks are bounded.
-        const retriedBrowserID = await requeueJob(queuePath(), oldestJobName, firstJob);
-        // If the job is defective:
-        if (retriedBrowserID === 'defective') {
+        // Alert a manager, since this indicates an attempted or accidental SSRF
+        // rather than an ordinary usability problem with the target.
+        await sendAlert(
+          'Kilotest: queued job on disallowed target rejected',
+          `Job ${firstJob.id} (${firstJob.target.what}) was never assigned to a worker because its target no longer resolves, directly or via a redirect, to an address this deployment allows (e.g. a private, loopback, or link-local address). The job was reclassified as failed.`
+        );
+        // Reclassify the job as failed, instead of assigning it or leaving it
+        // queued. A rejection that is transient (e.g. an intermittent reset by
+        // the edge protection of the target) is not retried automatically, since
+        // Kilotest has no evidence that another attempt would fare differently;
+        // a manager can requeue the job once the cause is corrected.
+        if (!firstJob.browserID) {
           await failDefectiveJob(queuePath(), oldestJobName, firstJob);
         }
-        // Otherwise, if no browser type remains untried:
-        else if (!retriedBrowserID) {
-          // Alert a manager, since this indicates an attempted or accidental SSRF
-          // rather than an ordinary usability problem with the target.
-          await sendAlert(
-            'Kilotest: queued job on disallowed target rejected',
-            `Job ${firstJob.id} (${firstJob.target.what}) was never assigned to a worker because its target no longer resolves, directly or via a redirect, to an address this deployment allows (e.g. a private, loopback, or link-local address). The job was reclassified as failed.`
-          );
-          // Reclassify the job as failed, instead of assigning it or leaving it queued.
-          await failJob(queuePath(), oldestJobName);
-        }
         else {
-          console.log(`Job ${firstJob.id} is being retried with ${retriedBrowserID}`);
+          await failJob(queuePath(), oldestJobName);
         }
         // Respond as if no job were queued, rather than revealing anything about the rejected job.
         response.writeHead(200, {
@@ -398,28 +357,21 @@ export const handleWorkerRequest = async (
         // Otherwise, i.e. if the report is not usable by Kilotest:
         else {
           console.error(`ERROR: Report ${id} from worker ${workerName} is not usable (${reportDefects})`);
-          // Retry the job under the next untried browser type, if one
-          // remains: an unusable report may reflect a failure specific to
-          // the engine used (e.g. a navigation crash), which another
-          // engine may not reproduce.
-          const retriedBrowserID = await requeueJob(claimedPath(), `${id}.json`, claimedJob as ManagedJob);
-          // If the job is defective:
-          if (retriedBrowserID === 'defective') {
+          // Alert a manager, since an assigned job should never produce an unusable report.
+          await sendAlert(
+            'Kilotest: unusable report received',
+            `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded. Defects of the report:\n${reportDefects}`
+          );
+          // The job is reclassified as failed without a retry under another browser
+          // type, because a report that deviates from the schema is structurally
+          // defective rather than a browser-specific failure, so a retry would
+          // reproduce the same defects. (Failures that are browser-specific abort
+          // the job in Testaro and are handled above.)
+          if (!(claimedJob as ManagedJob).browserID) {
             await failDefectiveJob(claimedPath(), `${id}.json`, claimedJob as ManagedJob);
           }
-          // Otherwise, if no browser type remains untried:
-          else if (!retriedBrowserID) {
-            // Alert a manager, since an assigned job should never produce an unusable report.
-            await sendAlert(
-              'Kilotest: unusable report received',
-              `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded. Defects of the report:\n${reportDefects}`
-            );
-            // Reclassify the job as failed, instead of recording the unusable report or
-            // leaving the job claimed indefinitely.
-            await failJob(claimedPath(), `${id}.json`);
-          }
           else {
-            console.log(`Job ${id} is being retried with ${retriedBrowserID}`);
+            await failJob(claimedPath(), `${id}.json`);
           }
           // Report the error.
           await serveError({message: `ERROR: Report ${id} is not usable`}, response, false);

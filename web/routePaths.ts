@@ -24,6 +24,7 @@ export const webRoutePaths = {
     '/reannotate.html',
     '/requestAction.html',
     '/renewWCAG.html',
+    '/requeueJobsForm.html',
     '/requestRetest.html/*',
     '/requestNewTest.html',
     '/tutorialWebComment.html',

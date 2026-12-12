@@ -398,28 +398,21 @@ export const handleWorkerRequest = async (
         // Otherwise, i.e. if the report is not usable by Kilotest:
         else {
           console.error(`ERROR: Report ${id} from worker ${workerName} is not usable (${reportDefects})`);
-          // Retry the job under the next untried browser type, if one
-          // remains: an unusable report may reflect a failure specific to
-          // the engine used (e.g. a navigation crash), which another
-          // engine may not reproduce.
-          const retriedBrowserID = await requeueJob(claimedPath(), `${id}.json`, claimedJob as ManagedJob);
-          // If the job is defective:
-          if (retriedBrowserID === 'defective') {
+          // Alert a manager, since an assigned job should never produce an unusable report.
+          await sendAlert(
+            'Kilotest: unusable report received',
+            `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded. Defects of the report:\n${reportDefects}`
+          );
+          // The job is reclassified as failed without a retry under another browser
+          // type, because a report that deviates from the schema is structurally
+          // defective rather than a browser-specific failure, so a retry would
+          // reproduce the same defects. (Failures that are browser-specific abort
+          // the job in Testaro and are handled above.)
+          if (!(claimedJob as ManagedJob).browserID) {
             await failDefectiveJob(claimedPath(), `${id}.json`, claimedJob as ManagedJob);
           }
-          // Otherwise, if no browser type remains untried:
-          else if (!retriedBrowserID) {
-            // Alert a manager, since an assigned job should never produce an unusable report.
-            await sendAlert(
-              'Kilotest: unusable report received',
-              `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded. Defects of the report:\n${reportDefects}`
-            );
-            // Reclassify the job as failed, instead of recording the unusable report or
-            // leaving the job claimed indefinitely.
-            await failJob(claimedPath(), `${id}.json`);
-          }
           else {
-            console.log(`Job ${id} is being retried with ${retriedBrowserID}`);
+            await failJob(claimedPath(), `${id}.json`);
           }
           // Report the error.
           await serveError({message: `ERROR: Report ${id} is not usable`}, response, false);

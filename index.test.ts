@@ -1851,13 +1851,12 @@ test('POST /worker/report with a claimed job but an unusable report returns an e
   // Clean up any leftover files.
   await fs.unlink(reportPath).catch(() => {});
   await fs.unlink(failedJobPath).catch(() => {});
-  // Create a claimed job assigned to Worker One, with every browser type already
-  // tried, so the job cannot be retried.
+  // Create a claimed job assigned to Worker One.
   await fs.writeFile(claimedJobPath, JSON.stringify({
     id: jobID,
     browserID: 'firefox',
     target: {what: 'Test', url: 'https://example.com/test'},
-    sources: {worker: 'Worker One', browsersTried: ['chromium', 'webkit', 'firefox']}
+    sources: {worker: 'Worker One'}
   }));
   const auth = Buffer.from('worker1:secret1').toString('base64');
   // A report that is syntactically valid (has id, target.what, target.url) but is not
@@ -1947,7 +1946,7 @@ test('POST /worker/report with a report of an aborted job does not save it and f
   await fs.unlink(failedJobPath).catch(() => {});
 });
 
-test('POST /worker/report with an unusable report requeues the job under the next untried browser type', {timeout: 500}, async () => {
+test('POST /worker/report with an unusable report fails the job without a retry', {timeout: 500}, async () => {
   // Use a unique job ID that does not conflict with existing fixtures.
   const jobID = '990101T0003-ret';
   const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
@@ -1962,7 +1961,8 @@ test('POST /worker/report with an unusable report requeues the job under the nex
   await fs.unlink(reportPath).catch(() => {});
   await fs.unlink(queuedJobPath).catch(() => {});
   await fs.unlink(failedJobPath).catch(() => {});
-  // Create a claimed job assigned to Worker One, tried only under chromium.
+  // Create a claimed job assigned to Worker One, tried only under chromium, so a
+  // retry under another browser type would be possible.
   await fs.writeFile(claimedJobPath, JSON.stringify({
     id: jobID,
     browserID: 'chromium',
@@ -1987,17 +1987,15 @@ test('POST /worker/report with an unusable report requeues the job under the nex
   assert.equal(reportExists, false, 'Unusable report should not be saved');
   // Wait for the async move to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
-  // The job should have been requeued under webkit rather than left claimed or failed.
+  // The job should have been reclassified as failed rather than left claimed or requeued.
   const claimedExists = await fs.access(claimedJobPath).then(() => true).catch(() => false);
   assert.equal(claimedExists, false, 'Job should be removed from the claimed directory');
-  const requeued = JSON.parse(await fs.readFile(queuedJobPath, 'utf8'));
-  assert.equal(requeued.browserID, 'webkit');
-  assert.deepEqual(requeued.sources.browsersTried, ['chromium', 'webkit']);
-  assert.equal(requeued.sources.worker, undefined);
+  const queuedExists = await fs.access(queuedJobPath).then(() => true).catch(() => false);
+  assert.equal(queuedExists, false, 'Job should not be requeued');
   const failedExists = await fs.access(failedJobPath).then(() => true).catch(() => false);
-  assert.equal(failedExists, false, 'Job should not be moved to the failed directory');
+  assert.ok(failedExists, 'Job should be moved to the failed directory');
   // Clean up.
-  await fs.unlink(queuedJobPath).catch(() => {});
+  await fs.unlink(failedJobPath).catch(() => {});
 });
 
 test('POST /worker/report with an unusable report fails a job lacking a browser type as defective', {timeout: 500}, async () => {

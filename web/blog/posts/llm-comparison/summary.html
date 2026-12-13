@@ -20,6 +20,7 @@
           <p>Large language models rarely question their tools&mdash;or their users</p>
           <p>Jonathan Robert Pool</p>
           <p>2026-12-21</p>
+          <img src="/ai-qc.png" alt="a user interaction with an AI platform to request a quality test result">
         </header>
         <p>Decades of investment in test automation is not going to waste as artificial intelligence improves. On the contrary, agents and models are becoming more competent in marrying their own interpretive judgment with the expertise embodied in automated testing tools.</p>
         <p>With both tools and AI involved in testing, the decision space becomes more multidimensional. Formerly, there was one main decision to make: <strong>What tools to test with</strong>. Add AI, and the list grows to five:</p>
@@ -31,45 +32,42 @@
           <li>What instructions (<q>prompt</q>) to give the model</li>
         </ol>
         <p>So, trying all the options to learn which works best is a much larger research project than before.</p>
+        <h2>My experiment</h2>
         <p>In a recent informal experiment, I held decisions 2 and 5 constant and explored the effects of 89 combinations of AI platform, model, and configuration. The question: If we are giving particular instructions to AI to use particular tools to evaluate the quality of a particular software artifact, what difference does our choice of AI make?</p>
+        <p>Here are the held-constant decisions:</p>
+        <ul>
+          <li>Decision 2: The tools were 12 tools provided by the Kilotest <abbr title="Model Context Protocol">MCP</abbr> server.</li>
+          <li>Decision 5: The prompt was: <q>I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?</q></li>
+        </ul>
+        <p>Kilotest had already tested that web page, so the task required eliciting existing data from the tools, not asking the tools to perform new tests.</p>
         <p>In 5 of the 89 combinations the attempt failed entirely, so that left 84 combinations that worked.</p>
         <h2>How they were all alike</h2>
         <p>Some behaviors were uniform across all combinations. For example:</p>
         <ul>
-          <li>The prompt was brief and ambiguous, but the model never paused to ask for clarification.</li>
-          <li>The tools offered massive test results, and the model always responded with a summary.</li>
+          <li>In all combinations, the responses were fast, typically within a minute. Using the tools directly on their website, with no AI help, was a feasible alternative, but would have taken longer.</li>
+          <li>The prompt was brief and ambiguous, but the model never paused to ask the user for clarification.</li>
+          <li>The tools offered massive test results, and the model always responded with a summary, not all the data.</li>
           <li>The summaries accurately represented reported test results, plus interpretive comments by the model.</li>
           <li>The tools, like all test methods, could make mistakes, but the model never did its own testing to check the results.</li>
           <li>The tools reported rule violations, but the model never questioned whether violating any of the rules was actually harmful.</li>
-          <li>The tools leveraged a dozen different rule engines for testing, but the model never evaluated the reputation of credibility of any of them.</li>
-          <li>The tools gave models some confusing instructions. The mobels coped well with that and got results. But no model ever used the bug-reporting feature to give back to the tool project.</li>
+          <li>The tools leveraged a dozen different rule engines for testing, but the model never evaluated the reputation or credibility of any of them.</li>
+          <li>The tools gave models some confusing instructions. The models coped well with that and got results. But no model ever reported the problem to help improve the tools.</li>
         </ul>
-        <p>Hallucination is a pervasive problem in LLM behavior, but it typically arises in the absence of data. Here the data were voluminous, so there was no temptation to fabricate results&mdash;and no hallucination.</p>
+        <p>Hallucination is a pervasive LLM behavior, but it typically arises in the absence of data. Here the data were voluminous, so there was no temptation to fabricate results&mdash;and no hallucination.</p>
         <h2>How they differed</h2>
         <p>The platforms involved in this experiment were Claude Code, Devin, Gemini, GitHub Copilot, Grok, Hugging Face, Manus, and Vibe. The models were drawn from 27 families.</p>
-        <p>GPT models on the GitHub Copilot platform delivered the most succinct responses. Gemini Carbon, also on GitHub Copilot, was the most verbose.</p>
-        <p>The 2 most advanced Claude models, Fable and Opus, when configured with <q>extra</q> effort and running on the Claude Code platform, were the only ones that offered an independent explanation for the suspect finding about keyboard navigation.</p>
-        <p>Those same conditions (Claude Fable and Opus with extra effort on Claude Code), plus the highest-powered Gemini condition (Carbon with 1M-token context and high effort on the GitHub Copilot platform) and the undisclosed model selected by the Manus platform, were the only ones in which the model commented on the UserWay overlay.</p>
-        <p>In 3 conditions the model questioned the objectivity or universality of the Kilotest 4-level priority scheme. These were Claude Fable with low effort, running on the Devin platform, and DeepSeek with maximum effort and Hy4 with high effort, both running on the Hugging Face platform.</p>
-        <p>The highest-powered configurations of the 3 most advanced Claude models (Fable, Opus, and Sonnet, all running on the Claude Code platform) were the only ones offering to do their own supplementary testing.</p>
-        <p>Models in 4 conditions put the results into a social or moral context, noting the disability-related mission of the website owner. These were GLM with low effort and Mistral with low effort, both running on the Hugging Face platform, and both Nemotron Lightning conditions, running on the Devin platform.</p>
-        <h2>Conclusion</h2>
-        <p>The results of this trial defy simple generalization. The trial was not a benchmark test delivering a winner. Models, platforms, and configurations exhibited a diverse collection of behaviors that would satisfy various users. Spending more for more effort delivered some benefits, but other benefits arose from the most economical options.</p>
-        <p>There were some constants, however. For the models that did not entirely fail, the short and vague prompt that needed and authorized the use of testing tools:</p>
+        <p>There were many variations in how the instructions were implemented in the 84 combinations. Some examples:</p>
         <ul>
-          <li>got a speedy response</li>
-          <li>elicited a response in a single turn, without any clarifying dialog initiated by the LLM</li>
-          <li>succeeded in inducing the model to call authorized tools</li>
-          <li>got a summary of results, not every last detail</li>
-          <li>got results without volunteered advice about the quality of any particular rule engine used in the testing</li>
-          <li>did not motivate the model to spontaneously call additional tools</li>
-          <li>did not motivate the model to report inconsistent instructions to the tool maker</li>
-          <li>got a summary of actual results, not hallucinations</li>
+          <li>The shortest response (by a GPT model) was only 7% as long as the longest (by a Gemini model).</li>
+          <li>Claude models were the most aggressive in extending their mandates. Only Claude models expressed doubt about one of the reported violations and offered independent hypotheses to explain their suspicions. They, too, along with a Gemini model, commented on an accessibility widget on the page being tested. And, although no model did any supplementary testing, Claude models on the Claude Code platform offered to do some.</li>
+          <li>The tools ranked all the reported issues from <q>highest</q> to <q>lowest</q> priority. The only models that noted the subjectivity of that classification were Claude, DeepSeek, and Hy4 models.</li>
+          <li>Models had an opportunity to editorialize about the contrast between the mission of the website and the existence of accessibility defects on it. Only GLM, Mistral, and Nemotron Lightning models chose to do so.</li>
         </ul>
-        <p>The results of this trial suggest that, when LLMs use testing tools to help them assess website quality, LLMs will vary in how they guess what users want.</p>
-        <p>The main question remaining for further study is whether models omit useful behaviors because of inability or because of how they interpret vague prompts. If users make specific requests (such as <q>Tell me about any test results that you doubt are credible, and explain why</q>), do those behaviors appear when they did not do so in this trial? To the extent that they do, models, platforms, and configurations with a wider range of availability and pricing become acceptable.</p>
-        <h2>Data</h2>
-        <p>The final responses in all 89 conditions (without reasoning traces), metadata, and documentation are available in the <a href="https://github.com/jrpool/kilotest/tree/main/web/blog/posts/llm-comparison/data">Kilotest repository</a>.</p>
+        <h2>Conclusion</h2>
+        <p>Large language models tend to speculate, hallucinate, and be superficial when they try to do software quality testing by themselves. But many AI agent platforms now implement the Model Context Protocol, making it straightforward to equip medels with external specialized tools. Doing that makes the results faster, cheaper, and better.</p>
+        <p>For repeated testing with AI assistance, experimentation with platforms, models, configurations, and prompts can pay off. In some cases inexpensive combinations can deliver adequate results.</p>
+        <h2>Resources</h2>
+        <p>There is a more detailed report on the results of this study.</p>
       </article>
     </main>
     __footer__

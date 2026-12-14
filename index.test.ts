@@ -530,6 +530,12 @@ test('GET /tutorialAI/images/nonexistent.png returns an error page', async () =>
   assert.ok(res.body.includes('Image not found'));
 });
 
+test('GET /blog/posts/pnsqc/images/ai-qc.png serves the blog-post image', async () => {
+  const res = await request('GET', '/blog/posts/pnsqc/images/ai-qc.png');
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.headers['content-type'].includes('image/png'));
+});
+
 test('GET /media/demo-chatgpt.mp4 serves the video', async () => {
   const res = await request('GET', '/media/demo-chatgpt.mp4');
   assert.equal(res.statusCode, 200);

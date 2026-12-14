@@ -298,22 +298,16 @@ const handleRequest = async (request: IncomingMessage, response: ServerResponse)
         await serveError({message: 'ERROR: Media file not found'}, response, true);
       }
     }
-    // Otherwise, if it is for a tutorial image:
-    else if (pathname.startsWith('/tutorialWeb/images/') || pathname.startsWith('/tutorialAI/images/')) {
-      let imgFile: string;
-      let tutorialDir: string;
-      if (pathname.startsWith('/tutorialWeb/images/')) {
-        imgFile = pathname.slice('/tutorialWeb/images/'.length);
-        tutorialDir = 'tutorialWeb';
-      }
-      else {
-        imgFile = pathname.slice('/tutorialAI/images/'.length);
-        tutorialDir = 'tutorialAI';
-      }
-      const imgPath = path.join(import.meta.dirname, 'web', tutorialDir, 'images', imgFile);
+    // Otherwise, if it is for an image in any images directory under web (e.g. a
+    // tutorial image or a blog-post image): The pattern excludes dots from the
+    // directory segments and slashes from the file name, so the pathname cannot
+    // address a file outside the images directory it names.
+    else if (/^\/[a-zA-Z0-9][a-zA-Z0-9/-]*\/images\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(pathname)) {
+      const imgSubpath = pathname.slice(1);
+      const imgPath = path.join(import.meta.dirname, 'web', imgSubpath);
       try {
         const img = await fs.readFile(imgPath);
-        const ext = path.extname(imgFile).toLowerCase();
+        const ext = path.extname(imgSubpath).toLowerCase();
         const mimeTypes: Record<string, string> = {
           '.png': 'image/png',
           '.jpg': 'image/jpeg',

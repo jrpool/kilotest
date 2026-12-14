@@ -99,6 +99,7 @@ ul.headed li {
   list-style: none;
 }
 header {
+  padding: 0 0.75rem;
   background: var(--card);
   border-bottom: 2px solid var(--line);
 }
@@ -271,6 +272,14 @@ ul.nav a:hover .card-title {
 }
 .page ol, .page ul {
   margin: 0.5rem 0 1rem;
+}
+.hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
 }
 ul.links {
   columns: 16rem 3;

@@ -17,6 +17,7 @@ const concretePaths: Record<string, Record<string, string>> = {
     '*.html*': '/listSites.html',
     '/.well-known/*': '/.well-known/openai-apps-challenge',
     '/api/*': '/api/listSites',
+    '/blog/posts/*/images/*': '/blog/posts/pnsqc/images/ai-qc.png',
     '/favicon.*': '/favicon.svg',
     '/fullReport.json/*': '/fullReport.json/260101T0000/mix',
     '/media/*': '/media/demo-chatgpt.mp4',

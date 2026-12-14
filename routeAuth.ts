@@ -40,7 +40,8 @@ export const routes = {
     '/swagger.json',
     '/swagger.yaml',
     '/tutorialWeb/images/*',
-    '/tutorialAI/images/*'
+    '/tutorialAI/images/*',
+    '/blog/posts/*/images/*'
   ],
   POST: [
     ...webRoutePaths.POST,

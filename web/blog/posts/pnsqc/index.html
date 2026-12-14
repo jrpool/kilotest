@@ -20,54 +20,62 @@
           <p>Large language models rarely question their tools&mdash;or their users</p>
           <p>Jonathan Robert Pool</p>
           <p>2026-12-21</p>
-          <img src="/blog/posts/pnsqc/images/ai-qc.png" alt="a user interaction with an AI platform to request a quality test result">
         </header>
-        <p>Decades of investment in test automation is not going to waste as artificial intelligence improves. On the contrary, agents and models are becoming more competent in marrying their own interpretive judgment with the expertise embodied in automated testing tools.</p>
-        <p>With both tools and AI involved in testing, the decision space becomes more multidimensional. Formerly, there was one main decision to make: <strong>What tools to test with</strong>. Add AI, and the list grows to five:</p>
+        <img
+          class="hero-image"
+          src="/blog/posts/pnsqc/images/ai-qc.png"
+          alt="A user interaction with an AI platform (HuggingChat); the user has entered ”Have any defects appeared in version 7.8 that were not in 7.7?”; the UI shows that 3 MCP servers are available and the selected model is moonshot-ai/Kimi-K3.1-Pro with high effort."
+          width="507"
+          height="193"
+        >
+        <p>The decades-long investment in test automation tooling is not going to waste as artificial intelligence improves. Yes, one type of AI-powered testing, described recently in this blog as <a href="https://newsletter.pnsqc.org/p/tagentic-test-execution-a-third-way">agentic test execution</a>, is self-contained, but AI agents and models are also becoming more competent in delegating precision testing duties to external tools and enriching the results with their own knowledge and interpretive judgment.</p>
+        <p>When both tools and AI participate in automated testing, the decision space becomes more multidimensional. Formerly, there was one main decision to make: <strong>what tools to test with</strong>. Add AI, and the list grows to five:</p>
         <ol>
-          <li>What AI agent platform to use</li>
-          <li>What tools to enable on the platform</li>
-          <li>What model on the platform to choose</li>
-          <li>What model configuration (effort level, context size, etc.) to specify</li>
-          <li>What instructions (<q>prompt</q>) to give the model</li>
+          <li>what AI agent platform to use</li>
+          <li>what tools to enable on the platform</li>
+          <li>what model on the platform to choose</li>
+          <li>what model configuration (effort level, context size, etc.) to specify</li>
+          <li>what instructions (<q>prompt</q>) to give the model</li>
         </ol>
         <p>So, trying all the options to learn which works best is a much larger research project than before.</p>
         <h2>My experiment</h2>
         <p>In a recent informal experiment, I held decisions 2 and 5 constant and explored the effects of 89 combinations of AI platform, model, and configuration. The question: If we are giving particular instructions to AI to use particular tools to evaluate the quality of a particular software artifact, what difference does our choice of AI make?</p>
         <p>Here are the held-constant decisions:</p>
         <ul>
-          <li>Decision 2: The tools were 12 tools provided by the Kilotest <abbr title="Model Context Protocol">MCP</abbr> server.</li>
-          <li>Decision 5: The prompt was: <q>I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?</q></li>
+          <li>Decision 2 (the tools): 12 tools provided by the <a href="https://kilotest.com">Kilotest</a> <abbr title="Model Context Protocol">MCP</abbr> server.</li>
+          <li>Decision 5 (the prompt): <q>I want to know whether the home page of the International Paralympic Committee is accessible to users with disabilities. Does Kilotest answer this question? If so, what does it report?</q></li>
         </ul>
         <p>Kilotest had already tested that web page, so the task required eliciting existing data from the tools, not asking the tools to perform new tests.</p>
         <p>In 5 of the 89 combinations the attempt failed entirely, so that left 84 combinations that worked.</p>
         <h2>How they were all alike</h2>
         <p>Some behaviors were uniform across all combinations. For example:</p>
         <ul>
-          <li>In all combinations, the responses were fast, typically within a minute. Using the tools directly on their website, with no AI help, was a feasible alternative, but would have taken longer.</li>
-          <li>The prompt was brief and ambiguous, but the model never paused to ask the user for clarification.</li>
-          <li>The tools offered massive test results, and the model always responded with a summary, not all the data.</li>
+          <li>All responses were fast, typically within a minute. Using the tools directly on their website, with no AI help, was a feasible alternative, but would have taken several times as long.</li>
+          <li>The prompt was brief and ambiguous, but the model never paused to ask me for clarification. It made a guess about my intent and responded accordingly.</li>
+          <li>The tools offered massive test results, and the model always gave me a summary, not all the data.</li>
           <li>The summaries accurately represented reported test results, plus interpretive comments by the model.</li>
           <li>The tools, like all test methods, could make mistakes, but the model never did its own testing to check the results.</li>
           <li>The tools reported rule violations, but the model never questioned whether violating any of the rules was actually harmful.</li>
           <li>The tools leveraged a dozen different rule engines for testing, but the model never evaluated the reputation or credibility of any of them.</li>
-          <li>The tools gave models some confusing instructions. The models coped well with that and got results. But no model ever reported the problem to help improve the tools.</li>
+          <li>The tools gave models some confusing instructions. The models coped well with that and got results, but no model ever reported the problem to the Kilotest project to help improve the tools.</li>
         </ul>
         <p>Hallucination is a pervasive LLM behavior, but it typically arises in the absence of data. Here the data were voluminous, so there was no temptation to fabricate results&mdash;and no hallucination.</p>
         <h2>How they differed</h2>
         <p>The platforms involved in this experiment were Claude Code, Devin, Gemini, GitHub Copilot, Grok, Hugging Face, Manus, and Vibe. The models were drawn from 27 families.</p>
-        <p>There were many variations in how the instructions were implemented in the 84 combinations. Some examples:</p>
+        <p>There were many variations in how the models implemented the instructions. Some examples:</p>
         <ul>
-          <li>The shortest response (by a GPT model) was only 7% as long as the longest (by a Gemini model).</li>
-          <li>Claude models were the most aggressive in extending their mandates. Only Claude models expressed doubt about one of the reported violations and offered independent hypotheses to explain their suspicions. They, too, along with a Gemini model, commented on an accessibility widget on the page being tested. And, although no model did any supplementary testing, Claude models on the Claude Code platform offered to do some.</li>
-          <li>The tools ranked all the reported issues from <q>highest</q> to <q>lowest</q> priority. The only models that noted the subjectivity of that classification were Claude, DeepSeek, and Hy4 models.</li>
-          <li>Models had an opportunity to editorialize about the contrast between the mission of the website and the existence of accessibility defects on it. Only GLM, Mistral, and Nemotron Lightning models chose to do so.</li>
+          <li><strong>Verbosity:</strong> The shortest response (by a GPT model) was only 7% as long as the longest (by a Gemini model).</li>
+          <li><strong>Entrepreneurialism:</strong> Claude models were the most aggressive in extending their mandates. Only Claude models expressed doubt about one of the reported violations and offered independent hypotheses to explain their suspicions. They, too, along with a Gemini model, commented on an accessibility widget on the page being tested. And, although no model <strong>did</strong> any supplementary testing, Claude models on the Claude Code platform <strong>offered</strong> to do some.</li>
+          <li><strong>Caveats:</strong> The tools ranked all the reported issues from <q>highest</q> to <q>lowest</q> priority. The only models that noted the subjectivity of that classification were Claude, DeepSeek, and Hy4 models.</li>
+          <li><strong>Big picture:</strong> Models had an opportunity to editorialize about the contrast between the disability-focused mission of the website and the existence of accessibility defects on it. Only GLM, Mistral, and Nemotron Lightning models did.</li>
         </ul>
         <h2>Conclusion</h2>
-        <p>Large language models tend to speculate, hallucinate, and be superficial when they try to do software quality testing by themselves. But many AI agent platforms now implement the Model Context Protocol, making it straightforward to equip medels with external specialized tools. Doing that makes the results faster, cheaper, and better.</p>
-        <p>For repeated testing with AI assistance, experimentation with platforms, models, configurations, and prompts can pay off. In some cases inexpensive combinations can deliver adequate results.</p>
+        <p>Large language models often speculate, hallucinate, and make vague claims when they assess software quality solo. But many AI agent platforms now implement the Model Context Protocol, making it straightforward to equip models with external specialized tools. Doing that makes the results faster, cheaper, and better.</p>
+        <p>For repeated testing with AI assistance, it can pay off to experiment with platforms, models, configurations, and prompts. In some cases inexpensive combinations deliver the best results.</p>
         <h2>Resources</h2>
         <p>There is a <a href="https://kilotest.com/blog.html/llm-comparison">more detailed report</a> on the results of this study.</p>
+        <h2>About the author</h2>
+        <p>Jonathan Robert Pool develops open-source innovations in ensemble testing, which he has presented at Web4All and ASSETS conferences of the ACM and most recently in a PNSQC 2026 poster. This work began while he was an accessibility automation engineer at CVS Health, after careers at Stony Brook University, the University of Washington, Centerplex, the Long Now Foundation, and the Vanguard Group of Investment Companies. He has a Ph.D. from the University of Chicago. Pool lives and works in Portland. He has volunteered as an expert witness in web accessibility lawsuits and in projects at U.S. Digital Response and the City Club of Portland. He was a volunteer PNSQC 2026 conference paper reviewer.</p>
       </article>
     </main>
     __footer__

@@ -415,6 +415,8 @@ Alerts are sent to the maintainer in the following conditions:
 
 10. **AI service balance low**: When Kilotest detects that the account balance for an AI service account (such as Anthropic) has fallen below a threshold, an alert is sent with subject `"Kilotest: AI service [N] balance low"`, indicating the approximate remaining balance in dollars and the estimated cost per job.
 
+11. **Prevented test acts received**: When a Testaro worker submits a usable report whose `jobData.preventions` records that one or more rule engines were prevented from testing (each prevented engine corresponding to a prevented test act), the report is recorded as usual, and an alert is sent with subject `"Kilotest: report with prevented test acts received"`, indicating which job and page produced the report, which worker submitted it, and each prevented rule engine with its stated reason. This alert is informational rather than a rejection: a prevention means the page was only partially tested and can reflect a correctable failure (e.g., edge protection blocking the engine, or an engine outage) rather than a property of the page. Preventions of the tests of individual rules within an act that otherwise ran (recorded in the act’s `rulePreventions`, not in `jobData.preventions`) do not trigger this alert.
+
 ### Alert configuration
 
 Alerts are sent via the `sendAlert()` function in [alerts.ts](../alerts.ts), which requires five environment variables to be configured:

@@ -1839,6 +1839,99 @@ test('POST /worker/report saves the sources of the job, not sources that the wor
   }
 });
 
+test('POST /worker/report with prevented test acts saves the report and sends an alert', {timeout: 500}, async () => {
+  // Use a unique job ID that does not conflict with existing fixtures.
+  const jobID = '990101T0007-prv';
+  const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
+  const jobPath = path.join(fixtureDBDir, 'jobs', 'claimed', `${jobID}.json`);
+  await fs.unlink(reportPath).catch(() => {});
+  await fs.unlink(jobPath).catch(() => {});
+  // Create a claimed job assigned to Worker One.
+  await fs.writeFile(jobPath, JSON.stringify({
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: {worker: 'Worker One'}
+  }));
+  const auth = Buffer.from('worker1:secret1').toString('base64');
+  // A report in which the alfa rule engine was prevented from testing.
+  const report = {
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    acts: [
+      {type: 'test', which: 'axe', result: {standardResult: {instances: []}}},
+      {type: 'test', which: 'alfa', data: {prevented: true, error: 'page timed out'}}
+    ],
+    jobData: {endTime: '26-01-01T00:00', preventions: {alfa: 'page timed out'}},
+    catalog: {}
+  };
+  const logged: string[] = [];
+  const originalLog = console.log;
+  console.log = (line: string) => logged.push(line);
+  let res;
+  try {
+    res = await request('POST', '/worker/report', {report}, {
+      authorization: `Basic ${auth}`
+    });
+  }
+  finally {
+    console.log = originalLog;
+    // Clean up the report file and any remaining claimed job.
+    await fs.unlink(reportPath).catch(() => {});
+    await fs.unlink(jobPath).catch(() => {});
+  }
+  assert.equal(res.statusCode, 200);
+  assert.equal(jsonBody(res).status, 'ok');
+  // With the alert configuration blanked, sendAlert logs a warning containing
+  // the alert subject and body instead of sending an email.
+  const warning = logged.find(line => line.startsWith(
+    'WARNING (Kilotest: report with prevented test acts received)'
+  ));
+  assert.ok(warning, 'A prevention alert should have been logged');
+  assert.ok(warning.includes('alfa'));
+  assert.ok(warning.includes('page timed out'));
+});
+
+test('POST /worker/report without prevented test acts sends no prevention alert', {timeout: 500}, async () => {
+  // Use a unique job ID that does not conflict with existing fixtures.
+  const jobID = '990101T0008-npv';
+  const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
+  const jobPath = path.join(fixtureDBDir, 'jobs', 'claimed', `${jobID}.json`);
+  await fs.unlink(reportPath).catch(() => {});
+  await fs.unlink(jobPath).catch(() => {});
+  // Create a claimed job assigned to Worker One.
+  await fs.writeFile(jobPath, JSON.stringify({
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    sources: {worker: 'Worker One'}
+  }));
+  const auth = Buffer.from('worker1:secret1').toString('base64');
+  const report = {
+    id: jobID,
+    target: {what: 'Test', url: 'https://example.com/test'},
+    acts: [{type: 'test', which: 'axe', result: {standardResult: {instances: []}}}],
+    jobData: {endTime: '26-01-01T00:00'},
+    catalog: {}
+  };
+  const logged: string[] = [];
+  const originalLog = console.log;
+  console.log = (line: string) => logged.push(line);
+  let res;
+  try {
+    res = await request('POST', '/worker/report', {report}, {
+      authorization: `Basic ${auth}`
+    });
+  }
+  finally {
+    console.log = originalLog;
+    // Clean up the report file and any remaining claimed job.
+    await fs.unlink(reportPath).catch(() => {});
+    await fs.unlink(jobPath).catch(() => {});
+  }
+  assert.equal(res.statusCode, 200);
+  assert.equal(jsonBody(res).status, 'ok');
+  assert.ok(!logged.some(line => line.includes('prevented test acts')));
+});
+
 test('POST /worker/report with a claimed job but an unusable report returns an error and reclassifies the job', {timeout: 500}, async () => {
   // Use a unique job ID that does not conflict with existing fixtures.
   const jobID = '990101T0001-unu';

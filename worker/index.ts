@@ -16,6 +16,7 @@ import {
   getJobNames,
   getJSON,
   getObject,
+  getPreventions,
   getReportPath,
   isAllowedRedirectTarget,
   isAllowedReport,
@@ -239,6 +240,27 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
     }
   }
 });
+// Alerts a manager if a report records any prevented test acts, since a
+// prevention means an engine did not test the page and may indicate a
+// correctable failure (e.g. edge protection blocking the engine, or an engine
+// outage) rather than a property of the page.
+const alertOnPreventions = async (
+  report: UsableReport, reportID: string, workerName: string
+): Promise<void> => {
+  // Get the engines whose test acts were prevented, with their reasons.
+  const preventions = Object.entries(getPreventions(report));
+  // If any test act was prevented:
+  if (preventions.length) {
+    const details = preventions
+    .map(([engineID, reason]) => `${engineID} (${reason || 'no reason given'})`)
+    .join(', ');
+    // Alert a manager.
+    await sendAlert(
+      'Kilotest: report with prevented test acts received',
+      `Report ${reportID} (${report.target.what}, ${report.target.url}) from worker ${workerName} records ${preventions.length} prevented test act${preventions.length === 1 ? '' : 's'}: ${details}. The report was recorded.`
+    );
+  }
+};
 // Handles a POST request to the worker interface: /worker/job requests a job
 // assignment and /worker/report submits a report.
 export const handleWorkerRequest = async (
@@ -344,6 +366,8 @@ export const handleWorkerRequest = async (
           console.log(`Testaro report ${id} was annotated and saved`);
           // Check the monetary balances and send alerts if nearing exhaustion.
           await checkBalancesForAlerts(usableReport);
+          // Alert a manager if the report records any prevented test acts.
+          await alertOnPreventions(usableReport, id, workerName);
           // Delete the job.
           await fs.unlink(path.join(claimedPath(), `${id}.json`));
           console.log(`Completed job ${id} deleted`);

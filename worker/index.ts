@@ -17,6 +17,7 @@ import {
   getJSON,
   getObject,
   getPreventions,
+  getEnvMax,
   getReportPath,
   isAllowedRedirectTarget,
   isAllowedReport,
@@ -29,6 +30,7 @@ import {sendAlert} from '../alerts.ts';
 import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
 import {removeOrphans} from '../testRequests.ts';
+import {getLogicalJobID, getShardSource, mergeShardReports, parseShardID} from '../shard.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -41,7 +43,12 @@ import type {Report} from '../reportSchema.ts';
 export const queuePath = () => path.join(jobsPath(), 'queue');
 export const claimedPath = () => path.join(jobsPath(), 'claimed');
 export const failedPath = () => path.join(jobsPath(), 'failed');
+// Paths of the directories of the jobs and reports of shards whose reports are held until the reports of all shards of their job have been received (see shard.ts).
+export const heldPath = () => path.join(jobsPath(), 'held');
+export const shardReportsPath = () => path.join(jobsPath(), 'shardReports');
 const jobLock = createLock();
+// Lock serializing the holding, merging, and failing of shards, so that the reports of shards that arrive simultaneously are merged exactly once.
+const shardLock = createLock();
 
 // TYPES
 
@@ -53,15 +60,40 @@ type ManagedJob = {
   browserID?: string;
   target: {what: string; url: string};
   sources: {worker?: string} & Record<string, unknown>;
+  // When the job was assigned to a worker (ISO 8601), recorded in the claimed job only, not sent to the worker.
+  claimTime?: string;
+  // Why the job failed, recorded in a failed job only when it failed by exceeding the time limit.
+  failure?: 'timeLimit';
 };
+// Maximum number of minutes that a claimed job may remain claimed before it is failed (configurable via JOB_TIME_LIMIT_MINUTES; 0 means no limit).
+const jobTimeLimitMinutes = () => getEnvMax('JOB_TIME_LIMIT_MINUTES', 10);
 
 // CONSTANTS
 
 // FUNCTIONS
 
-// Reclassifies a job in a directory as failed, and then removes the registrations of any page left with no report or job (as a page whose first job fails is) and of any site left with no page.
+// Returns the names of the files in a directory that belong to the shards of a job.
+const getShardFileNames = async (dirPath: string, jobID: string): Promise<string[]> => (
+  await fs.readdir(dirPath).catch(() => [] as string[])
+).filter(fileName => parseShardID(fileName.replace(/\.json$/, ''))?.jobID === jobID);
+// Reclassifies the queued and held shards of a job as failed and discards the held reports of its shards, since the failure of any shard fails the job. A claimed shard is left alone, so that its worker can still submit its report, which is then failed on receipt.
+const failShardSiblings = async (jobID: string): Promise<void> => shardLock(async () => {
+  for (const dirPath of [queuePath(), heldPath()]) {
+    for (const fileName of await getShardFileNames(dirPath, jobID)) {
+      await fs.rename(path.join(dirPath, fileName), path.join(failedPath(), fileName)).catch(() => {});
+    }
+  }
+  for (const fileName of await getShardFileNames(shardReportsPath(), jobID)) {
+    await fs.unlink(path.join(shardReportsPath(), fileName)).catch(() => {});
+  }
+});
+// Reclassifies a job in a directory as failed, and then removes the registrations of any page left with no report or job (as a page whose first job fails is) and of any site left with no page. If the job is a shard, the other shards of its job are failed too.
 const failJob = async (dirPath: string, jobFileName: string): Promise<void> => {
   await fs.rename(path.join(dirPath, jobFileName), path.join(failedPath(), jobFileName));
+  const shard = parseShardID(jobFileName.replace(/\.json$/, ''));
+  if (shard) {
+    await failShardSiblings(shard.jobID);
+  }
   await removeOrphans();
 };
 // Reclassifies a defective job — one with no browser type, although every job is
@@ -114,6 +146,29 @@ const getAuthorizedWorkerName = (request: IncomingMessage) => {
   }
   return null;
 };
+// Returns whether a claimed job has exceeded the time limit, measured from its claim time or, for a job claimed before claim times were recorded, from the modification time of its file.
+const isOverTimeLimit = async (job: ManagedJob, jobFileName: string): Promise<boolean> => {
+  const limitMinutes = jobTimeLimitMinutes();
+  if (!limitMinutes) {
+    return false;
+  }
+  let claimMs = job.claimTime ? Date.parse(job.claimTime) : NaN;
+  if (Number.isNaN(claimMs)) {
+    claimMs = (await fs.stat(path.join(claimedPath(), jobFileName))).mtimeMs;
+  }
+  return Date.now() - claimMs > limitMinutes * 60 * 1000;
+};
+// Fails a claimed job that has exceeded the time limit, recording why, and alerts a manager.
+const failOverdueJob = async (job: ManagedJob, jobFileName: string): Promise<void> => {
+  const limitMinutes = jobTimeLimitMinutes();
+  console.error(`ERROR: Job ${job.id} exceeded the time limit of ${limitMinutes} minutes`);
+  await sendAlert(
+    'Kilotest: timed-out job failed',
+    `Job ${job.id} (${job.target.what}) was claimed by worker ${job.sources.worker} and was not completed within ${limitMinutes} minutes. The job was reclassified as failed. If the worker later submits a usable report of it, the report will replace the failed job, for a manager to inspect.`
+  );
+  await fs.writeFile(path.join(claimedPath(), jobFileName), getJSON({...job, failure: 'timeLimit'}));
+  await failJob(claimedPath(), jobFileName);
+};
 // Processes a job request from a Testaro worker.
 const processJobRequest = async (request: IncomingMessage, response: ServerResponse, workerName: string) => jobLock(async () => {
   let clean = true;
@@ -139,6 +194,13 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
     }
     const {id, sources} = job as {id: string, sources: {worker: string}};
     const {worker} = sources;
+    // If the job has exceeded the time limit:
+    if (await isOverTimeLimit(job as ManagedJob, jobName)) {
+      // Fail it, recording why, so that a late report of it can still be received.
+      await failOverdueJob(job as ManagedJob, jobName);
+      // Check the next claimed job.
+      continue;
+    }
     // If its assignee is the worker:
     if (worker === workerName) {
       const messageEnd = `but has not completed job ${id}`;
@@ -220,9 +282,9 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
         const messageEnd
         = `and job ${firstJob.id} (${firstJob.target.what}) was assigned to the worker`;
         console.log(`${messageStart}${messageEnd}`);
-        // Save the job in the claimed-jobs directory.
+        // Save the job in the claimed-jobs directory, with the time of its assignment.
         await fs.writeFile(
-          path.join(claimedPath(), oldestJobName), getJSON(firstJob)
+          path.join(claimedPath(), oldestJobName), getJSON({...firstJob, claimTime: new Date().toISOString()})
         );
         // Delete it from the queue.
         await fs.unlink(path.join(queuePath(), oldestJobName));
@@ -261,6 +323,158 @@ const alertOnPreventions = async (
     );
   }
 };
+// Saves an annotated report, checks the monetary balances, alerts a manager about any prevented test acts, and returns nothing.
+const saveReport = async (report: UsableReport, reportID: string, workerName: string): Promise<void> => {
+  // Annotate the report before it is ever written, rather than writing it,
+  // reading it back, annotating that copy, and writing it again: the read-back
+  // could fail even though the just-written report is fine.
+  await annotateReportObject(report);
+  await fs.writeFile(getReportPath(reportID), getJSON(report));
+  console.log(`Testaro report ${reportID} was annotated and saved`);
+  // Check the monetary balances and send alerts if nearing exhaustion.
+  await checkBalancesForAlerts(report);
+  // Alert a manager if the report records any prevented test acts.
+  await alertOnPreventions(report, reportID, workerName);
+};
+// Receives the usable report of a shard of a job (see shard.ts). If another shard of the job has failed, the shard fails too. Otherwise the report is held, with its job moved from the claimed to the held directory, and, if the reports of all shards of the job are then held, they are merged into the report of the job, which is saved, and the held jobs and reports are deleted. A merger that fails fails the job.
+const receiveShardReport = async (
+  report: UsableReport, shardID: string, workerName: string, response: ServerResponse
+): Promise<void> => {
+  const jobID = getLogicalJobID(shardID);
+  const shardFileName = `${shardID}.json`;
+  // Whether the shard failed because another shard of its job had failed, and whether a merger failed.
+  let siblingFailed = false;
+  let mergeFailed = false;
+  await shardLock(async () => {
+    // If another shard of the job has failed:
+    if ((await getShardFileNames(failedPath(), jobID)).length) {
+      siblingFailed = true;
+      return;
+    }
+    // Hold the report and its job.
+    await fs.mkdir(shardReportsPath(), {recursive: true});
+    await fs.mkdir(heldPath(), {recursive: true});
+    await fs.writeFile(path.join(shardReportsPath(), shardFileName), getJSON(report));
+    await fs.rename(path.join(claimedPath(), shardFileName), path.join(heldPath(), shardFileName));
+    console.log(`Testaro report ${shardID} of a shard of job ${jobID} was received from worker ${workerName} and held`);
+    const shardCount = getShardSource(report)?.count ?? 0;
+    const heldReportNames = await getShardFileNames(shardReportsPath(), jobID);
+    // If the reports of all shards of the job are held:
+    if (shardCount && heldReportNames.length >= shardCount) {
+      const shardReports = await Promise.all(heldReportNames.map(
+        async fileName => await getObject(path.join(shardReportsPath(), fileName)) as UsableReport
+      ));
+      // Order them by shard index, so that the shard with the most rule engines comes first.
+      shardReports.sort((a, b) => (getShardSource(a)?.index ?? 0) - (getShardSource(b)?.index ?? 0));
+      const workerNames = [...new Set(shardReports.map(shardReport => String(shardReport.sources?.worker ?? '')))];
+      let mergedReport: UsableReport | null = null;
+      let mergeError: string;
+      try {
+        mergedReport = mergeShardReports(shardReports, {id: jobID}) as UsableReport;
+        // Give the merged report the sources of the job, without the shard identification, and the names of the workers of its shards.
+        const jobSources: Record<string, unknown> = {...shardReports[0]!.sources};
+        delete jobSources.shard;
+        mergedReport.sources = {...jobSources, worker: workerNames.join(', ')};
+        mergeError = getReportDefects(mergedReport);
+      }
+      catch (error: unknown) {
+        mergeError = errorMessage(error);
+      }
+      // If the merger succeeded:
+      if (mergedReport && !mergeError) {
+        await saveReport(mergedReport, jobID, workerNames.join(', '));
+        // Delete the held jobs and reports of the shards.
+        for (const fileName of heldReportNames) {
+          await fs.unlink(path.join(heldPath(), fileName)).catch(() => {});
+          await fs.unlink(path.join(shardReportsPath(), fileName)).catch(() => {});
+        }
+        console.log(`Shard reports of job ${jobID} were merged, and the held shard jobs and reports were deleted`);
+      }
+      // Otherwise, i.e. if the merger failed:
+      else {
+        mergeFailed = true;
+        console.error(`ERROR: Shard reports of job ${jobID} could not be merged (${mergeError})`);
+        await sendAlert(
+          'Kilotest: shard reports not merged',
+          `The reports of the shards of job ${jobID} (${report.target.what}) could not be merged (${mergeError}). The shard reports were discarded and the shard jobs were reclassified as failed.`
+        );
+        for (const fileName of heldReportNames) {
+          await fs.rename(path.join(heldPath(), fileName), path.join(failedPath(), fileName)).catch(() => {});
+          await fs.unlink(path.join(shardReportsPath(), fileName)).catch(() => {});
+        }
+      }
+    }
+  });
+  // If another shard of the job had failed:
+  if (siblingFailed) {
+    console.error(`ERROR: Report ${shardID} from worker ${workerName} is of a shard of job ${jobID}, which has already failed`);
+    // Fail the shard and report the error.
+    await failJob(claimedPath(), shardFileName);
+    await serveError({message: `ERROR: Report ${shardID} is of a job that has already failed`}, response, false);
+    return;
+  }
+  // Otherwise, if a merger failed, remove any registration that the failure orphaned.
+  if (mergeFailed) {
+    await removeOrphans();
+  }
+  // Acknowledge receipt.
+  response.setHeader('content-type', 'application/json; charset=utf-8');
+  response.end(JSON.stringify({status: 'ok'}));
+};
+// Returns the failed job with an ID if it was assigned to a worker and failed by exceeding the time limit, or null otherwise.
+const getOverdueJob = async (id: string, workerName: string): Promise<ManagedJob | null> => {
+  let job: ManagedJob & {jobData?: unknown};
+  try {
+    job = await getObject(path.join(failedPath(), `${id}.json`)) as ManagedJob & {jobData?: unknown};
+  }
+  catch {
+    return null;
+  }
+  // A failed job already replaced by a late report has job data and is not a job.
+  return job.failure === 'timeLimit' && job.sources?.worker === workerName && !job.jobData ? job : null;
+};
+// Receives a report of a job that failed by exceeding the time limit. A report that would have been usable replaces the failed job in the failed-jobs directory, annotated, for a manager to inspect and, if appropriate, move to the reports directory; a manager is alerted either way. The failed job is otherwise left as it is.
+const receiveLateReport = async (
+  reportObj: Partial<Report>, job: ManagedJob, workerName: string, response: ServerResponse
+): Promise<void> => {
+  const id = job.id;
+  // Get why the report is unusable, if it is.
+  let defect = '';
+  if (!(await isAllowedReport(reportObj))) {
+    defect = 'it is on a target this deployment does not allow';
+  }
+  else if (reportObj.jobData?.aborted) {
+    defect = `its job was aborted (${reportObj.jobData.abortMessage || 'no reason given'})`;
+  }
+  else {
+    const reportDefects = getReportDefects(reportObj);
+    if (reportDefects) {
+      defect = `it does not conform to the report schema:\n${reportDefects}`;
+    }
+  }
+  // If the report is unusable:
+  if (defect) {
+    console.error(`ERROR: Late report ${id} from worker ${workerName} was discarded because ${defect}`);
+    await sendAlert(
+      'Kilotest: late report discarded',
+      `Worker ${workerName} submitted a report of job ${id} (${job.target.what}) after the job had failed by exceeding the time limit. The report was discarded because ${defect}.`
+    );
+    await serveError({message: `ERROR: Late report ${id} is not usable`}, response, false);
+    return;
+  }
+  // Otherwise, replace the failed job with the report, with the sources of the job, annotated.
+  const usableReport = reportObj as UsableReport;
+  usableReport.sources = {...job.sources, worker: workerName};
+  await annotateReportObject(usableReport);
+  await fs.writeFile(path.join(failedPath(), `${id}.json`), getJSON(usableReport));
+  console.log(`Late report ${id} from worker ${workerName} replaced its failed job`);
+  await sendAlert(
+    'Kilotest: late report received',
+    `Worker ${workerName} submitted a report of job ${id} (${job.target.what}) after the job had failed by exceeding the time limit. The report replaced the failed job in the failed-jobs directory (jobs/failed/${id}.json). Inspect it and, if it is sound, move it to the reports directory.`
+  );
+  response.setHeader('content-type', 'application/json; charset=utf-8');
+  response.end(JSON.stringify({status: 'ok'}));
+};
 // Handles a POST request to the worker interface: /worker/job requests a job
 // assignment and /worker/report submits a report.
 export const handleWorkerRequest = async (
@@ -293,7 +507,7 @@ export const handleWorkerRequest = async (
     const {id, target} = reportObj;
     const {what: description, url} = (target ?? {}) as Partial<NonNullable<Report['target']>>;
     // If the request is syntactically valid:
-    if (id && isReportID(id) && description && url) {
+    if (id && (isReportID(id) || parseShardID(id)) && description && url) {
       // Get the job the report is from. A missing claimed-job file (the job was
       // never claimed, or was already completed) is a normal outcome, handled below
       // as if the job were not assigned to this worker; any other failure to read it
@@ -307,8 +521,11 @@ export const handleWorkerRequest = async (
           throw error;
         }
       }
+      // Whether the job is claimed by this worker, and, if not, the job if it was assigned to this worker but failed by exceeding the time limit.
+      const isAssigned = typeof claimedJob === 'object' && claimedJob !== null && (claimedJob as {sources?: {worker?: string}}).sources?.worker === workerName;
+      const overdueJob = isAssigned ? null : await getOverdueJob(id, workerName);
       // If the job was actually assigned to this worker:
-      if (typeof claimedJob === 'object' && claimedJob !== null && (claimedJob as {sources?: {worker?: string}}).sources?.worker === workerName) {
+      if (isAssigned) {
         // Get any deviations of the report from the schema of the parts of a report that Kilotest reads.
         const reportDefects = getReportDefects(reportObj);
         // If the report is on a target this deployment allows (a redirect during
@@ -357,17 +574,13 @@ export const handleWorkerRequest = async (
           const usableReport = reportObj as UsableReport;
           // Replace the sources of the report with those of the job, which Kilotest wrote, with the public worker name, discarding any property that the worker added, such as sources.agent, which Testaro's netWatch sets to the worker ID, a credential that must not be published.
           usableReport.sources = {...(claimedJob as ManagedJob).sources, worker: workerName};
-          // Annotate the report before it is ever written, rather than writing it,
-          // reading it back, annotating that copy, and writing it again: the read-back
-          // could fail even though the just-written report is fine.
-          await annotateReportObject(usableReport);
-          // Save the annotated report.
-          await fs.writeFile(getReportPath(id), getJSON(usableReport));
-          console.log(`Testaro report ${id} was annotated and saved`);
-          // Check the monetary balances and send alerts if nearing exhaustion.
-          await checkBalancesForAlerts(usableReport);
-          // Alert a manager if the report records any prevented test acts.
-          await alertOnPreventions(usableReport, id, workerName);
+          // If the report is of a shard, hold it and, if it completes its job, merge it with the held reports of the other shards.
+          if (parseShardID(id)) {
+            await receiveShardReport(usableReport, id, workerName, response);
+            return;
+          }
+          // Annotate and save the report.
+          await saveReport(usableReport, id, workerName);
           // Delete the job.
           await fs.unlink(path.join(claimedPath(), `${id}.json`));
           console.log(`Completed job ${id} deleted`);
@@ -400,6 +613,10 @@ export const handleWorkerRequest = async (
           // Report the error.
           await serveError({message: `ERROR: Report ${id} is not usable`}, response, false);
         }
+      }
+      // Otherwise, if the job was assigned to this worker but failed by exceeding the time limit:
+      else if (overdueJob) {
+        await receiveLateReport(reportObj, overdueJob, workerName, response);
       }
       // Otherwise, i.e. if the job was not assigned to this worker:
       else {

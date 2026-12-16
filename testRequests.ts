@@ -8,6 +8,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {sendAlert} from './alerts.ts';
+import {getLogicalJobID, getShardJobs, shardsEnabled} from './shard.ts';
 import {
   changeRegistry, getDomain, getHost, getPageTitle, getRegistry, getSiteKey, getSitePages, isPageError, normalizeName, planPage,
   registerPage
@@ -190,8 +191,19 @@ export const createJob = async (page: RegisteredPage, reason: string): Promise<s
   job.target.url = page.url;
   const {siteID, pageID, siteName, pageName} = page;
   job.sources = {...job.sources, siteID, pageID, siteName, pageName, reason};
-  await fs.writeFile(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
-  console.log(`Job ${jobName} created for ${job.target.what}`);
+  // If sharding is on and the job can be sharded, queue its shards instead of the job (see shard.ts); the shards are named so that they are queued consecutively.
+  const shardJobs = shardsEnabled() ? getShardJobs(job) : [];
+  if (shardJobs.length) {
+    for (const shardJob of shardJobs) {
+      await fs.writeFile(path.join(jobsPath(), 'queue', `${shardJob.id}.json`), getJSON(shardJob));
+    }
+    console.log(`Job ${jobName} created for ${job.target.what} as ${shardJobs.length} shards`);
+  }
+  // Otherwise, queue the job.
+  else {
+    await fs.writeFile(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
+    console.log(`Job ${jobName} created for ${job.target.what}`);
+  }
   return jobName;
 };
 // Registers the page of a target if necessary and creates a job to test it.
@@ -324,8 +336,10 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
     if (reviewImmediately && !referred) {
       const queueMax = jobQueueMax();
       const {queue: queuedJobNames} = await getJobNames();
+      // Count the queued jobs, counting the shards of a job (see shard.ts) as one job.
+      const queuedJobCount = new Set(queuedJobNames.map(name => getLogicalJobID(name.replace(/\.json$/, '')))).size;
       // If the job queue is full:
-      if (queueMax > 0 && queuedJobNames.length >= queueMax) {
+      if (queueMax > 0 && queuedJobCount >= queueMax) {
         return {result: 'queueFull', page, referred, ...checks};
       }
       // Otherwise, create the job.

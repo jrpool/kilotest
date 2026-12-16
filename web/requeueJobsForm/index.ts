@@ -33,7 +33,15 @@ export const answer = async (_: any, search: string, method: string) => {
   const getFailedIDs = async (): Promise<string[] | {error: string}> => {
     try {
       const fileNames = await readdirOrCreate(failedPath(), 'Failed-jobs directory');
-      return fileNames.filter(fileName => fileName.endsWith('.json')).map(fileName => fileName.slice(0, -5)).sort();
+      const jobIDs: string[] = [];
+      for (const fileName of fileNames.filter(name => name.endsWith('.json'))) {
+        // Omit any late report that has replaced a failed job (see worker/index.ts), which has job data and is not a job to requeue.
+        const failedObject = await getObject(path.join(failedPath(), fileName)).catch(() => ({})) as {jobData?: unknown};
+        if (!failedObject.jobData) {
+          jobIDs.push(fileName.slice(0, -5));
+        }
+      }
+      return jobIDs.sort();
     }
     catch (error: unknown) {
       return {error: `The failed-jobs directory cannot be read (${errorMessage(error)})`};
@@ -78,6 +86,9 @@ export const answer = async (_: any, search: string, method: string) => {
           // Restore the job to its pre-assignment state by removing the name of its
           // former assignee, which assignment writes afresh.
           delete job.sources?.['worker'];
+          // Remove also the time of its former assignment and the record of why it failed.
+          delete (job as Record<string, unknown>).claimTime;
+          delete (job as Record<string, unknown>).failure;
           // Write the job to the queue before any removal from the failed-jobs
           // directory, so a failure during the move cannot lose it.
           await fs.writeFile(path.join(queuePath(), `${jobName}.json`), getJSON(job));

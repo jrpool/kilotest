@@ -11,6 +11,7 @@
 import {sendAlert} from './alerts.ts';
 import {rules as ruleSpecs} from 'testaro-issues';
 import type {Act, Report, StandardInstance} from './reportSchema.ts';
+import {getLogicalJobID} from './shard.ts';
 import {execFile} from 'node:child_process';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
@@ -281,14 +282,17 @@ export const readdirOrCreate = async (dirPath: string, label: string): Promise<s
     throw new Error(`${label} not readable (${errorMessage(error)})`, {cause: error});
   }
 };
+// Categories of job files. A held job is a shard whose report has been received and is held until the reports of all shards of its job have been received and merged (see shard.ts).
+export type JobCategory = 'queue' | 'claimed' | 'held' | 'failed';
 // Gets the names and categories of the job files.
-export const getJobNames = async (): Promise<{queue: string[], claimed: string[], failed: string[]}> => {
-  const jobNames: {queue: string[], claimed: string[], failed: string[]} = {
+export const getJobNames = async (): Promise<Record<JobCategory, string[]>> => {
+  const jobNames: Record<JobCategory, string[]> = {
     queue: [],
     claimed: [],
+    held: [],
     failed: []
   };
-  for (const category of ['queue', 'claimed', 'failed'] as const) {
+  for (const category of ['queue', 'claimed', 'held', 'failed'] as const) {
     jobNames[category] = await readdirOrCreate(
       path.join(jobsPath(), category), `Job directory ${category}`
     );
@@ -302,13 +306,29 @@ export const getJobNames = async (): Promise<{queue: string[], claimed: string[]
 // disappears between the directory listing and the read of that specific file is
 // likewise a normal, recoverable condition (a worker completed or reclaimed that
 // job in the interim), so it is skipped rather than treated as defective.
+// A job divided into shards (see shard.ts) counts once, as claimed if any of its shards is claimed or held, and otherwise as queued, so held shards count as claimed.
 export const getJobsData = async (category: 'queue' | 'claimed'): Promise<{pageID: string, url: string}[]> => {
-  const jobsDir = path.join(jobsPath(), category);
-  const jobFileNames = (await getJobNames())[category];
-  // For each job in the category:
+  const jobNames = await getJobNames();
+  // Get the logical IDs of the jobs that count as claimed.
+  const claimedFiles = [
+    ...jobNames.claimed.map(name => ({dir: 'claimed', name})),
+    ...jobNames.held.map(name => ({dir: 'held', name}))
+  ];
+  const claimedJobIDs = new Set(claimedFiles.map(({name}) => getLogicalJobID(name.replace(/\.json$/, ''))));
+  const jobFiles = category === 'claimed'
+    ? claimedFiles
+    : jobNames.queue
+    .map(name => ({dir: 'queue', name}))
+    .filter(({name}) => !claimedJobIDs.has(getLogicalJobID(name.replace(/\.json$/, ''))));
+  // For each job in the category, counting each sharded job once:
   const data: {pageID: string, url: string}[] = [];
-  for (const jobFileName of jobFileNames) {
-    const jobPath = path.join(jobsDir, jobFileName);
+  const countedJobIDs = new Set<string>();
+  for (const {dir, name: jobFileName} of jobFiles) {
+    const jobID = getLogicalJobID(jobFileName.replace(/\.json$/, ''));
+    if (countedJobIDs.has(jobID)) {
+      continue;
+    }
+    const jobPath = path.join(jobsPath(), dir, jobFileName);
     let jobData: string;
     try {
       jobData = await fs.readFile(jobPath, 'utf8');
@@ -324,6 +344,7 @@ export const getJobsData = async (category: 'queue' | 'claimed'): Promise<{pageI
     try {
       const job = JSON.parse(jobData);
       const {sources, target} = job;
+      countedJobIDs.add(jobID);
       data.push({
         pageID: sources?.pageID ?? '',
         url: target.url
@@ -1203,10 +1224,14 @@ export const awaitJob = async (reportID: string): Promise<AwaitJobResult> => {
       return 'completed';
     }
     const jobNames = await getJobNames();
-    if (jobNames.failed.includes(jobFileName)) {
+    // A job file is of the job if it is the job's file or the file of one of its shards (see shard.ts).
+    const isOfJob = (fileName: string) => fileName === jobFileName
+    || getLogicalJobID(fileName.replace(/\.json$/, '')) === reportID;
+    // A job fails when any of its shards fails.
+    if (jobNames.failed.some(isOfJob)) {
       return 'failed';
     }
-    if (jobNames.queue.includes(jobFileName) || jobNames.claimed.includes(jobFileName)) {
+    if ([...jobNames.queue, ...jobNames.claimed, ...jobNames.held].some(isOfJob)) {
       return null;
     }
     // The identifier names neither a report nor a job anywhere in the pipeline.

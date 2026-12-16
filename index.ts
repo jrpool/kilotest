@@ -19,7 +19,7 @@ import {
 } from './util.ts';
 import {handleMCP} from './mcp.ts';
 import {
-  claimedPath, failedPath, handleWorkerRequest, queuePath
+  claimedPath, failedPath, handleWorkerRequest, heldPath, queuePath, shardReportsPath
 } from './worker/index.ts';
 import {
   getAbuseError, getRequestIP, recordPageMetric, serveError, setHeaders
@@ -425,7 +425,7 @@ export {requestHandler};
 const serve = async (protocolModule: typeof http | typeof https, options: {key?: string; cert?: string}) => {
   // Create any missing directories.
   for (const path of [
-    queuePath(), claimedPath(), failedPath(), hiddenReportsPath(), reportsPath(), unusableReportsPath()
+    queuePath(), claimedPath(), heldPath(), failedPath(), shardReportsPath(), hiddenReportsPath(), reportsPath(), unusableReportsPath()
   ]) {
     await fs.mkdir(path, {recursive: true});
   }

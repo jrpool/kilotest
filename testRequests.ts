@@ -33,7 +33,8 @@ import {
   minifyURL,
   readdirOrCreate,
   reportsPath,
-  testRequestsPath
+  testRequestsPath,
+  writeFileWhole
 } from './util.ts';
 
 // TYPES
@@ -195,13 +196,13 @@ export const createJob = async (page: RegisteredPage, reason: string): Promise<s
   const shardJobs = shardsEnabled() ? getShardJobs(job) : [];
   if (shardJobs.length) {
     for (const shardJob of shardJobs) {
-      await fs.writeFile(path.join(jobsPath(), 'queue', `${shardJob.id}.json`), getJSON(shardJob));
+      await writeFileWhole(path.join(jobsPath(), 'queue', `${shardJob.id}.json`), getJSON(shardJob));
     }
     console.log(`Job ${jobName} created for ${job.target.what} as ${shardJobs.length} shards`);
   }
   // Otherwise, queue the job.
   else {
-    await fs.writeFile(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
+    await writeFileWhole(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
     console.log(`Job ${jobName} created for ${job.target.what}`);
   }
   return jobName;

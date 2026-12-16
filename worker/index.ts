@@ -23,7 +23,8 @@ import {
   isAllowedReport,
   isReportID,
   jobsPath,
-  type UsableReport
+  type UsableReport,
+  writeFileWhole
 } from '../util.ts';
 import {getReportDefects} from '../reportSchema.ts';
 import {sendAlert} from '../alerts.ts';
@@ -166,7 +167,7 @@ const failOverdueJob = async (job: ManagedJob, jobFileName: string): Promise<voi
     'Kilotest: timed-out job failed',
     `Job ${job.id} (${job.target.what}) was claimed by worker ${job.sources.worker} and was not completed within ${limitMinutes} minutes. The job was reclassified as failed. If the worker later submits a usable report of it, the report will replace the failed job, for a manager to inspect.`
   );
-  await fs.writeFile(path.join(claimedPath(), jobFileName), getJSON({...job, failure: 'timeLimit'}));
+  await writeFileWhole(path.join(claimedPath(), jobFileName), getJSON({...job, failure: 'timeLimit'}));
   await failJob(claimedPath(), jobFileName);
 };
 // Processes a job request from a Testaro worker.
@@ -283,7 +284,7 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
         = `and job ${firstJob.id} (${firstJob.target.what}) was assigned to the worker`;
         console.log(`${messageStart}${messageEnd}`);
         // Save the job in the claimed-jobs directory, with the time of its assignment.
-        await fs.writeFile(
+        await writeFileWhole(
           path.join(claimedPath(), oldestJobName), getJSON({...firstJob, claimTime: new Date().toISOString()})
         );
         // Delete it from the queue.
@@ -329,7 +330,7 @@ const saveReport = async (report: UsableReport, reportID: string, workerName: st
   // reading it back, annotating that copy, and writing it again: the read-back
   // could fail even though the just-written report is fine.
   await annotateReportObject(report);
-  await fs.writeFile(getReportPath(reportID), getJSON(report));
+  await writeFileWhole(getReportPath(reportID), getJSON(report));
   console.log(`Testaro report ${reportID} was annotated and saved`);
   // Check the monetary balances and send alerts if nearing exhaustion.
   await checkBalancesForAlerts(report);
@@ -354,7 +355,7 @@ const receiveShardReport = async (
     // Hold the report and its job.
     await fs.mkdir(shardReportsPath(), {recursive: true});
     await fs.mkdir(heldPath(), {recursive: true});
-    await fs.writeFile(path.join(shardReportsPath(), shardFileName), getJSON(report));
+    await writeFileWhole(path.join(shardReportsPath(), shardFileName), getJSON(report));
     await fs.rename(path.join(claimedPath(), shardFileName), path.join(heldPath(), shardFileName));
     console.log(`Testaro report ${shardID} of a shard of job ${jobID} was received from worker ${workerName} and held`);
     const shardCount = getShardSource(report)?.count ?? 0;
@@ -466,7 +467,7 @@ const receiveLateReport = async (
   const usableReport = reportObj as UsableReport;
   usableReport.sources = {...job.sources, worker: workerName};
   await annotateReportObject(usableReport);
-  await fs.writeFile(path.join(failedPath(), `${id}.json`), getJSON(usableReport));
+  await writeFileWhole(path.join(failedPath(), `${id}.json`), getJSON(usableReport));
   console.log(`Late report ${id} from worker ${workerName} replaced its failed job`);
   await sendAlert(
     'Kilotest: late report received',

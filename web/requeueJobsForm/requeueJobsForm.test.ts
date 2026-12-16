@@ -206,12 +206,13 @@ test('requeueJobsForm returns an error when a failed job file is corrupt', async
 
 test('requeueJobsForm returns an error when the move to the queue fails', async (t) => {
   await writeFailedJob('260101T0000-mix', failedJob);
-  const originalWriteFile = fs.writeFile;
-  t.mock.method(fs, 'writeFile', async (filePath: any, ...rest: any[]) => {
-    if (String(filePath).includes('queue')) {
+  // A job is written by moving a completely written temporary file into the queue.
+  const originalRename = fs.rename;
+  t.mock.method(fs, 'rename', async (fromPath: any, toPath: any) => {
+    if (String(toPath).includes('queue')) {
       throw new Error('simulated write failure');
     }
-    return (originalWriteFile as any)(filePath, ...rest);
+    return (originalRename as any)(fromPath, toPath);
   });
   const result: any = await answer(null, 'authCode=test-auth-code&job=260101T0000-mix', 'POST');
   assert.equal(result.status, 'error');

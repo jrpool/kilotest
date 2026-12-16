@@ -8,6 +8,7 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 
@@ -65,7 +66,9 @@ import {
   objectSort,
   testRequestsPath,
   reportsPath,
-  unusableReportsPath
+  unusableReportsPath,
+  writeFileWhole,
+  writingPath
 } from './util.ts';
 
 // TESTS
@@ -921,7 +924,7 @@ test('getJobsData throws when a job file cannot be read for a reason other than 
 });
 
 test('getObject throws for a file that is not valid JSON', async () => {
-  const tmpFile = path.join((await import('node:os')).tmpdir(), 'kilotest-test-invalid.json');
+  const tmpFile = path.join(os.tmpdir(), 'kilotest-test-invalid.json');
   (await import('node:fs')).writeFileSync(tmpFile, 'not json');
   try {
     await assert.rejects(getObject(tmpFile), /not JSON/);
@@ -957,7 +960,7 @@ test('objectSort returns 0 for an unknown sort type', () => {
 });
 
 test('getReport returns an error for an invalid report', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-invalid-report-test';
+  const tmpDir = os.tmpdir() + '/kilotest-invalid-report-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir + '/reports', {recursive: true});
   fsSync.writeFileSync(tmpDir + '/reports/260101T0000-bad.json', JSON.stringify({notValid: true}));
@@ -1521,7 +1524,7 @@ test('getExclusionCookieValue does not throw when AUTH_CODE is unset', async () 
 });
 
 test('recordMetric creates the metrics file and records a first occurrence when the file is missing', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-missing-metrics-test';
+  const tmpDir = os.tmpdir() + '/kilotest-missing-metrics-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   const savedDbDir = process.env.DB_DIR;
@@ -1541,7 +1544,7 @@ test('recordMetric creates the metrics file and records a first occurrence when 
 });
 
 test('recordMetric increments an existing count rather than overwriting it', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-existing-metrics-test';
+  const tmpDir = os.tmpdir() + '/kilotest-existing-metrics-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   const savedDbDir = process.env.DB_DIR;
@@ -1562,7 +1565,7 @@ test('recordMetric increments an existing count rather than overwriting it', asy
 });
 
 test('recordMetric throws when the metrics file is not readable for a reason other than being missing', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-unreadable-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-unreadable-test';
   const fsSync = await import('node:fs');
   // Create a directory where the metrics file should be, causing EISDIR rather than ENOENT.
   fsSync.mkdirSync(tmpDir + '/metrics.json', {recursive: true});
@@ -1579,7 +1582,7 @@ test('recordMetric throws when the metrics file is not readable for a reason oth
 });
 
 test('recordMetric throws when the metrics file is not JSON', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-not-json-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-not-json-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   fsSync.writeFileSync(tmpDir + '/metrics.json', 'not json');
@@ -1596,7 +1599,7 @@ test('recordMetric throws when the metrics file is not JSON', async () => {
 });
 
 test('recordMetric keeps categories independent for the same name', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-categories-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-categories-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   const savedDbDir = process.env.DB_DIR;
@@ -1616,7 +1619,7 @@ test('recordMetric keeps categories independent for the same name', async () => 
 });
 
 test('recordMetric tracks managerActivity outcomes separately per page', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-manager-activity-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-manager-activity-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   const savedDbDir = process.env.DB_DIR;
@@ -1636,7 +1639,7 @@ test('recordMetric tracks managerActivity outcomes separately per page', async (
 });
 
 test('recordMetric keeps managerActivity independent of pageViews for the same name', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-manager-vs-pageviews-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-manager-vs-pageviews-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   const savedDbDir = process.env.DB_DIR;
@@ -1656,7 +1659,7 @@ test('recordMetric keeps managerActivity independent of pageViews for the same n
 });
 
 test('getMetrics backfills categories missing from a metrics.json written before they existed', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-backfill-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-backfill-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   // Simulate a metrics.json written before the managerActivity category was added.
@@ -1684,7 +1687,7 @@ test('getMetrics backfills categories missing from a metrics.json written before
 });
 
 test('getMetrics backfills every category, and generates a since stamp, from a bare empty file', async () => {
-  const tmpDir = (await import('node:os')).tmpdir() + '/kilotest-metrics-backfill-empty-test';
+  const tmpDir = os.tmpdir() + '/kilotest-metrics-backfill-empty-test';
   const fsSync = await import('node:fs');
   fsSync.mkdirSync(tmpDir, {recursive: true});
   // Simulate a metrics.json with none of the known fields (an extreme case of an outdated schema).
@@ -1823,4 +1826,25 @@ test('report extracts group reports by page identifier, not description, and omi
 test('getReportExtract includes the rule engines that tried to test', async () => {
   const extract = await getReportExtract('260101T0000-mix') as any;
   assert.deepEqual(extract.ruleEngineIDs, ['alfa', 'axe']);
+});
+
+test('writeFileWhole writes a file by moving a complete temporary file into place, and leaves no temporary file on failure', async () => {
+  const saved = process.env.DB_DIR;
+  const dbDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kilotest-write-'));
+  process.env.DB_DIR = dbDir;
+  try {
+    const filePath = path.join(dbDir, 'file.json');
+    await writeFileWhole(filePath, getJSON({a: 1}));
+    assert.deepEqual(await getObject(filePath), {a: 1});
+    assert.deepEqual(await fs.readdir(writingPath()), []);
+    await assert.rejects(writeFileWhole(path.join(dbDir, 'missing', 'file.json'), '{}'), /ENOENT/);
+    assert.deepEqual(await fs.readdir(writingPath()), []);
+  }
+  finally {
+    process.env.DB_DIR = saved;
+    if (saved === undefined) {
+      delete process.env.DB_DIR;
+    }
+    await fs.rm(dbDir, {recursive: true, force: true});
+  }
 });

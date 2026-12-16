@@ -12,7 +12,8 @@ import {
   htmlSafe,
   isValidAuthCode,
   populateTemplate,
-  readdirOrCreate
+  readdirOrCreate,
+  writeFileWhole
 } from '../../util.ts';
 import {failedPath, queuePath} from '../../worker/index.ts';
 import fs from 'node:fs/promises';
@@ -91,7 +92,7 @@ export const answer = async (_: any, search: string, method: string) => {
           delete (job as Record<string, unknown>).failure;
           // Write the job to the queue before any removal from the failed-jobs
           // directory, so a failure during the move cannot lose it.
-          await fs.writeFile(path.join(queuePath(), `${jobName}.json`), getJSON(job));
+          await writeFileWhole(path.join(queuePath(), `${jobName}.json`), getJSON(job));
           await fs.unlink(path.join(failedPath(), `${jobName}.json`));
         }
       }

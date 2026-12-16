@@ -71,7 +71,7 @@ const post = (requestPath: string, body: unknown, authorization: string): Promis
 const jobPath = (category: string, id = jobID) => path.join(jobsDir, category, `${id}.json`);
 // Returns the content of a job file.
 const readJob = async (category: string, id = jobID) => JSON.parse(await fs.readFile(jobPath(category, id), 'utf8'));
-// Returns the content of a job file once it has been completely written, since Kilotest responds to a job request before it writes the claimed job.
+// Returns the content of a job file once it exists, since Kilotest responds to a job request before it writes the claimed job.
 const readWrittenJob = async (category: string, id = jobID) => {
   const deadline = Date.now() + 1000;
   for (;;) {

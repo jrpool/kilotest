@@ -77,25 +77,65 @@ const jobTimeLimitMinutes = () => getEnvMax('JOB_TIME_LIMIT_MINUTES', 10);
 const getShardFileNames = async (dirPath: string, jobID: string): Promise<string[]> => (
   await fs.readdir(dirPath).catch(() => [] as string[])
 ).filter(fileName => parseShardID(fileName.replace(/\.json$/, ''))?.jobID === jobID);
-// Reclassifies the queued and held shards of a job as failed and discards the held reports of its shards, since the failure of any shard fails the job. A claimed shard is left alone, so that its worker can still submit its report, which is then failed on receipt.
-const failShardSiblings = async (jobID: string): Promise<void> => shardLock(async () => {
-  for (const dirPath of [queuePath(), heldPath()]) {
-    for (const fileName of await getShardFileNames(dirPath, jobID)) {
-      await fs.rename(path.join(dirPath, fileName), path.join(failedPath(), fileName)).catch(() => {});
+// Returns whether an object is a report rather than a job: a report has job data. The failed-jobs directory can contain reports: late reports of jobs that exceeded the time limit, and parked reports of shards whose jobs have failed shards.
+const isReportObject = (object: unknown): boolean => !!(object as {jobData?: unknown} | null)?.jobData;
+// Returns the names of the files in the failed-jobs directory that are jobs, not reports, of the shards of a job.
+const getFailedShardJobNames = async (jobID: string): Promise<string[]> => {
+  const jobNames: string[] = [];
+  for (const fileName of await getShardFileNames(failedPath(), jobID)) {
+    if (!isReportObject(await getObject(path.join(failedPath(), fileName)))) {
+      jobNames.push(fileName);
     }
   }
+  return jobNames;
+};
+// Parks the held reports of the shards of a job in the failed-jobs directory, since the job has a failed shard and therefore cannot be merged unless a manager requeues the failed shard. Each parked report replaces its shard's job there. The reports are kept, so that a requeued shard need not cause the other shards to be performed again.
+const parkHeldShardReports = async (jobID: string): Promise<void> => shardLock(async () => {
   for (const fileName of await getShardFileNames(shardReportsPath(), jobID)) {
-    await fs.unlink(path.join(shardReportsPath(), fileName)).catch(() => {});
+    await writeFileWhole(
+      path.join(failedPath(), fileName), await fs.readFile(path.join(shardReportsPath(), fileName), 'utf8')
+    );
+    await fs.unlink(path.join(heldPath(), fileName)).catch(() => {});
+    await fs.unlink(path.join(shardReportsPath(), fileName));
   }
 });
-// Reclassifies a job in a directory as failed, and then removes the registrations of any page left with no report or job (as a page whose first job fails is) and of any site left with no page. If the job is a shard, the other shards of its job are failed too.
+// Reclassifies a job in a directory as failed, and then removes the registrations of any page left with no report or job (as a page whose first job fails is) and of any site left with no page. If the job is a shard, the held reports of the other shards of its job are parked with it. Its queued and claimed shards are left alone; their reports are parked when they are received.
 const failJob = async (dirPath: string, jobFileName: string): Promise<void> => {
   await fs.rename(path.join(dirPath, jobFileName), path.join(failedPath(), jobFileName));
   const shard = parseShardID(jobFileName.replace(/\.json$/, ''));
   if (shard) {
-    await failShardSiblings(shard.jobID);
+    await parkHeldShardReports(shard.jobID);
   }
   await removeOrphans();
+};
+// Requeues a failed job, restoring it to its pre-assignment state. If the job is a shard, the parked reports of the other shards of its job are restored to the held state, so that the reports of all shards are merged when the requeued shard's report is received; restoration and requeueing are one transaction, so that no shard report can be received between them.
+export const requeueFailedJob = async (jobName: string): Promise<void> => {
+  const requeue = async () => {
+    const job = await getObject(path.join(failedPath(), `${jobName}.json`)) as ManagedJob;
+    // Remove the name of its former assignee, which assignment writes afresh, the time of its assignment, and the record of why it failed.
+    delete job.sources?.worker;
+    delete job.claimTime;
+    delete job.failure;
+    const shard = parseShardID(jobName);
+    // If the job is a shard, restore the parked reports of the other shards of its job.
+    if (shard) {
+      for (const fileName of await getShardFileNames(failedPath(), shard.jobID)) {
+        const content = await fs.readFile(path.join(failedPath(), fileName), 'utf8');
+        if (isReportObject(JSON.parse(content))) {
+          await fs.mkdir(shardReportsPath(), {recursive: true});
+          await fs.mkdir(heldPath(), {recursive: true});
+          await writeFileWhole(path.join(shardReportsPath(), fileName), content);
+          // The held record of the shard is its report, which has the properties of its job that listings read.
+          await writeFileWhole(path.join(heldPath(), fileName), content);
+          await fs.unlink(path.join(failedPath(), fileName));
+        }
+      }
+    }
+    // Write the job to the queue before removing it from the failed-jobs directory, so that a failure during the move cannot lose it.
+    await writeFileWhole(path.join(queuePath(), `${jobName}.json`), getJSON(job));
+    await fs.unlink(path.join(failedPath(), `${jobName}.json`));
+  };
+  await (parseShardID(jobName) ? shardLock(requeue) : requeue());
 };
 // Reclassifies a defective job — one with no browser type, although every job is
 // created as a modified copy of job.json, which specifies one — as failed, and
@@ -337,19 +377,21 @@ const saveReport = async (report: UsableReport, reportID: string, workerName: st
   // Alert a manager if the report records any prevented test acts.
   await alertOnPreventions(report, reportID, workerName);
 };
-// Receives the usable report of a shard of a job (see shard.ts). If another shard of the job has failed, the shard fails too. Otherwise the report is held, with its job moved from the claimed to the held directory, and, if the reports of all shards of the job are then held, they are merged into the report of the job, which is saved, and the held jobs and reports are deleted. A merger that fails fails the job.
+// Receives the usable report of a shard of a job (see shard.ts). If another shard of the job has failed, the report is parked in the failed-jobs directory, replacing its job, for use if a manager requeues the failed shard. Otherwise the report is held, with its job moved from the claimed to the held directory, and, if the reports of all shards of the job are then held, they are merged into the report of the job, which is saved, and the held jobs and reports are deleted. A merger that fails fails the job.
 const receiveShardReport = async (
   report: UsableReport, shardID: string, workerName: string, response: ServerResponse
 ): Promise<void> => {
   const jobID = getLogicalJobID(shardID);
   const shardFileName = `${shardID}.json`;
-  // Whether the shard failed because another shard of its job had failed, and whether a merger failed.
-  let siblingFailed = false;
+  // Whether the report was parked because another shard of its job had failed, and whether a merger failed.
+  let parked = false;
   let mergeFailed = false;
   await shardLock(async () => {
-    // If another shard of the job has failed:
-    if ((await getShardFileNames(failedPath(), jobID)).length) {
-      siblingFailed = true;
+    // If another shard of the job has failed, park the report.
+    if ((await getFailedShardJobNames(jobID)).length) {
+      await writeFileWhole(path.join(failedPath(), shardFileName), getJSON(report));
+      await fs.unlink(path.join(claimedPath(), shardFileName));
+      parked = true;
       return;
     }
     // Hold the report and its job.
@@ -406,15 +448,10 @@ const receiveShardReport = async (
       }
     }
   });
-  // If another shard of the job had failed:
-  if (siblingFailed) {
-    console.error(`ERROR: Report ${shardID} from worker ${workerName} is of a shard of job ${jobID}, which has already failed`);
-    // Fail the shard and report the error.
-    await failJob(claimedPath(), shardFileName);
-    await serveError({message: `ERROR: Report ${shardID} is of a job that has already failed`}, response, false);
-    return;
+  if (parked) {
+    console.log(`Testaro report ${shardID} from worker ${workerName} was parked, because another shard of job ${jobID} has failed`);
   }
-  // Otherwise, if a merger failed, remove any registration that the failure orphaned.
+  // If a merger failed, remove any registration that the failure orphaned.
   if (mergeFailed) {
     await removeOrphans();
   }

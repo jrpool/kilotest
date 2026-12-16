@@ -25,7 +25,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import {requestHandler} from './index.ts';
-import {createJob} from './testRequests.ts';
+import {createJob, removeOrphans} from './testRequests.ts';
+import {changeRegistry, getRegistry} from './registry.ts';
+import {requeueFailedJob} from './worker/index.ts';
 import {awaitJob, getJobsData} from './util.ts';
 import {getLogicalJobID, getShardJobs, getShardSource, parseShardID, shardsEnabled} from './shard.ts';
 import type {RegisteredPage} from './registry.ts';
@@ -74,6 +76,8 @@ const listJobs = async (category: string): Promise<string[]> => (
 ).sort();
 // Returns whether a file exists.
 const exists = (filePath: string) => fs.access(filePath).then(() => true).catch(() => false);
+// Returns the content of the failed-jobs file of a shard of the test job.
+const readFailed = async (index: number) => JSON.parse(await fs.readFile(path.join(jobsDir, 'failed', `${jobID}-${index}.json`), 'utf8'));
 // Returns the shard source of a shard of the test job.
 const shardSource = (index: number) => ({jobID, index, count: 2});
 // Writes a claimed shard job assigned to a worker.
@@ -246,7 +250,7 @@ test('shard reports are held until all arrive, then merged into the report of th
   assert.equal(await awaitJob(jobID), 'completed');
 });
 
-test('the failure of a shard fails the queued and held shards of its job and discards held reports', async () => {
+test('the failure of a shard parks the held reports of its job and leaves its queued shards', async () => {
   await claimShard(1, 1);
   await claimShard(2, 2);
   await queueShard(3);
@@ -255,22 +259,79 @@ test('the failure of a shard fails the queued and held shards of its job and dis
   // Shard 1 is aborted.
   const res = await post('/worker/report', {report: shardReport(1, {aborted: true, abortMessage: 'Test abort'})}, auth(1));
   assert.equal(res.statusCode, 400);
-  assert.deepEqual(await listJobs('failed'), [`${jobID}-1.json`, `${jobID}-2.json`, `${jobID}-3.json`]);
-  for (const category of ['queue', 'claimed', 'held', 'shardReports']) {
+  assert.deepEqual(await listJobs('failed'), [`${jobID}-1.json`, `${jobID}-2.json`]);
+  // The failed shard is a job, and the report of the held shard is parked in its place.
+  assert.equal((await readFailed(1)).jobData, undefined);
+  assert.equal((await readFailed(2)).id, `${jobID}-2`);
+  assert.ok((await readFailed(2)).jobData);
+  assert.deepEqual(await listJobs('queue'), [`${jobID}-3.json`]);
+  for (const category of ['claimed', 'held', 'shardReports']) {
     assert.deepEqual(await listJobs(category), [], `${category} is empty`);
   }
   assert.equal(await awaitJob(jobID), 'failed');
 });
 
-test('a shard report of a job with a failed shard fails its shard', async () => {
+test('a shard report of a job with a failed shard is parked', async () => {
   await claimShard(2, 2);
-  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-1.json`), '{}');
+  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-1.json`), JSON.stringify({id: `${jobID}-1`, target, sources: {pageID: 'p-shard'}}));
   const res = await post('/worker/report', {report: shardReport(2)}, auth(2));
-  assert.equal(res.statusCode, 400);
-  assert.match(JSON.stringify(res.body), /already failed/);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.status, 'ok');
   assert.deepEqual(await listJobs('failed'), [`${jobID}-1.json`, `${jobID}-2.json`]);
-  assert.deepEqual(await listJobs('held'), []);
-  assert.deepEqual(await listJobs('shardReports'), []);
+  assert.ok((await readFailed(2)).jobData);
+  for (const category of ['claimed', 'held', 'shardReports']) {
+    assert.deepEqual(await listJobs(category), [], `${category} is empty`);
+  }
+});
+
+test('requeueing a failed shard restores the parked reports of its job, which are merged when the shard is completed', async () => {
+  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-1.json`), JSON.stringify({
+    id: `${jobID}-1`,
+    browserID: 'chromium',
+    target,
+    sources: {pageID: 'p-shard', worker: 'Worker One', shard: shardSource(1)},
+    claimTime: '2099-01-01T00:00:00.000Z',
+    failure: 'timeLimit'
+  }));
+  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-2.json`), JSON.stringify({
+    ...shardReport(2), sources: {pageID: 'p-shard', worker: 'Worker Two', shard: shardSource(2)}
+  }));
+  await requeueFailedJob(`${jobID}-1`);
+  assert.deepEqual(await listJobs('failed'), []);
+  assert.deepEqual(await listJobs('held'), [`${jobID}-2.json`]);
+  assert.deepEqual(await listJobs('shardReports'), [`${jobID}-2.json`]);
+  const requeued = JSON.parse(await fs.readFile(path.join(jobsDir, 'queue', `${jobID}-1.json`), 'utf8'));
+  assert.deepEqual(requeued.sources, {pageID: 'p-shard', shard: shardSource(1)});
+  assert.equal(requeued.claimTime, undefined);
+  assert.equal(requeued.failure, undefined);
+  // While the requeued shard is pending, the job is listed once, as claimed, and is pending.
+  assert.equal((await getJobsData('claimed')).length, 1);
+  // The requeued shard is performed, and the reports are merged.
+  await fs.rm(path.join(jobsDir, 'queue', `${jobID}-1.json`));
+  await claimShard(1, 1);
+  const res = await post('/worker/report', {report: shardReport(1)}, auth(1));
+  assert.equal(res.body.status, 'ok');
+  const report = JSON.parse(await fs.readFile(path.join(fixtureDBDir, 'reports', `${jobID}.json`), 'utf8'));
+  assert.deepEqual(report.acts.map((act: {which: string}) => act.which), ['axe', 'testaro']);
+  assert.equal(report.sources.worker, 'Worker One, Worker Two');
+  for (const category of ['queue', 'claimed', 'held', 'shardReports', 'failed']) {
+    assert.deepEqual(await listJobs(category), [], `${category} is empty`);
+  }
+});
+
+test('a page with a report in the failed-jobs directory is not an orphan', async () => {
+  await changeRegistry(registry => {
+    registry.sites['s-shard'] = 'Shard';
+    registry.pages['p-shard'] = {sites: ['s-shard'], name: 'home', url: target.url};
+    return {write: true, result: null};
+  });
+  // A failed job does not keep its page in use, but a parked report does.
+  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-1.json`), JSON.stringify({id: `${jobID}-1`, target, sources: {pageID: 'p-shard'}}));
+  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-2.json`), JSON.stringify({...shardReport(2), sources: {pageID: 'p-shard'}}));
+  assert.deepEqual(await removeOrphans(), {pages: [], sites: []});
+  await fs.rm(path.join(jobsDir, 'failed', `${jobID}-2.json`));
+  assert.deepEqual((await removeOrphans()).pages.length, 1);
+  assert.equal((await getRegistry()).pages['p-shard'], undefined);
 });
 
 test('shard reports that cannot be merged fail their job', async () => {

@@ -124,27 +124,34 @@ export const rejectTestRequests = (url: string): Promise<void> => testRequestsLo
   delete testRequests[url];
   await saveTestRequests(testRequests);
 });
-// Returns the page identifiers of the reports in a directory.
-const getReportPageIDs = async (dirPath: string, label: string): Promise<string[]> => {
+// Returns the page identifiers of the reports in a directory. If onlyReports is true, the directory may also contain jobs, which have no job data and are skipped.
+const getReportPageIDs = async (dirPath: string, label: string, onlyReports = false): Promise<string[]> => {
   const pageIDs: string[] = [];
   // For each report in the directory:
   for (const fileName of await readdirOrCreate(dirPath, label)) {
-    pageIDs.push(getReportPageID(JSON.parse(await fs.readFile(path.join(dirPath, fileName), 'utf8'))));
+    const object = JSON.parse(await fs.readFile(path.join(dirPath, fileName), 'utf8'));
+    if (!onlyReports || object.jobData) {
+      pageIDs.push(getReportPageID(object));
+    }
   }
   return pageIDs;
 };
-// Removes the orphans from the registry and returns the names of the removed pages and sites. An orphan page is one with no available or hidden report and no queued or claimed job (see docs/decisions/011-site-page-ontology.md) that no request awaiting approval identifies as a page to retest; it arises when the only report about a page is deleted or when every job to test a page fails. It is removed because it has no use and prevents any request to test the page: a request for a new test is refused because the site has a page with the name, and a request for a retest requires a report. An orphan site is one with no page; it is removed unless a request awaiting approval identifies it as the site of a new page. Managers have no other way to delete a registration, so they cannot delete one that a report needs. The removal runs under testRequestsLock, so that no page registered for a job that has not yet been created is taken for an orphan. If the reports, jobs, or requests cannot be read, nothing is removed.
+// Removes the orphans from the registry and returns the names of the removed pages and sites. An orphan page is one with no available or hidden report, no report awaiting a manager in the failed-jobs directory, and no queued, claimed, or held job (see docs/decisions/011-site-page-ontology.md) that no request awaiting approval identifies as a page to retest; it arises when the only report about a page is deleted or when every job to test a page fails. It is removed because it has no use and prevents any request to test the page: a request for a new test is refused because the site has a page with the name, and a request for a retest requires a report. An orphan site is one with no page; it is removed unless a request awaiting approval identifies it as the site of a new page. Managers have no other way to delete a registration, so they cannot delete one that a report needs. The removal runs under testRequestsLock, so that no page registered for a job that has not yet been created is taken for an orphan. If the reports, jobs, or requests cannot be read, nothing is removed.
 export const removeOrphans = (): Promise<{pages: string[]; sites: string[]}> => testRequestsLock(
   async (): Promise<{pages: string[]; sites: string[]}> => {
     try {
       const targets = Object.values(await getTestRequests()).flat().map(request => request.target);
       // Get the identifiers of the pages in use, including those that requests awaiting approval identify as pages to retest. The jobs are read before the reports, because a completed job is deleted only after its report is saved, and the available reports are read both before and after the hidden ones, because a report can be moved in either direction between them; so a page in use is found whatever happens during the reading.
+      // Path of the failed-jobs directory, which also contains reports awaiting a manager: late reports of jobs that exceeded the time limit and parked reports of shards of jobs with failed shards. Their pages are in use. They are read both before and after the jobs, because a parked report can be moved between the failed-jobs and held-jobs directories in either direction.
+      const failedJobsPath = path.join(jobsPath(), 'failed');
       const usedPageIDs = new Set([
+        ...await getReportPageIDs(failedJobsPath, 'Failed-jobs directory', true),
         ...(await getJobsData('queue')).map(job => job.pageID),
         ...(await getJobsData('claimed')).map(job => job.pageID),
         ...await getReportPageIDs(reportsPath(), 'Reports directory'),
         ...await getReportPageIDs(hiddenReportsPath(), 'Hidden reports directory'),
         ...await getReportPageIDs(reportsPath(), 'Reports directory'),
+        ...await getReportPageIDs(failedJobsPath, 'Failed-jobs directory', true),
         ...targets.map(target => 'pageID' in target ? target.pageID : '')
       ]);
       // Get the identifiers of the sites that requests awaiting approval identify as sites of new pages.

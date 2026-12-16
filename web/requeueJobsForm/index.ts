@@ -7,16 +7,13 @@
 
 import {
   errorMessage,
-  getJSON,
   getObject,
   htmlSafe,
   isValidAuthCode,
   populateTemplate,
-  readdirOrCreate,
-  writeFileWhole
+  readdirOrCreate
 } from '../../util.ts';
-import {failedPath, queuePath} from '../../worker/index.ts';
-import fs from 'node:fs/promises';
+import {failedPath, requeueFailedJob} from '../../worker/index.ts';
 import path from 'node:path';
 
 // FUNCTIONS
@@ -83,17 +80,7 @@ export const answer = async (_: any, search: string, method: string) => {
       try {
         // For each job to be requeued:
         for (const jobName of jobNames) {
-          const job = await getObject(path.join(failedPath(), `${jobName}.json`)) as {sources?: Record<string, unknown>};
-          // Restore the job to its pre-assignment state by removing the name of its
-          // former assignee, which assignment writes afresh.
-          delete job.sources?.['worker'];
-          // Remove also the time of its former assignment and the record of why it failed.
-          delete (job as Record<string, unknown>).claimTime;
-          delete (job as Record<string, unknown>).failure;
-          // Write the job to the queue before any removal from the failed-jobs
-          // directory, so a failure during the move cannot lose it.
-          await writeFileWhole(path.join(queuePath(), `${jobName}.json`), getJSON(job));
-          await fs.unlink(path.join(failedPath(), `${jobName}.json`));
+          await requeueFailedJob(jobName);
         }
       }
       // If this failed:

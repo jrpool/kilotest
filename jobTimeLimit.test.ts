@@ -71,6 +71,21 @@ const post = (requestPath: string, body: unknown, authorization: string): Promis
 const jobPath = (category: string, id = jobID) => path.join(jobsDir, category, `${id}.json`);
 // Returns the content of a job file.
 const readJob = async (category: string, id = jobID) => JSON.parse(await fs.readFile(jobPath(category, id), 'utf8'));
+// Returns the content of a job file once it has been completely written, since Kilotest responds to a job request before it writes the claimed job.
+const readWrittenJob = async (category: string, id = jobID) => {
+  const deadline = Date.now() + 1000;
+  for (;;) {
+    try {
+      return await readJob(category, id);
+    }
+    catch (error) {
+      if (Date.now() > deadline) {
+        throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  }
+};
 // Returns whether a file exists.
 const exists = (filePath: string) => fs.access(filePath).then(() => true).catch(() => false);
 // Returns a job.
@@ -123,7 +138,7 @@ test('assigning a job records its claim time in the claimed job, not in the job 
   const res = await post('/worker/job', {}, auth(1));
   assert.equal(res.body.id, jobID);
   assert.equal(res.body.claimTime, undefined);
-  const claimed = await readJob('claimed');
+  const claimed = await readWrittenJob('claimed');
   assert.equal(claimed.sources.worker, 'Worker One');
   assert.ok(Date.parse(claimed.claimTime) >= before - 1000);
 });

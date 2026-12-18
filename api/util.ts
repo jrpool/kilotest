@@ -216,7 +216,7 @@ export const checkNewPage = async ({siteName, pageName, url, reason}: {
     // Alert a manager, since a redirect to a disallowed target on a request that itself named an allowed hostname suggests an attempted or accidental SSRF, rather than an ordinary mistake by a legitimate submitter.
     await sendAlert(
       'Kilotest: request rejected for redirecting to a disallowed target',
-      `A request to test ${url} (page “${pageName}”) was rejected because it redirects to a target this deployment does not allow (e.g. a private, loopback, or link-local address).`
+      `A request to test ${url} (page “${pageName}”) was rejected because it redirects to a target that this deployment does not allow (e.g. a private, loopback, or link-local address).`
     );
     return {error: disallowed};
   }

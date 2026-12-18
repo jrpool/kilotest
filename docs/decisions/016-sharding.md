@@ -65,9 +65,19 @@ Whenever any set of 1 or more sibling report shards is moved to `db/orphanReport
 
 A manager form will be added to merge orphaned report shards. The form will require the parent job ID. On submission of the form, Kilotest will merge whatever shards of the specified report then exist in `db/orphanedReportShards`, will save the report in `db/reports`, and will delete those orphaned report shards. A manager who wants to merge some but not all of the report shards of a parent job can delete the unwanted shards from `db/orphanedReportShards` via shell commands before submitting the form.
 
-### How to merge shard data
+### How to merge shard catalogs
 
-In general, all report properties other than the items of `acts` will be those from the report shard with the greatest index.
+The catalogs of the report shards of a parent job will be merged into a unified catalog. The unified catalog will be the union of the catalog items of the report shards.
+
+In the union, any two items will be considered the same if their `tagName` and `pathID` properties are both equal. In that case, the surviving item will be the one from the shard with the greatest index.
+
+The insertion order and index order of the items in the unified catalog will be the `pathID` order.
+
+The magnitudes and proximities of catalog indexes are considered unreliable predictors of any relationships within the DOM, so no attempt will be made to preserve catalog indexes from shards in the unified index. Instead, after the union is created, the indexes will be reassigned sequentially from 0. A dictionary of reassignments of catalog indexes will be maintained during the creation of the unified catalog so that all `catalogIndex` values of standard instances can be efficiently revised.
+
+### How to merge other shard data
+
+In general, all report properties other than the items of `acts` will be those from the report shard with the greatest index. This fact creates a motivation to rear-load the most act-rich shards, so the catalog will be . Typically, there will be 2 shards because there are currently 2 Testaro workers, and the empirically most latency-reducing partition is one with the `testaro` act in one shard and all other test acts in the other. Then this rule motivates making `testaro` the first rule engine and making only it the rule engine of the first shard.
 
 The value of the `sources.worker` property will be an array of worker names, in shard order, with an empty string in case of a shard missing from the report, instead of a single worker name.
 

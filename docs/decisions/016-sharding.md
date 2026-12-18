@@ -69,27 +69,52 @@ A manager form will be added to merge orphaned report shards. The form will requ
 
 The catalogs of the report shards of a parent job will be merged into a unified catalog. The unified catalog will be the union of the catalog items of the report shards.
 
-In the union, any two items will be considered the same if their `tagName` and `pathID` properties are both equal. In that case, the surviving item will be the one from the shard with the greatest index.
+For the union, any two or more items will be considered the same if their `tagName` and `pathID` properties are both equal. In that case, the surviving item will be the one from the shard with the greatest index.
 
 The insertion order and index order of the items in the unified catalog will be the `pathID` order.
 
-The magnitudes and proximities of catalog indexes are considered unreliable predictors of any relationships within the DOM, so no attempt will be made to preserve catalog indexes from shards in the unified index. Instead, after the union is created, the indexes will be reassigned sequentially from 0. A dictionary of reassignments of catalog indexes will be maintained during the creation of the unified catalog so that all `catalogIndex` values of standard instances can be efficiently revised.
+The magnitudes and proximities of catalog indexes are considered unreliable predictors of any relationships within the DOM, so no attempt will be made to preserve catalog indexes from shards in the unified index. Instead, after the union is created, the indexes will be reassigned sequentially from 0. A dictionary of reassignments of catalog indexes will be maintained during the creation of the unified catalog so that `catalogIndex` values of standard instances can be efficiently revised.
 
 ### How to merge other shard data
 
-In general, all report properties other than the items of `acts` will be those from the report shard with the greatest index. This fact creates a motivation to rear-load the most act-rich shards, so the catalog will be . Typically, there will be 2 shards because there are currently 2 Testaro workers, and the empirically most latency-reducing partition is one with the `testaro` act in one shard and all other test acts in the other. Then this rule motivates making `testaro` the first rule engine and making only it the rule engine of the first shard.
+Except as specified below, all report properties other than the items of `acts` will be those from the report shard with the greatest index. Typically, there will be 2 shards because there are currently 2 Testaro workers, and the empirically most latency-reducing partition is one with the `testaro` act in one shard and all other test acts in the other. In the typical shardable job, the `testaro` shard will precede the all-other-acts shard.
 
-The value of the `sources.worker` property will be an array of worker names, in shard order, with an empty string in case of a shard missing from the report, instead of a single worker name.
-
-The value of the `jobData.elapsedSeconds` property will be an array of integers, in shard order, with `null` in the case of a missing shard, instead of a single integer.
-
-The catalog of the report shard with the greatest index will become the initial catalog of the report. For each standard instance in each prior report shard that has a `catalogIndex` property:
-
-- If the referenced catalog item has the same `tagName` and `pathID` as any existing catalog item in the report, the `catalogIndex` value will become the index of that existing catalog item, if not already that index.
-- Otherwise, the referenced catalog item will be added to the catalog with the same index as in the report shard if that index is available, or otherwise with an index one greater than the greatest existing index.
-
-If any report shard is missing, its test act will be assigned the properties:
+The `acts` array items in the merged report will be concatenations of the `acts` arrays of the report shards, in shard index order. If any report shard is missing, the `acts` array of its job will be used in lieu of the `acts` array of the missing report shard, and each such act will also be assigned the properties:
 
 - `data.prevented = true`
 - `data.error = "Shard missing"`
 - `result.standardResult.prevented = true`
+
+The following property values will, in merged reports, be arrays of their respective values in the report shards, in shard index order, with `null` as the array item for any missing report shard:
+
+- `sources.worker`
+- `jobData.startTime`
+- `jobData.endTime`
+- `jobData.elapsedSeconds`
+- `jobData.visitLatency`
+- `jobData.logCount`
+- `jobData.logSize`
+- `jobData.errorLogCount`
+- `jobData.errorLogSize`
+- `jobData.prohibitedCount`
+- `jobData.visitRejectionCount`
+- `jobData.aborted`
+- `jobData.abortedAct`
+- `jobData.abortTime`
+- `jobData.abortMessage`
+- `jobData.presses`
+- `jobData.amountRead`
+- `jobData.catalogData.elementCount`
+- `jobData.catalogData.entryCount`
+- `jobData.catalogData.checkpoints.0.elementCount`
+- `jobData.catalogData.checkpoints.0.entryCount`
+- `jobData.catalogData.text.count`
+- `jobData.catalogData.text.countPercent`
+- `jobData.catalogData.text.linkableCount`
+- `jobData.catalogData.text.linkablePercent`
+
+The following property values will have the same structure as in unsharded reports, with their items or properties copied from the respective shards:
+
+- `jobData.toolTimes`
+- `jobData.preventions`
+- `jobData.catalogData.tools`

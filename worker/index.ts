@@ -89,7 +89,7 @@ const getFailedShardJobNames = async (jobID: string): Promise<string[]> => {
   }
   return jobNames;
 };
-// Parks the held reports of the shards of a job in the failed-jobs directory, since the job has a failed shard and therefore cannot be merged unless a manager requeues the failed shard. Each parked report replaces its shard's job there. The reports are kept, so that a requeued shard need not cause the other shards to be performed again.
+// Moves the report shards of a job from the report-shards to the failed-jobs directory, for investigation and potential rescue.
 const parkHeldShardReports = async (jobID: string): Promise<void> => shardLock(async () => {
   for (const fileName of await getShardFileNames(shardReportsPath(), jobID)) {
     await writeFileWhole(
@@ -107,35 +107,6 @@ const failJob = async (dirPath: string, jobFileName: string): Promise<void> => {
     await parkHeldShardReports(shard.jobID);
   }
   await removeOrphans();
-};
-// Requeues a failed job, restoring it to its pre-assignment state. If the job is a shard, the parked reports of the other shards of its job are restored to the held state, so that the reports of all shards are merged when the requeued shard's report is received; restoration and requeueing are one transaction, so that no shard report can be received between them.
-export const requeueFailedJob = async (jobName: string): Promise<void> => {
-  const requeue = async () => {
-    const job = await getObject(path.join(failedPath(), `${jobName}.json`)) as ManagedJob;
-    // Remove the name of its former assignee, which assignment writes afresh, the time of its assignment, and the record of why it failed.
-    delete job.sources?.worker;
-    delete job.claimTime;
-    delete job.failure;
-    const shard = parseShardID(jobName);
-    // If the job is a shard, restore the parked reports of the other shards of its job.
-    if (shard) {
-      for (const fileName of await getShardFileNames(failedPath(), shard.jobID)) {
-        const content = await fs.readFile(path.join(failedPath(), fileName), 'utf8');
-        if (isReportObject(JSON.parse(content))) {
-          await fs.mkdir(shardReportsPath(), {recursive: true});
-          await fs.mkdir(heldPath(), {recursive: true});
-          await writeFileWhole(path.join(shardReportsPath(), fileName), content);
-          // The held record of the shard is its report, which has the properties of its job that listings read.
-          await writeFileWhole(path.join(heldPath(), fileName), content);
-          await fs.unlink(path.join(failedPath(), fileName));
-        }
-      }
-    }
-    // Write the job to the queue before removing it from the failed-jobs directory, so that a failure during the move cannot lose it.
-    await writeFileWhole(path.join(queuePath(), `${jobName}.json`), getJSON(job));
-    await fs.unlink(path.join(failedPath(), `${jobName}.json`));
-  };
-  await (parseShardID(jobName) ? shardLock(requeue) : requeue());
 };
 // Reclassifies a defective job — one with no browser type, although every job is
 // created as a modified copy of job.json, which specifies one — as failed, and
@@ -250,7 +221,7 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       // Reclassify the job as failed. No report was produced, so Kilotest has no
       // evidence about the cause of the abandonment, and a blind retry under
       // another browser type would be a guess; diagnosis belongs to the Kilotest
-      // and Testaro logs and, if wanted, an explicit managerial requeue.
+      // and Testaro logs.
       if (!(job as ManagedJob).browserID) {
         await failDefectiveJob(claimedPath(), jobName, job as ManagedJob);
       }
@@ -293,8 +264,7 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
         // Reclassify the job as failed, instead of assigning it or leaving it
         // queued. A rejection that is transient (e.g. an intermittent reset by
         // the edge protection of the target) is not retried automatically, since
-        // Kilotest has no evidence that another attempt would fare differently;
-        // a manager can requeue the job once the cause is corrected.
+        // Kilotest has no evidence that another attempt would fare differently.
         if (!firstJob.browserID) {
           await failDefectiveJob(queuePath(), oldestJobName, firstJob);
         }
@@ -377,7 +347,7 @@ const saveReport = async (report: UsableReport, reportID: string, workerName: st
   // Alert a manager if the report records any prevented test acts.
   await alertOnPreventions(report, reportID, workerName);
 };
-// Receives the usable report of a shard of a job (see shard.ts). If another shard of the job has failed, the report is parked in the failed-jobs directory, replacing its job, for use if a manager requeues the failed shard. Otherwise the report is held, with its job moved from the claimed to the held directory, and, if the reports of all shards of the job are then held, they are merged into the report of the job, which is saved, and the held jobs and reports are deleted. A merger that fails fails the job.
+// Receives the usable report of a shard of a job (see shard.ts). If another shard of the job has failed, the report is saved in the failed-jobs directory. Otherwise the report is held, with its job moved from the claimed to the held directory, and, if the reports of all shards of the job are then held, they are merged into the report of the job, which is saved, and the held jobs and reports are deleted. A merger that fails fails the job.
 const receiveShardReport = async (
   report: UsableReport, shardID: string, workerName: string, response: ServerResponse
 ): Promise<void> => {

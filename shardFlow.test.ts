@@ -27,7 +27,6 @@ import fs from 'node:fs/promises';
 import {requestHandler} from './index.ts';
 import {createJob, removeOrphans} from './testRequests.ts';
 import {changeRegistry, getRegistry} from './registry.ts';
-import {requeueFailedJob} from './worker/index.ts';
 import {awaitJob, getJobsData} from './util.ts';
 import {getLogicalJobID, getShardJobs, getShardSource, parseShardID, shardsEnabled} from './shard.ts';
 import type {RegisteredPage} from './registry.ts';
@@ -280,41 +279,6 @@ test('a shard report of a job with a failed shard is parked', async () => {
   assert.deepEqual(await listJobs('failed'), [`${jobID}-1.json`, `${jobID}-2.json`]);
   assert.ok((await readFailed(2)).jobData);
   for (const category of ['claimed', 'held', 'shardReports']) {
-    assert.deepEqual(await listJobs(category), [], `${category} is empty`);
-  }
-});
-
-test('requeueing a failed shard restores the parked reports of its job, which are merged when the shard is completed', async () => {
-  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-1.json`), JSON.stringify({
-    id: `${jobID}-1`,
-    browserID: 'chromium',
-    target,
-    sources: {pageID: 'p-shard', worker: 'Worker One', shard: shardSource(1)},
-    claimTime: '2099-01-01T00:00:00.000Z',
-    failure: 'timeLimit'
-  }));
-  await fs.writeFile(path.join(jobsDir, 'failed', `${jobID}-2.json`), JSON.stringify({
-    ...shardReport(2), sources: {pageID: 'p-shard', worker: 'Worker Two', shard: shardSource(2)}
-  }));
-  await requeueFailedJob(`${jobID}-1`);
-  assert.deepEqual(await listJobs('failed'), []);
-  assert.deepEqual(await listJobs('held'), [`${jobID}-2.json`]);
-  assert.deepEqual(await listJobs('shardReports'), [`${jobID}-2.json`]);
-  const requeued = JSON.parse(await fs.readFile(path.join(jobsDir, 'queue', `${jobID}-1.json`), 'utf8'));
-  assert.deepEqual(requeued.sources, {pageID: 'p-shard', shard: shardSource(1)});
-  assert.equal(requeued.claimTime, undefined);
-  assert.equal(requeued.failure, undefined);
-  // While the requeued shard is pending, the job is listed once, as claimed, and is pending.
-  assert.equal((await getJobsData('claimed')).length, 1);
-  // The requeued shard is performed, and the reports are merged.
-  await fs.rm(path.join(jobsDir, 'queue', `${jobID}-1.json`));
-  await claimShard(1, 1);
-  const res = await post('/worker/report', {report: shardReport(1)}, auth(1));
-  assert.equal(res.body.status, 'ok');
-  const report = JSON.parse(await fs.readFile(path.join(fixtureDBDir, 'reports', `${jobID}.json`), 'utf8'));
-  assert.deepEqual(report.acts.map((act: {which: string}) => act.which), ['axe', 'testaro']);
-  assert.equal(report.sources.worker, 'Worker One, Worker Two');
-  for (const category of ['queue', 'claimed', 'held', 'shardReports', 'failed']) {
     assert.deepEqual(await listJobs(category), [], `${category} is empty`);
   }
 });

@@ -62,7 +62,6 @@ import {answer as requestRetestPage} from './requestRetest/index.ts';
 import {answer as requestRetestForm} from './requestRetestForm/index.ts';
 import {answer as requestNewTestPage} from './requestNewTest/index.ts';
 import {answer as requestNewTestForm} from './requestNewTestForm/index.ts';
-import {answer as requeueJobsForm} from './requeueJobsForm/index.ts';
 import {answer as rewindReportsForm} from './rewindReportsForm/index.ts';
 import {answer as showHiddenReportsForm} from './showHiddenReportsForm/index.ts';
 import {answer as unhideReportForm} from './unhideReportForm/index.ts';
@@ -122,7 +121,6 @@ const answer: {
   requestRetestForm: PageHandler;
   requestNewTest: PageHandler;
   requestNewTestForm: PageHandler;
-  requeueJobsForm: PageHandler;
   rewindReportsForm: PageHandler;
   showHiddenReportsForm: PageHandler;
   terms: PageHandler;
@@ -164,7 +162,6 @@ const answer: {
   requestRetestForm,
   requestNewTest: requestNewTestPage,
   requestNewTestForm,
-  requeueJobsForm,
   rewindReportsForm,
   showHiddenReportsForm,
   terms,
@@ -186,7 +183,6 @@ const managerPages = new Set([
   'unhideReportForm',
   'ai0BalanceForm',
   'renewWCAGForm',
-  'requeueJobsForm',
   'deleteNotesForm',
   'metrics'
 ]);
@@ -204,7 +200,6 @@ const selfSubmittingManagerPages = new Set([
   'showHiddenReportsForm',
   'unhideReportForm',
   'ai0BalanceForm',
-  'requeueJobsForm',
   'deleteNotesForm',
   'metrics'
 ]);

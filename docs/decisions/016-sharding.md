@@ -9,19 +9,6 @@ status: proposed
 
 Kilotest offers immediate review of test requests from MCP clients. This service would be more useful if immediately started jobs were completed faster. Typically, two Testaro workers are deployed at once, and jobs would be completed faster if they were sharded so that each worker processes part of each job.
 
-## Considered options
-
-Options were considered to answer these questions:
-
-- When to shard
-- How to perform sharding
-- What IDs and file names to assign to shards
-- What properties to add to job shards and report shards
-- Where to locate queued, claimed, and completed shards
-- What causes shards to be merged
-- How to handle missing shards
-- How to merge shard data
-
 ## Trials
 
 Initially implemented options answered the above questions with substantial new infrastructure, particularly for handling missing shards. The added complexity was judged disproportionate, given the anticipated rarity of missing shards. It was decided to design a solution that would emphasize simplicity and minimal departure from the existing file structure.
@@ -30,13 +17,13 @@ Initially implemented options answered the above questions with substantial new 
 
 ### When to shard
 
-Sharding adds processing cost and risk of artifact shift between parts of a report, so sharding will be performed only when valuable (immediate approval for testing has been granted), only when possible (at least 2 workers have requested jobs within the last 10 minutes), only when authorized (the job contains a `shardStarts` property and that property is valid).
+Sharding adds processing cost and risk of artifact shift between parts of a report, so sharding will be performed only when valuable (immediate approval for testing has been granted), only when possible (at least 2 workers have requested jobs within the last 10 minutes), only when authorized (the job contains a `shardStarts` property).
 
 ### How to perform sharding
 
-Sharding, when it occurs, will comply with the `shardStarts` property of the job, if the property exists and is valid. The value of `shardStarts` must be a subsequence of at least 1 of the IDs of rule engines having test acts in the job, with no change in their order, and the first item in `shardStarts` must be the ID of the rule engine of a test act other than the first test act in the job.
+Sharding, when it occurs, will comply with the `shardStarts` property of the job, if the property exists. The value of `shardStarts` must be a subsequence of at least 1 of the IDs of rule engines having test acts in the job, with no change in their order, and the first item in `shardStarts` must be the ID of the rule engine of a test act other than the first test act in the job.
 
-If `shardStarts` is valid, the job will be sharded into one more shard than the length of the value. The shards will contain subarrays of `acts`, the subarrays starting with act 0 and the test acts whose `which` values are the IDs in `shardStarts`.
+If `shardStarts` exists, the job will be sharded into one more shard than the length of the value. The shards will contain subarrays of `acts`, the subarrays starting with act 0 and the test acts whose `which` values are the IDs in `shardStarts`.
 
 ### What IDs and file names to assign to shards
 
@@ -87,15 +74,17 @@ For auditability and minimal impact on the interface contracts, a `sources.shard
 - `jobData.catalogData.text.linkableCount`
 - `jobData.catalogData.text.linkablePercent`
 
-### Where to locate queued, claimed, completed, invalid, failed, and missing shards
+### Where to locate queued, claimed, completed, aborted, invalid, failed, and missing shards
 
 Normal operation:
 
 - Queued job shards will be in `db/jobs/queue`, like unsharded jobs.
 - When assigned to workers, job shards will be moved to `db/jobs/claimed`, like unsharded jobs.
-- When a report shard is received from a Testaro worker, the corresponding shard job will be deleted from `db/jobs/claimed` and the set of report shards for that parent job already in the `db/reportShards` directory will be checked. If the received report shards completes the job, the report shards of the job will be merged into a report and processed like an unsharded report. Otherwise the received report will be saved in `db/reportShards`.
+- When a report shard is received from a Testaro worker, the corresponding job shard will be deleted from `db/jobs/claimed` and the set of report shards for that parent job already in the `db/reportShards` directory will be checked. If the received report shard completes the job, the report shards of the job will be merged into a report and processed like an unsharded report. Otherwise the received report will be saved in `db/reportShards`.
 
 Exceptions:
+
+A received report (sharded or not) will be deemed unusable, it will be saved in `db/unusableReports`, and its job if in `db/jobs/failed` will be moved to `dxb/jobs/failed` if the job was aborted, the URL is a disallowed target, the report format is invalid, or the report belongs to a job that is then located in `db/jobs/failed`. Before the report is saved, if it is not already aborted, its `jobData` properties will be assigned values to indicate that the job has been aborted, when, and why (`abortedAct` will be assigned `null`). Saving the job in addition to the report provides the original job for reference in case the report has lost data from its job.
 
 A check for sharded job failures will be performed whenever a report or a job request is received from a Testaro worker, immediately **after** the request has been handled. The check will classify a sharded job as a failure if:
 
@@ -103,20 +92,11 @@ A check for sharded job failures will be performed whenever a report or a job re
 - Any shard of the job is in `db/jobs/failed` or `db/unusableReports`.
 - Any shard of the job is in `db/reportShards` and has a modification time earlier than 15 minutes ago. (Since shards will be queued consecutively and no unsharded job has taken more than 9.5 minutes, this time limit should suffice even when the same worker consecutively processes all the shards of a job.)
 
-If the check finds any sharded job failed, all shard reports for that job in `db/reportShards` will be moved to `db/unusableReports`, all shard jobs corresponding to them will be deleted, and all other shard jobs with that same parent will be moved from `db/jobs/queue` or `db/jobs/claimed` to `db/jobs/failed`.
+If the check finds any sharded job failed, all report shards for that job in `db/reportShards` will be moved to `db/unusableReports`, all job shards corresponding to them will be deleted, and all other job shards with that same parent will be moved from `db/jobs/queue` or `db/jobs/claimed` to `db/jobs/failed`, any site or page registration that thereby becomes orphaned will be deleted, and any `sources.siteID` or `sources.pageID` value thereby rendered obsolete will be changed to `null`.
 
-For consistency, unsharded reports received from Testaro workers will be saved in `db/unusableReports` instead of being discarded.
-
-A manager may edit reports in `db/unusableReports` to repair properties, if any, that have made them unusable, and may also copy or move shard jobs from `db/jobs/failed` to `db/unusableReports` to replace missing shard reports. After taking such measures, a manager may submit a `rescueReport` form, specifying the ID of a job or a parent job. If the referenced report or complete set of shard reports in `db/unusableReports` is then usable, the report will be moved to `db/reports`, or the shard reports will be merged into a report and deleted, and then the report will be saved in `db/reports`. Experience indicates that repairable failures will be rare.
+A manager may edit reports in `db/unusableReports` to repair properties, if any, that have made them unusable, and may also copy or move job shards from `db/jobs/failed` to `db/unusableReports` to replace missing report shards. After taking such measures, a manager may submit a `rescueReport` form, specifying the ID of a job or a parent job. If the referenced report or complete set of report shards in `db/unusableReports` is then usable, the report will be moved to `db/reports`, or the report shards will be merged into a report and deleted, the report will be saved in `db/reports`, and any site or page registration required by that action will be performed. Experience indicates that repairable failures will be rare.
 
 Any saving in, or move to, `db/jobs/failed` or `db/unusableReports` will trigger a single alert to the manager, regardless of the count of files saved or moved.
-
-### What causes shards to be merged
-
-When a report shard is saved in `db/reportShards`, then:
-
-- If all of its sibling shards are already there, it and its siblings will be merged into a report, the report will be saved in `db/reports`, all of its report shards will be deleted, and any client waiting for a response to an `awaitTest` request for that job will get a completion response.
-- If any of its sibling shards is not in `db/reportShards`, no further action will be taken.
 
 ### How to handle `awaitTest` requests for sharded jobs
 
@@ -130,23 +110,17 @@ The catalog of a merged report will begin as a copy of the catalog of the report
 
 The catalog items of all other report shards will be treated as follows:
 
-- The `catalogIndex` properties of all standard instances referencing any catalog item with the same `pathID` as an item already in the merged catalog will be changed to the index of the latter item.
-- All other catalog items will be appended to the merged catalog with new sequential indexes, and all `catalogIndex` values referencing them will be changed to the new indexes of those items.
-- All `headingIndex` values in catalog items referencing heading items already in the merged catalog will be changed to the indexes of those heading items.
+- The `catalogIndex` properties of all standard instances, and all `headingIndex` values, referencing any catalog item with the same `pathID` as an item already in the merged catalog will be changed to the index of the latter item.
+- All other catalog items will be appended to the merged catalog with new sequential indexes, and all `catalogIndex` and `headingIndex` values referencing them will be changed to the new indexes of those items.
 
 ### How to merge other shard data
 
 As a general rule:
 
 - Report properties that are invariant across shards will be taken from the report shard with the greatest index.
-- Report properties that vary from shard to shard will be derived semantically from the values of those properties in the shards: as their sums, means, maxima, earliest, or latest values, as appropriate.
+- Report properties that vary from shard to shard will be derived semantically from the values of those properties in the shards: as their sums, means, maxima, earliest, or latest values, as appropriate. For example, `jobData.assignmentTimeStamp` and `jobData.startTime` will be the earliest value, and `jobData.endTime` will be the latest value. Since any failed job shard prevents merging, no merged report will ever have non-default values for any of the `jobData` subproperties describing an aborted job.
 
-Specifically:
-
-- `assignmentTimeStamp` will be the earliest value.
-- `jobData.aborted` will be `true` if any shard is aborted.
-
-Except as specified below, all report properties other than the items of `acts` will be those from the report shard with the greatest index. Typically, there will be 2 shards because there are currently 2 Testaro workers, and the empirically most latency-reducing partition is one with the `testaro` act in one shard and all other test acts in the other. In the typical shardable job, the `testaro` shard will precede the all-other-acts shard.
+Typically, there will be 2 shards because there are currently 2 Testaro workers, and the empirically most latency-reducing partition is one with the `testaro` act in one shard and all other test acts in the other. In the typical shardable job, the `testaro` shard will precede the all-other-acts shard.
 
 The `acts` array items in the merged report will be concatenations of the `acts` arrays of the report shards, in shard index order, except as follows. If any report shard is missing, the `acts` array of its job will be used in lieu of the `acts` array of the missing report shard, and each such act will also be assigned the properties:
 
@@ -154,18 +128,8 @@ The `acts` array items in the merged report will be concatenations of the `acts`
 - `data.error = "Shard missing"`
 - `result.standardResult.prevented = true`
 
-If any report shard is aborted, its acts that were prevented by the abortion will be assigned the properties:
-
-- `data.prevented = true`
-- `data.error = "Shard aborted"`
-- `result.standardResult.prevented = true`
-
 The following property values will derive their values from the acts and the catalog of the merged report:
 
 - `jobData.toolTimes`
 - `jobData.preventions`
 - `jobData.catalogData`
-
-### How to handle array values
-
-Any function that reads one of the values that become arrays in merged reports must be revised. Depending on the purpose of the use of the value, the reading function will use the first, the last, the mean, the sum, or the maximum of the array items. For example, a function that gets the completion time of a job will use the maximum.

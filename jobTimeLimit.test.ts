@@ -1,6 +1,6 @@
 /*
   jobTimeLimit.test.ts
-  Tests of the time limit on claimed jobs: the recording of claim times, the failing of jobs that exceed the limit, the receipt of late reports of such jobs, and the omission of late reports from requeueing.
+  Tests of the time limit on claimed jobs: the recording of claim times, the failing of jobs that exceed the limit, and the receipt of late reports of such jobs.
 */
 
 // ENVIRONMENT
@@ -26,7 +26,6 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import {requestHandler} from './index.ts';
-import {answer as requeueAnswer} from './web/requeueJobsForm/index.ts';
 
 // CONSTANTS
 
@@ -224,21 +223,4 @@ test('an unusable late report is discarded and leaves its failed job', async () 
   }
   assert.equal(res.statusCode, 400);
   assert.equal((await readJob('failed')).jobData, undefined);
-});
-
-// TESTS: requeueing
-
-test('the requeue form omits late reports and requeues failed jobs without their claim times and failure reasons', async () => {
-  await writeOverdueFailedJob();
-  const lateID = '990103T0003-rpt';
-  await fs.writeFile(jobPath('failed', lateID), JSON.stringify({...makeReport(), id: lateID, sources: {}}));
-  const shown: any = await requeueAnswer(null, '', 'GET');
-  assert.match(shown.answerPage, new RegExp(jobID));
-  assert.doesNotMatch(shown.answerPage, new RegExp(lateID));
-  await requeueAnswer(null, `authCode=test-auth-code&job=${jobID}`, 'POST');
-  const requeued = await readJob('queue');
-  assert.equal(requeued.claimTime, undefined);
-  assert.equal(requeued.failure, undefined);
-  assert.equal(requeued.sources.worker, undefined);
-  assert.equal(await exists(jobPath('failed', lateID)), true);
 });

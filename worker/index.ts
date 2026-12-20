@@ -33,6 +33,7 @@ import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
 import {removeOrphans} from '../testRequests.ts';
 import {recordJobRequest} from '../workerActivity.ts';
+import {parseShardID} from '../shard.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -306,7 +307,7 @@ export const handleWorkerRequest = async (
     const {id, target} = reportObj;
     const {what: description, url} = (target ?? {}) as Partial<NonNullable<Report['target']>>;
     // If the request is syntactically valid:
-    if (id && isReportID(id) && description && url) {
+    if (id && (isReportID(id) || parseShardID(id)) && description && url) {
       // Get the job the report is from. A missing claimed-job file (the job was
       // never claimed, or was already completed) is a normal outcome, handled below
       // as if the job were not assigned to this worker; any other failure to read it

@@ -8,7 +8,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {sendAlert} from './alerts.ts';
-import {partitionJob} from './shard.ts';
+import {getParentJobID, partitionJob} from './shard.ts';
 import {getActiveWorkerCount} from './workerActivity.ts';
 import {
   changeRegistry, getDomain, getHost, getPageTitle, getRegistry, getSiteKey, getSitePages, isPageError, normalizeName, planPage,
@@ -34,6 +34,7 @@ import {
   jobsPath,
   minifyURL,
   readdirOrCreate,
+  reportShardsPath,
   reportsPath,
   testRequestsPath,
   writeFileWhole
@@ -139,18 +140,21 @@ const getReportPageIDs = async (dirPath: string, label: string): Promise<string[
   }
   return pageIDs;
 };
-// Removes the orphans from the registry and returns the names of the removed pages and sites. An orphan page is one with no available or hidden report and no queued or claimed job (see docs/decisions/011-site-page-ontology.md) that no request awaiting approval identifies as a page to retest; it arises when the only report about a page is deleted or when every job to test a page fails. It is removed because it has no use and prevents any request to test the page: a request for a new test is refused because the site has a page with the name, and a request for a retest requires a report. An orphan site is one with no page; it is removed unless a request awaiting approval identifies it as the site of a new page. Managers have no other way to delete a registration, so they cannot delete one that a report needs. The removal runs under testRequestsLock, so that no page registered for a job that has not yet been created is taken for an orphan. If the reports, jobs, or requests cannot be read, nothing is removed.
+// Removes the orphans from the registry and returns the names of the removed pages and sites. An orphan page is one with no available or hidden report, no report shard awaiting the reports of its job's other shards, and no queued or claimed job (see docs/decisions/011-site-page-ontology.md) that no request awaiting approval identifies as a page to retest; it arises when the only report about a page is deleted or when every job to test a page fails. It is removed because it has no use and prevents any request to test the page: a request for a new test is refused because the site has a page with the name, and a request for a retest requires a report. An orphan site is one with no page; it is removed unless a request awaiting approval identifies it as the site of a new page. Managers have no other way to delete a registration, so they cannot delete one that a report needs. The removal runs under testRequestsLock, so that no page registered for a job that has not yet been created is taken for an orphan. If the reports, jobs, or requests cannot be read, nothing is removed.
 export const removeOrphans = (): Promise<{pages: string[]; sites: string[]}> => testRequestsLock(
   async (): Promise<{pages: string[]; sites: string[]}> => {
     try {
       const targets = Object.values(await getTestRequests()).flat().map(request => request.target);
       // Get the identifiers of the pages in use, including those that requests awaiting approval identify as pages to retest. The jobs are read before the reports, because a completed job is deleted only after its report is saved, and the available reports are read both before and after the hidden ones, because a report can be moved in either direction between them; so a page in use is found whatever happens during the reading.
       const usedPageIDs = new Set([
+        // Report shards awaiting their siblings (see docs/decisions/016-sharding.md) are read before and after the jobs, because a shard's job is deleted when its report is saved, and its report is deleted only when the merged report is saved.
+        ...await getReportPageIDs(reportShardsPath(), 'Report-shards directory'),
         ...(await getJobsData('queue')).map(job => job.pageID),
         ...(await getJobsData('claimed')).map(job => job.pageID),
         ...await getReportPageIDs(reportsPath(), 'Reports directory'),
         ...await getReportPageIDs(hiddenReportsPath(), 'Hidden reports directory'),
         ...await getReportPageIDs(reportsPath(), 'Reports directory'),
+        ...await getReportPageIDs(reportShardsPath(), 'Report-shards directory'),
         ...targets.map(target => 'pageID' in target ? target.pageID : '')
       ]);
       // Get the identifiers of the sites that requests awaiting approval identify as sites of new pages.
@@ -360,8 +364,10 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
     if (reviewImmediately && !referred) {
       const queueMax = jobQueueMax();
       const {queue: queuedJobNames} = await getJobNames();
+      // Count the queued jobs, counting the shards of a job as one job.
+      const queuedJobCount = new Set(queuedJobNames.map(name => getParentJobID(name.replace(/\.json$/, '')))).size;
       // If the job queue is full:
-      if (queueMax > 0 && queuedJobNames.length >= queueMax) {
+      if (queueMax > 0 && queuedJobCount >= queueMax) {
         return {result: 'queueFull', page, referred, ...checks};
       }
       // Otherwise, create the job.

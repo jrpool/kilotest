@@ -22,6 +22,7 @@ import {
   getJobsData,
   getJSON,
   getNowStamp,
+  getNowTime,
   getPlainText,
   getRandomString,
   getReportExtract,
@@ -52,6 +53,10 @@ export type Checks = {possibleDuplicates: PossibleDuplicate[]; similarSites: Sim
 export type TestRequest = {
   id: string;
   timeStamp: string;
+  // When the request was submitted (ISO 8601, second precision), whether it asked for immediate review, and the interface it was submitted through; absent from requests saved before these were recorded.
+  requestTime?: string;
+  reviewImmediately?: boolean;
+  interface?: RequestInterface;
   target: PageTarget;
   reason: string;
   referred: boolean;
@@ -178,8 +183,17 @@ export const removeOrphans = (): Promise<{pages: string[]; sites: string[]}> => 
     }
   }
 );
+// The facts about a job's request and approval that its sources record. A fact that is unknown, as for a request saved before it was recorded, is null.
+export type JobOrigin = {
+  reason: string;
+  requestTime: string | null;
+  reviewImmediately: boolean | null;
+  interface: RequestInterface | null;
+  // Whether the job was approved immediately on request.
+  immediate: boolean;
+};
 // Creates a job to test a registered page and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
-export const createJob = async (page: RegisteredPage, reason: string): Promise<string> => {
+export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promise<string> => {
   const jobTemplateJSON = await fs.readFile(path.join(import.meta.dirname, 'job.json'), 'utf8');
   const job = JSON.parse(jobTemplateJSON);
   const nowStamp = getNowStamp();
@@ -190,19 +204,31 @@ export const createJob = async (page: RegisteredPage, reason: string): Promise<s
   job.target.what = `${page.siteName} ${page.pageName}`;
   job.target.url = page.url;
   const {siteID, pageID, siteName, pageName} = page;
-  job.sources = {...job.sources, siteID, pageID, siteName, pageName, reason};
+  job.sources = {
+    ...job.sources,
+    siteID,
+    pageID,
+    siteName,
+    pageName,
+    reason: origin.reason,
+    requestTime: origin.requestTime,
+    reviewImmediately: origin.reviewImmediately,
+    interface: origin.interface?.toLowerCase() ?? null,
+    approvalTime: getNowTime(),
+    assignmentTime: null
+  };
   await writeFileWhole(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
   console.log(`Job ${jobName} created for ${job.target.what}`);
   return jobName;
 };
 // Registers the page of a target if necessary and creates a job to test it.
-const startJob = async (target: PageTarget, reason: string): Promise<StartResult> => {
+const startJob = async (target: PageTarget, origin: JobOrigin): Promise<StartResult> => {
   const page = await registerPage(target);
   // If the target cannot be resolved:
   if (isPageError(page)) {
     return page;
   }
-  return {result: 'ordered', page, reportID: await createJob(page, reason)};
+  return {result: 'ordered', page, reportID: await createJob(page, origin)};
 };
 // Returns the tested pages that may be a requested new page, and the sites that may be the site of a requested new site.
 const getChecks = (
@@ -259,6 +285,7 @@ const getRequestID = (testRequests: TestRequests): string => {
 export const submitTestRequest = ({target, reason, reviewImmediately, via, finalURL = ''}: {
   target: RequestTarget; reason: string; reviewImmediately: boolean; via: RequestInterface; finalURL?: string;
 }): Promise<SubmitResult> => testRequestsLock(async (): Promise<SubmitResult> => {
+  const requestTime = getNowTime();
   let pageTarget: PageTarget;
   // Whether the cited report (for a retest) has been superseded by a later one.
   let superseded = false;
@@ -330,7 +357,9 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
         return {result: 'queueFull', page, referred, ...checks};
       }
       // Otherwise, create the job.
-      const startResult = await startJob(pageTarget, reason);
+      const startResult = await startJob(pageTarget, {
+        reason, requestTime, reviewImmediately, interface: via, immediate: true
+      });
       // If it was created:
       if (startResult.result === 'ordered') {
         const {page: jobPage, reportID} = startResult;
@@ -352,6 +381,9 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
     (testRequests[page.url] ??= []).push({
       id: getRequestID(testRequests),
       timeStamp: getNowStamp(),
+      requestTime,
+      reviewImmediately,
+      interface: via,
       target: pageTarget,
       reason,
       referred,
@@ -383,7 +415,13 @@ export const approveTestRequest = (
   if (!request) {
     return {result: 'noRequest'};
   }
-  const result = await startJob(request.target, request.reason);
+  const result = await startJob(request.target, {
+    reason: request.reason,
+    requestTime: request.requestTime ?? null,
+    reviewImmediately: request.reviewImmediately ?? null,
+    interface: request.interface ?? null,
+    immediate: false
+  });
   // If a job was created:
   if (result.result === 'ordered') {
     delete testRequests[url];

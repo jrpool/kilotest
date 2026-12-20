@@ -381,19 +381,62 @@ test('createJob writes a job with the names and identifiers of the page', async 
   await withDB(async () => {
     const jobID = await createJob({
       siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
-    }, reason);
+    }, {reason, requestTime: '2026-12-20T22:45:07Z', reviewImmediately: true, interface: 'MCP', immediate: true});
     assert.match(jobID, /^\d{6}T\d{4}-[0-9a-z]{3}$/);
     const job = readJob(jobID);
     assert.equal(job.id, jobID);
     assert.equal(job.creationTimeStamp, jobID.slice(0, 11));
-    assert.deepEqual(job.sources, {
+    const {approvalTime, ...otherSources} = job.sources;
+    assert.match(approvalTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.deepEqual(otherSources, {
       application: 'Kilotest',
       siteID: 's-fixtur',
       pageID: 'p-mixedout',
       siteName: 'Fixture Site',
       pageName: 'Mixed Outcomes',
-      reason
+      reason,
+      requestTime: '2026-12-20T22:45:07Z',
+      reviewImmediately: true,
+      interface: 'mcp',
+      assignmentTime: null
     });
+  });
+});
+test('jobs record when and how their requests were made and approved', async () => {
+  await withDB(async () => {
+    // An immediately approved request.
+    const ordered = await submitTestRequest({
+      target: {siteID: 's-fixtur', pageName: 'immediate', url: 'https://example.com/immediate'}, reason, reviewImmediately: true, via: 'API'
+    });
+    const immediateSources = readJob((ordered as Extract<SubmitResult, {result: 'ordered'}>).reportID).sources;
+    assert.match(immediateSources.requestTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.match(immediateSources.approvalTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.equal(immediateSources.reviewImmediately, true);
+    assert.equal(immediateSources.interface, 'api');
+    assert.equal(immediateSources.assignmentTime, null);
+    // A request approved by a manager keeps its request time.
+    const url = 'https://example.com/managed';
+    await submitTestRequest({target: {siteID: 's-fixtur', pageName: 'managed', url}, reason, reviewImmediately: false, via: 'web'});
+    const [request] = readRequests()[url] ?? [];
+    assert.match(request?.requestTime ?? '', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    const approved = await approveTestRequest(url, request?.id ?? '');
+    const managedSources = readJob((approved as Extract<SubmitResult, {result: 'ordered'}>).reportID).sources;
+    assert.equal(managedSources.requestTime, request?.requestTime);
+    assert.equal(managedSources.reviewImmediately, false);
+    assert.equal(managedSources.interface, 'web');
+    // A request saved before these facts were recorded yields nulls.
+    const legacyURL = 'https://example.com/legacy';
+    fs.writeFileSync(testRequestsPath(), getJSON({[legacyURL]: [{
+      id: 'q-legacy', timeStamp: '261201T0000', target: {siteID: 's-fixtur', pageName: 'legacy', url: legacyURL},
+      reason, referred: false, possibleDuplicates: [], similarSites: []
+    }]}));
+    const legacy = await approveTestRequest(legacyURL, 'q-legacy');
+    const legacySources = readJob((legacy as Extract<SubmitResult, {result: 'ordered'}>).reportID).sources;
+    assert.deepEqual(
+      [legacySources.requestTime, legacySources.reviewImmediately, legacySources.interface],
+      [null, null, null]
+    );
+    assert.match(legacySources.approvalTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   });
 });
 test('describeRefusal and describePageError explain every refusal', () => {

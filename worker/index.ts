@@ -15,6 +15,7 @@ import {
   errorMessage,
   getJobNames,
   getJSON,
+  getNowTime,
   getObject,
   getPreventions,
   getReportPath,
@@ -207,8 +208,9 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       }
       // Otherwise, i.e. if the job's target is still allowed:
       else {
-        // Add the public worker name to the job, in a property Testaro does not read or alter.
+        // Add the public worker name and the assignment time to the job, in properties Testaro does not read or alter.
         firstJob.sources.worker = workerName;
+        firstJob.sources.assignmentTime = getNowTime();
         console.log(
           `Job ${firstJob.id} (${firstJob.target.what}) is being sent to the worker.`
         );

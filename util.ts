@@ -392,6 +392,8 @@ export const getTimeStamp = (date: Date): string => {
 export const getNowStamp = (): string => {
   return getTimeStamp(new Date());
 };
+// Returns the current time in the ISO 8601 format with second precision, such as 2026-12-20T22:45:07Z.
+export const getNowTime = (): string => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 // Returns a text with white space trimmed and each internal run of it reduced to one space.
 export const normalizeSpace = (text: string): string => text.replace(/\s+/g, ' ').trim();
 // Converts a string to a plain-text 1-line ASCII string.

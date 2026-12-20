@@ -1968,6 +1968,10 @@ test('POST /worker/report with a claimed job but an unusable report returns an e
   // The report should not have been recorded.
   const reportExists = await fs.access(reportPath).then(() => true).catch(() => false);
   assert.equal(reportExists, false, 'Unusable report should not be saved');
+  // The report is saved for diagnosis in the unusable-reports directory.
+  const unusablePath = path.join(fixtureDBDir, 'unusableReports', `${jobID}.json`);
+  assert.ok(await fs.access(unusablePath).then(() => true).catch(() => false), 'Report should be saved for diagnosis');
+  await fs.unlink(unusablePath);
   // Wait for the async rename to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
   // The job should have been reclassified as failed rather than left claimed.
@@ -1979,7 +1983,7 @@ test('POST /worker/report with a claimed job but an unusable report returns an e
   await fs.unlink(failedJobPath).catch(() => {});
 });
 
-test('POST /worker/report with a report of an aborted job does not save it and fails the job without a retry', {timeout: 500}, async () => {
+test('POST /worker/report with a report of an aborted job saves it only for diagnosis and fails the job without a retry', {timeout: 500}, async () => {
   // Use a unique job ID that does not conflict with existing fixtures.
   const jobID = '990101T0005-abo';
   const reportPath = path.join(fixtureDBDir, 'reports', `${jobID}.json`);
@@ -2027,6 +2031,10 @@ test('POST /worker/report with a report of an aborted job does not save it and f
   // The report should not have been recorded.
   const reportExists = await fs.access(reportPath).then(() => true).catch(() => false);
   assert.equal(reportExists, false, 'Report of an aborted job should not be saved');
+  // The report is saved for diagnosis in the unusable-reports directory.
+  const unusablePath = path.join(fixtureDBDir, 'unusableReports', `${jobID}.json`);
+  assert.ok(await fs.access(unusablePath).then(() => true).catch(() => false), 'Report should be saved for diagnosis');
+  await fs.unlink(unusablePath);
   // Wait for the async rename to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
   // The job should have been reclassified as failed rather than left claimed or requeued.
@@ -2079,6 +2087,10 @@ test('POST /worker/report with an unusable report fails the job without a retry'
   // The report should not have been recorded.
   const reportExists = await fs.access(reportPath).then(() => true).catch(() => false);
   assert.equal(reportExists, false, 'Unusable report should not be saved');
+  // The report is saved for diagnosis in the unusable-reports directory.
+  const unusablePath = path.join(fixtureDBDir, 'unusableReports', `${jobID}.json`);
+  assert.ok(await fs.access(unusablePath).then(() => true).catch(() => false), 'Report should be saved for diagnosis');
+  await fs.unlink(unusablePath);
   // Wait for the async move to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
   // The job should have been reclassified as failed rather than left claimed or requeued.
@@ -2127,6 +2139,10 @@ test('POST /worker/report with an unusable report fails a job lacking a browser 
   // The report should not have been recorded.
   const reportExists = await fs.access(reportPath).then(() => true).catch(() => false);
   assert.equal(reportExists, false, 'Unusable report should not be saved');
+  // The report is saved for diagnosis in the unusable-reports directory.
+  const unusablePath = path.join(fixtureDBDir, 'unusableReports', `${jobID}.json`);
+  assert.ok(await fs.access(unusablePath).then(() => true).catch(() => false), 'Report should be saved for diagnosis');
+  await fs.unlink(unusablePath);
   // Wait for the async rename to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
   // The job should have been moved to failed, since a defective job cannot be retried.
@@ -2180,6 +2196,10 @@ test('POST /worker/report with a report on a disallowed target rejects it and re
     // The report should not have been recorded.
     const reportExists = await fs.access(reportPath).then(() => true).catch(() => false);
     assert.equal(reportExists, false, 'Report on a disallowed target should not be saved');
+    // The report is saved for diagnosis in the unusable-reports directory.
+    const unusablePath = path.join(fixtureDBDir, 'unusableReports', `${jobID}.json`);
+    assert.ok(await fs.access(unusablePath).then(() => true).catch(() => false), 'Report should be saved for diagnosis');
+    await fs.unlink(unusablePath);
     // Wait for the async rename to complete.
     await new Promise<void>(resolve => setTimeout(resolve, 100));
     // The job should have been reclassified as failed rather than left claimed.

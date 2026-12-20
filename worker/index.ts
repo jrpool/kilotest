@@ -24,6 +24,7 @@ import {
   isReportID,
   jobsPath,
   type UsableReport,
+  unusableReportsPath,
   writeFileWhole
 } from '../util.ts';
 import {getReportDefects} from '../reportSchema.ts';
@@ -242,6 +243,13 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
     }
   }
 });
+// Saves a report that Kilotest cannot use in the unusable-reports directory, for diagnosis, and returns the path of the saved file.
+const saveUnusableReport = async (report: Partial<Report>, reportID: string): Promise<string> => {
+  await fs.mkdir(unusableReportsPath(), {recursive: true});
+  const reportPath = path.join(unusableReportsPath(), `${reportID}.json`);
+  await writeFileWhole(reportPath, getJSON(report));
+  return reportPath;
+};
 // Alerts a manager if a report records any prevented test acts, since a
 // prevention means an engine did not test the page and may indicate a
 // correctable failure (e.g. edge protection blocking the engine, or an engine
@@ -319,11 +327,13 @@ export const handleWorkerRequest = async (
         // at submission time):
         if (!(await isAllowedReport(reportObj))) {
           console.error(`ERROR: Report ${id} from worker ${workerName} is on a disallowed target`);
+          // Save the report for diagnosis, never for publication.
+          const savedPath = await saveUnusableReport(reportObj, id);
           // Alert a manager, since this indicates an attempted or accidental SSRF
           // rather than an ordinary usability problem with the report.
           await sendAlert(
             'Kilotest: report on disallowed target rejected',
-            `Job ${id} from worker ${workerName} resulted in a visit to a target this deployment does not allow (e.g. a private, loopback, or link-local address), possibly via a redirect. The report was discarded and the job was reclassified as failed.`
+            `Job ${id} from worker ${workerName} resulted in a visit to a target this deployment does not allow (e.g. a private, loopback, or link-local address), possibly via a redirect. The report was saved for diagnosis in ${savedPath} and the job was reclassified as failed.`
           );
           // The job is reclassified as failed without a retry under another
           // browser type, because its browser already navigated to the
@@ -338,10 +348,12 @@ export const handleWorkerRequest = async (
         else if (reportObj.jobData?.aborted) {
           const abortMessage = reportObj.jobData.abortMessage || 'no reason given';
           console.error(`ERROR: Report ${id} from worker ${workerName} is from an aborted job (${abortMessage})`);
+          // Save the report for diagnosis.
+          const savedPath = await saveUnusableReport(reportObj, id);
           // Alert a manager, since the requester will get no report.
           await sendAlert(
             'Kilotest: aborted job failed',
-            `Job ${id} (${description}) from worker ${workerName} was aborted (${abortMessage}). The report was discarded and the job was reclassified as failed.`
+            `Job ${id} (${description}) from worker ${workerName} was aborted (${abortMessage}). The report was saved for diagnosis in ${savedPath} and the job was reclassified as failed.`
           );
           // The job is reclassified as failed without a retry under another browser
           // type, because Testaro aborts a job only when the job is invalid or when
@@ -383,10 +395,12 @@ export const handleWorkerRequest = async (
         // Otherwise, i.e. if the report is not usable by Kilotest:
         else {
           console.error(`ERROR: Report ${id} from worker ${workerName} is not usable (${reportDefects})`);
+          // Save the report for diagnosis.
+          const savedPath = await saveUnusableReport(reportObj, id);
           // Alert a manager, since an assigned job should never produce an unusable report.
           await sendAlert(
             'Kilotest: unusable report received',
-            `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The job was reclassified as failed instead of being recorded. Defects of the report:\n${reportDefects}`
+            `Job ${id} from worker ${workerName} produced a report that Kilotest cannot use. The report was saved for diagnosis in ${savedPath} and the job was reclassified as failed. Defects of the report:\n${reportDefects}`
           );
           // The job is reclassified as failed without a retry under another browser
           // type, because a report that deviates from the schema is structurally

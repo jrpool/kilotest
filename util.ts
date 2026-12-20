@@ -1240,10 +1240,10 @@ export const awaitJob = async (reportID: string): Promise<AwaitJobResult> => {
     const isOfJob = (fileName: string) => fileName === jobFileName
     || getParentJobID(fileName.replace(/\.json$/, '')) === reportID;
     const isOfShard = (fileName: string) => fileName !== jobFileName && isOfJob(fileName);
-    // A job fails when it or any of its shards fails.
+    // A job fails when it or any of its shards fails, or when its report, as merged from its shards' reports, is unusable.
     if (
       jobNames.failed.some(isOfJob)
-      || (await readdirOrCreate(unusableReportsPath(), 'Unusable-reports directory')).some(isOfShard)
+      || (await readdirOrCreate(unusableReportsPath(), 'Unusable-reports directory')).some(isOfJob)
     ) {
       return 'failed';
     }

@@ -23,6 +23,8 @@ import {
   isAllowedReport,
   isReportID,
   jobsPath,
+  readdirOrCreate,
+  reportShardsPath,
   type UsableReport,
   unusableReportsPath,
   writeFileWhole
@@ -33,7 +35,7 @@ import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
 import {removeOrphans} from '../testRequests.ts';
 import {recordJobRequest} from '../workerActivity.ts';
-import {parseShardID} from '../shard.ts';
+import {getShardID, mergeShardReports, parseShardID} from '../shard.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -47,6 +49,8 @@ export const queuePath = () => path.join(jobsPath(), 'queue');
 export const claimedPath = () => path.join(jobsPath(), 'claimed');
 export const failedPath = () => path.join(jobsPath(), 'failed');
 const jobLock = createLock();
+// Lock serializing the receipt of report shards, so that the reports of shards that arrive simultaneously are merged exactly once.
+const shardLock = createLock();
 
 // TYPES
 
@@ -275,6 +279,66 @@ const alertOnPreventions = async (
     );
   }
 };
+// Annotates and saves a usable report, checks the monetary balances, and alerts a manager if the report records any prevented test acts.
+const saveReport = async (report: UsableReport, reportID: string, workerName: string): Promise<void> => {
+  // Annotate the report before it is ever written, rather than writing it,
+  // reading it back, annotating that copy, and writing it again: the read-back
+  // could fail even though the just-written report is fine.
+  await annotateReportObject(report);
+  await writeFileWhole(getReportPath(reportID), getJSON(report));
+  console.log(`Testaro report ${reportID} was annotated and saved`);
+  // Check the monetary balances and send alerts if nearing exhaustion.
+  await checkBalancesForAlerts(report);
+  // Alert a manager if the report records any prevented test acts.
+  await alertOnPreventions(report, reportID, workerName);
+};
+// Receives the usable report of a shard of a job (see docs/decisions/016-sharding.md): deletes the shard's job and, if the reports of all the other shards of the job are in the report-shards directory, merges them with this one into the report of the job, which is processed like an unsharded report, and deletes them; otherwise saves this one there.
+const receiveReportShard = async (
+  report: UsableReport, shardID: string, workerName: string, response: ServerResponse
+): Promise<void> => {
+  const {jobID, m, n} = parseShardID(shardID)!;
+  await shardLock(async () => {
+    await fs.unlink(path.join(claimedPath(), `${shardID}.json`));
+    const heldNames = new Set(await readdirOrCreate(reportShardsPath(), 'Report-shards directory'));
+    const siblingIDs = Array.from({length: n}, (_, index) => getShardID(jobID, index + 1, n))
+    .filter(id => id !== shardID);
+    // If the report of any other shard is missing, save this one to await it.
+    if (siblingIDs.some(id => !heldNames.has(`${id}.json`))) {
+      await writeFileWhole(path.join(reportShardsPath(), `${shardID}.json`), getJSON(report));
+      console.log(`Testaro report ${shardID} (shard ${m} of ${n}) was received from worker ${workerName} and saved to await the other shards`);
+      return;
+    }
+    // Otherwise, merge the reports of all the shards, in index order.
+    const shards: UsableReport[] = [];
+    for (let index = 1; index <= n; index++) {
+      shards.push(index === m
+        ? report
+        : await getObject(path.join(reportShardsPath(), `${getShardID(jobID, index, n)}.json`)) as UsableReport);
+    }
+    const merged = mergeShardReports(shards, jobID) as UsableReport;
+    const defects = getReportDefects(merged);
+    // If the merged report is usable, process it like an unsharded report.
+    if (!defects) {
+      await saveReport(merged, jobID, String(merged.sources?.worker ?? workerName));
+      console.log(`Testaro report ${jobID} was merged from ${n} shards`);
+    }
+    // Otherwise, save it for diagnosis and alert a manager.
+    else {
+      const savedPath = await saveUnusableReport(merged, jobID);
+      await sendAlert(
+        'Kilotest: unusable merged report',
+        `The reports of the ${n} shards of job ${jobID} (${report.target.what}) were usable, but their merged report is not. It was saved for diagnosis in ${savedPath}. Defects of the report:\n${defects}`
+      );
+    }
+    // Delete the reports of the other shards.
+    for (const id of siblingIDs) {
+      await fs.unlink(path.join(reportShardsPath(), `${id}.json`));
+    }
+  });
+  // Acknowledge receipt.
+  response.setHeader('content-type', 'application/json; charset=utf-8');
+  response.end(JSON.stringify({status: 'ok'}));
+};
 // Handles a POST request to the worker interface: /worker/job requests a job
 // assignment and /worker/report submits a report.
 export const handleWorkerRequest = async (
@@ -375,17 +439,13 @@ export const handleWorkerRequest = async (
           const usableReport = reportObj as UsableReport;
           // Replace the sources of the report with those of the job, which Kilotest wrote, with the public worker name, discarding any property that the worker added, such as sources.agent, which Testaro's netWatch sets to the worker ID, a credential that must not be published.
           usableReport.sources = {...(claimedJob as ManagedJob).sources, worker: workerName};
-          // Annotate the report before it is ever written, rather than writing it,
-          // reading it back, annotating that copy, and writing it again: the read-back
-          // could fail even though the just-written report is fine.
-          await annotateReportObject(usableReport);
-          // Save the annotated report.
-          await writeFileWhole(getReportPath(id), getJSON(usableReport));
-          console.log(`Testaro report ${id} was annotated and saved`);
-          // Check the monetary balances and send alerts if nearing exhaustion.
-          await checkBalancesForAlerts(usableReport);
-          // Alert a manager if the report records any prevented test acts.
-          await alertOnPreventions(usableReport, id, workerName);
+          // If the report is of a shard, hold it or merge it with the held reports of the other shards of its job.
+          if (parseShardID(id)) {
+            await receiveReportShard(usableReport, id, workerName, response);
+            return;
+          }
+          // Annotate and save the report.
+          await saveReport(usableReport, id, workerName);
           // Delete the job.
           await fs.unlink(path.join(claimedPath(), `${id}.json`));
           console.log(`Completed job ${id} deleted`);

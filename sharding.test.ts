@@ -88,10 +88,10 @@ test('awaitJob follows the shards of a sharded job', async () => {
       fs.rmSync(path.join(unusableReportsPath(), `${jobID}-1of2.json`));
       writeShard(jobDir('failed'), 1);
       assert.equal(await awaitJob(jobID), 'failed');
-      // An unusable report of an unsharded job with the same ID is not a shard and does not fail it.
+      // So does an unusable merged report.
       fs.rmSync(path.join(jobDir('failed'), `${jobID}-1of2.json`));
       fs.writeFileSync(path.join(unusableReportsPath(), `${jobID}.json`), '{}');
-      assert.equal(await awaitJob(jobID), 'timedOut');
+      assert.equal(await awaitJob(jobID), 'failed');
     }
     finally {
       if (savedTimeout === undefined) {

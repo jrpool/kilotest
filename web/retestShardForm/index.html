@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    __head__
+    <meta name="keywords" content="job,shard,retest,accessibility,a11y">
+    <title>Retest failed shards | Kilotest</title>
+  </head>
+  <body class="styled">
+    __header__
+    <main class="page">
+      <h1>Retest failed shards</h1>
+__notice__
+      <p>__intro__</p>
+      <form action="/retestShardForm.html" method="post">
+        <fieldset>
+          <legend>Jobs</legend>
+__jobs__
+        </fieldset>
+        <p><label><input type="checkbox" name="wholeJob" __disabled__> Discard all shards and retest whole job</label></p>
+        <p><label>
+          Authorization code: <input size="3" minlength="3" maxlength="3" name="authCode" required __disabled__>
+        </label></p>
+        <p><button type="submit" __disabled__>Submit</button></p>
+      </form>
+    </main>
+    __footer__
+  </body>
+</html>

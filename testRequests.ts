@@ -194,9 +194,14 @@ export type JobOrigin = {
   reason: string;
   requestTime: string | null;
   reviewImmediately: boolean | null;
-  interface: RequestInterface | null;
+  // The interface, as a request names it or as a job's sources record it.
+  interface: RequestInterface | Lowercase<RequestInterface> | null;
   // Whether the job was approved immediately on request.
   immediate: boolean;
+  // When the request was approved, if not now, as when a manager retests a job (see docs/decisions/016-sharding.md).
+  approvalTime?: string | null;
+  // A manager's intervention that created the job, if any.
+  intervention?: Record<string, unknown>;
 };
 // Creates a job to test a registered page, queues it whole or as shards, and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
 export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promise<string> => {
@@ -220,8 +225,9 @@ export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promis
     requestTime: origin.requestTime,
     reviewImmediately: origin.reviewImmediately,
     interface: origin.interface?.toLowerCase() ?? null,
-    approvalTime: getNowTime(),
-    assignmentTime: null
+    approvalTime: origin.approvalTime === undefined ? getNowTime() : origin.approvalTime,
+    assignmentTime: null,
+    ...(origin.intervention ? {intervention: origin.intervention} : {})
   };
   // If the job was approved immediately, at least 2 workers are active, and the job specifies its shards, shard it (see docs/decisions/016-sharding.md), queueing the shards in index order; otherwise queue the job whole.
   const shards = origin.immediate && getActiveWorkerCount() >= 2 && job.sources.shardStarts !== undefined

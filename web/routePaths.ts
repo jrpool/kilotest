@@ -11,6 +11,7 @@ export const webRoutePaths = {
     '/index.html'
   ],
   POST: [
+    '/abandonShardForm.html',
     '/ai0BalanceForm.html',
     '/deleteNotesForm.html',
     '/expungeReportsForm.html',
@@ -18,6 +19,7 @@ export const webRoutePaths = {
     '/metrics.html',
     '/pruneReportsForm.html',
     '/reregisterForm.html',
+    '/retestShardForm.html',
     '/rewindReportsForm.html',
     '/showHiddenReportsForm.html',
     '/tutorialAIComment.html',

@@ -32,6 +32,7 @@ import {answer as home} from './home/index.ts';
 import {answer as privacy} from './privacy/index.ts';
 import {answer as terms} from './terms/index.ts';
 import {answer as tutorialAI, handleComment as handleTutorialAIComment} from './tutorialAI/index.ts';
+import {answer as abandonShardForm} from './abandonShardForm/index.ts';
 import {answer as aboutExemplars} from './aboutExemplars/index.ts';
 import {answer as ai0BalanceForm} from './ai0BalanceForm/index.ts';
 import {answer as blog} from './blog/index.ts';
@@ -62,6 +63,7 @@ import {answer as requestRetestPage} from './requestRetest/index.ts';
 import {answer as requestRetestForm} from './requestRetestForm/index.ts';
 import {answer as requestNewTestPage} from './requestNewTest/index.ts';
 import {answer as requestNewTestForm} from './requestNewTestForm/index.ts';
+import {answer as retestShardForm} from './retestShardForm/index.ts';
 import {answer as rewindReportsForm} from './rewindReportsForm/index.ts';
 import {answer as showHiddenReportsForm} from './showHiddenReportsForm/index.ts';
 import {answer as unhideReportForm} from './unhideReportForm/index.ts';
@@ -88,6 +90,7 @@ type PageHandler = (...args: any[]) => Promise<AnswerData>;
 const answer: {
   aboutExemplars: PageHandler;
   accessibility: PageHandler;
+  abandonShardForm: PageHandler;
   ai0BalanceForm: PageHandler;
   blog: PageHandler;
   deleteNotesForm: PageHandler;
@@ -121,6 +124,7 @@ const answer: {
   requestRetestForm: PageHandler;
   requestNewTest: PageHandler;
   requestNewTestForm: PageHandler;
+  retestShardForm: PageHandler;
   rewindReportsForm: PageHandler;
   showHiddenReportsForm: PageHandler;
   terms: PageHandler;
@@ -129,6 +133,7 @@ const answer: {
 } = {
   aboutExemplars,
   accessibility,
+  abandonShardForm,
   ai0BalanceForm,
   blog,
   deleteNotesForm,
@@ -162,6 +167,7 @@ const answer: {
   requestRetestForm,
   requestNewTest: requestNewTestPage,
   requestNewTestForm,
+  retestShardForm,
   rewindReportsForm,
   showHiddenReportsForm,
   terms,
@@ -172,7 +178,9 @@ const answer: {
 // metrics category instead of pageViews, since they are the maintainer operating
 // Kilotest rather than the usage the observability plan's questions are about.
 const managerPages = new Set([
+  'abandonShardForm',
   'enqueueForm',
+  'retestShardForm',
   'reannotateForm',
   'pruneReportsForm',
   'rewindReportsForm',
@@ -192,6 +200,8 @@ const managerPages = new Set([
 // governs POST dispatch for all of these pages, and GET dispatch for all except
 // unhideReportForm (see noDirectGetPages below).
 const selfSubmittingManagerPages = new Set([
+  'abandonShardForm',
+  'retestShardForm',
   'pruneReportsForm',
   'rewindReportsForm',
   'expungeReportsForm',

@@ -25,6 +25,7 @@ import {
 } from './testRequests.ts';
 import type {SubmitResult, TestRequests} from './testRequests.ts';
 import {getJSON, jobsPath, testRequestsPath} from './util.ts';
+import {forgetJobRequests, recordJobRequest} from './workerActivity.ts';
 
 // CONSTANTS
 
@@ -395,11 +396,61 @@ test('createJob writes a job with the names and identifiers of the page', async 
       siteName: 'Fixture Site',
       pageName: 'Mixed Outcomes',
       reason,
+      shardStarts: ['wave'],
       requestTime: '2026-12-20T22:45:07Z',
       reviewImmediately: true,
       interface: 'mcp',
       assignmentTime: null
     });
+  });
+});
+test('createJob shards an immediately approved job when at least 2 workers are active', async () => {
+  await withDB(async () => {
+    const page = {
+      siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
+    };
+    const origin = {reason, requestTime: null, reviewImmediately: true, interface: 'API' as const, immediate: true};
+    const queued = () => fs.readdirSync(path.join(jobsPath(), 'queue')).sort();
+    const clearQueue = () => queued().forEach(name => fs.rmSync(path.join(jobsPath(), 'queue', name)));
+    forgetJobRequests();
+    try {
+      // With fewer than 2 active workers, the job is queued whole.
+      recordJobRequest('Worker One');
+      const wholeID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${wholeID}.json`]);
+      clearQueue();
+      // With 2 active workers, an immediately approved job is queued as shards, in index order.
+      recordJobRequest('Worker Two');
+      const shardedID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${shardedID}-1of2.json`, `${shardedID}-2of2.json`]);
+      const [first, second] = queued().map(name => readJob(name.slice(0, -5)));
+      assert.deepEqual([first.id, second.id], [`${shardedID}-1of2`, `${shardedID}-2of2`]);
+      assert.deepEqual(first.acts.map((act: {which: string}) => act.which), ['testaro']);
+      assert.equal(second.acts.length, 12);
+      assert.equal(second.sources.pageID, 'p-mixedout');
+      clearQueue();
+      // A job not approved immediately is queued whole.
+      const managedID = await createJob(page, {...origin, immediate: false});
+      assert.deepEqual(queued(), [`${managedID}.json`]);
+      clearQueue();
+      // A job whose template specifies no shards is queued whole.
+      const template = fs.readFileSync(path.join(import.meta.dirname, 'job.json'), 'utf8');
+      const readFile = mock.method(fs.promises, 'readFile', async () => {
+        const unsharded = JSON.parse(template);
+        delete unsharded.sources.shardStarts;
+        return JSON.stringify(unsharded);
+      });
+      try {
+        const unshardedID = await createJob(page, origin);
+        assert.deepEqual(queued(), [`${unshardedID}.json`]);
+      }
+      finally {
+        readFile.mock.restore();
+      }
+    }
+    finally {
+      forgetJobRequests();
+    }
   });
 });
 test('jobs record when and how their requests were made and approved', async () => {

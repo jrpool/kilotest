@@ -147,7 +147,7 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       // Reclassify the job as failed. No report was produced, so Kilotest has no
       // evidence about the cause of the abandonment, and a blind retry under
       // another browser type would be a guess; diagnosis belongs to the Kilotest
-      // and Testaro logs and, if wanted, an explicit managerial requeue.
+      // and Testaro logs.
       if (!(job as ManagedJob).browserID) {
         await failDefectiveJob(claimedPath(), jobName, job as ManagedJob);
       }
@@ -190,8 +190,7 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
         // Reclassify the job as failed, instead of assigning it or leaving it
         // queued. A rejection that is transient (e.g. an intermittent reset by
         // the edge protection of the target) is not retried automatically, since
-        // Kilotest has no evidence that another attempt would fare differently;
-        // a manager can requeue the job once the cause is corrected.
+        // Kilotest has no evidence that another attempt would fare differently.
         if (!firstJob.browserID) {
           await failDefectiveJob(queuePath(), oldestJobName, firstJob);
         }

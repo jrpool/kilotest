@@ -22,7 +22,8 @@ import {
   isAllowedReport,
   isReportID,
   jobsPath,
-  type UsableReport
+  type UsableReport,
+  writeFileWhole
 } from '../util.ts';
 import {getReportDefects} from '../reportSchema.ts';
 import {sendAlert} from '../alerts.ts';
@@ -220,7 +221,7 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
         = `and job ${firstJob.id} (${firstJob.target.what}) was assigned to the worker`;
         console.log(`${messageStart}${messageEnd}`);
         // Save the job in the claimed-jobs directory.
-        await fs.writeFile(
+        await writeFileWhole(
           path.join(claimedPath(), oldestJobName), getJSON(firstJob)
         );
         // Delete it from the queue.
@@ -361,7 +362,7 @@ export const handleWorkerRequest = async (
           // could fail even though the just-written report is fine.
           await annotateReportObject(usableReport);
           // Save the annotated report.
-          await fs.writeFile(getReportPath(id), getJSON(usableReport));
+          await writeFileWhole(getReportPath(id), getJSON(usableReport));
           console.log(`Testaro report ${id} was annotated and saved`);
           // Check the monetary balances and send alerts if nearing exhaustion.
           await checkBalancesForAlerts(usableReport);

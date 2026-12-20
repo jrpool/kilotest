@@ -14,9 +14,9 @@ import {
   isValidAuthCode,
   populateTemplate,
   readdirOrCreate,
-  reportsPath
+  reportsPath,
+  writeFileWhole
 } from '../../util.ts';
-import fs from 'node:fs/promises';
 
 // FUNCTIONS
 
@@ -45,7 +45,7 @@ export const answer = async (authCode: string) => {
         // Otherwise, i.e. if it succeeded, reannotate it in place.
         await annotateReportObject(report);
         // Save the reannotated report.
-        await fs.writeFile(getReportPath(reportID), getJSON(report));
+        await writeFileWhole(getReportPath(reportID), getJSON(report));
       }
     }
     // Otherwise, i.e. if it failed:

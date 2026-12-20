@@ -337,6 +337,21 @@ export const getJobsData = async (category: 'queue' | 'claimed'): Promise<{pageI
 };
 // Returns the JSON stringification of an object, with a final newline.
 export const getJSON = (object: unknown): string => `${JSON.stringify(object, null, 2)}\n`;
+// Path of the directory of files being written, each of which is moved into place once complete.
+export const writingPath = (): string => path.join(dbPath(), 'writing');
+// Writes a file by writing a temporary file in the writing directory and then moving it into place, so that a reader never finds the file empty or partly written and a listing of the file's directory never includes the temporary file. The writing directory is in the data directory, so that the move is within one file system and therefore atomic.
+export const writeFileWhole = async (filePath: string, content: string): Promise<void> => {
+  await fs.mkdir(writingPath(), {recursive: true});
+  const tempPath = path.join(writingPath(), `${path.basename(filePath)}.${process.pid}.${crypto.randomUUID()}`);
+  await fs.writeFile(tempPath, content);
+  try {
+    await fs.rename(tempPath, filePath);
+  }
+  catch (error: unknown) {
+    await fs.rm(tempPath, {force: true});
+    throw error;
+  }
+};
 // Returns the message of an error, or its string representation if it is not an Error instance.
 export const errorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error);
 // Returns an object from a JSON file. A missing, unreadable, or non-JSON file should never

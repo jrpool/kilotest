@@ -32,7 +32,8 @@ import {
   minifyURL,
   readdirOrCreate,
   reportsPath,
-  testRequestsPath
+  testRequestsPath,
+  writeFileWhole
 } from './util.ts';
 
 // TYPES
@@ -190,7 +191,7 @@ export const createJob = async (page: RegisteredPage, reason: string): Promise<s
   job.target.url = page.url;
   const {siteID, pageID, siteName, pageName} = page;
   job.sources = {...job.sources, siteID, pageID, siteName, pageName, reason};
-  await fs.writeFile(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
+  await writeFileWhole(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
   console.log(`Job ${jobName} created for ${job.target.what}`);
   return jobName;
 };

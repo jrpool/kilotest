@@ -32,6 +32,7 @@ import {sendAlert} from '../alerts.ts';
 import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
 import {removeOrphans} from '../testRequests.ts';
+import {recordJobRequest} from '../workerActivity.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -119,6 +120,8 @@ const getAuthorizedWorkerName = (request: IncomingMessage) => {
 };
 // Processes a job request from a Testaro worker.
 const processJobRequest = async (request: IncomingMessage, response: ServerResponse, workerName: string) => jobLock(async () => {
+  // Record the request, which shows that the worker is active.
+  recordJobRequest(workerName);
   let clean = true;
   const messageStart = `Testaro worker ${workerName} requested a job, `;
   const jobNames = await getJobNames();

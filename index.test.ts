@@ -40,6 +40,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import * as indexModule from './index.ts';
+import {getActiveWorkerCount} from './workerActivity.ts';
 const {requestHandler, routes, serveError, startServer, runIfMain, isPathAllowed, getAbuseError} = indexModule;
 
 // CONSTANTS
@@ -1598,6 +1599,8 @@ test('POST /worker/job with a queued job assigns it to the worker', {timeout: 50
   assert.equal(body.id, '260101T0000-mix');
   assert.equal(body.sources.worker, 'Worker One');
   assert.match(body.sources.assignmentTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+  // The request shows that the worker is active.
+  assert.ok(getActiveWorkerCount() >= 1);
   // Wait for the async unlink to complete.
   await new Promise<void>(resolve => setTimeout(resolve, 100));
   // The job should have been moved from queue to claimed.

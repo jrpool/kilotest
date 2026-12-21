@@ -8,6 +8,7 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 
@@ -65,7 +66,9 @@ import {
   objectSort,
   testRequestsPath,
   reportsPath,
-  unusableReportsPath
+  unusableReportsPath,
+  writeFileWhole,
+  writingPath
 } from './util.ts';
 
 // TESTS
@@ -1823,4 +1826,25 @@ test('report extracts group reports by page identifier, not description, and omi
 test('getReportExtract includes the rule engines that tried to test', async () => {
   const extract = await getReportExtract('260101T0000-mix') as any;
   assert.deepEqual(extract.ruleEngineIDs, ['alfa', 'axe']);
+});
+
+test('writeFileWhole writes a file by moving a complete temporary file into place, and leaves no temporary file on failure', async () => {
+  const saved = process.env.DB_DIR;
+  const dbDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kilotest-write-'));
+  process.env.DB_DIR = dbDir;
+  try {
+    const filePath = path.join(dbDir, 'file.json');
+    await writeFileWhole(filePath, getJSON({a: 1}));
+    assert.deepEqual(await getObject(filePath), {a: 1});
+    assert.deepEqual(await fs.readdir(writingPath()), []);
+    await assert.rejects(writeFileWhole(path.join(dbDir, 'missing', 'file.json'), '{}'), /ENOENT/);
+    assert.deepEqual(await fs.readdir(writingPath()), []);
+  }
+  finally {
+    process.env.DB_DIR = saved;
+    if (saved === undefined) {
+      delete process.env.DB_DIR;
+    }
+    await fs.rm(dbDir, {recursive: true, force: true});
+  }
 });

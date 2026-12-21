@@ -11,6 +11,7 @@
 import {sendAlert} from './alerts.ts';
 import {rules as ruleSpecs} from 'testaro-issues';
 import type {Act, Report, StandardInstance} from './reportSchema.ts';
+import {getParentJobID} from './shard.ts';
 import {execFile} from 'node:child_process';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
@@ -37,6 +38,8 @@ export const hiddenReportsPath = (): string => path.join(dbPath(), 'hiddenReport
 // Path of the unusable-reports directory, where reports that fail the usability
 // checks are quarantined for a manager to repair or delete.
 export const unusableReportsPath = (): string => path.join(dbPath(), 'unusableReports');
+// Path of the directory of the reports of shards awaiting the reports of the other shards of their jobs (see docs/decisions/016-sharding.md).
+export const reportShardsPath = (): string => path.join(dbPath(), 'reportShards');
 // Path of the usage-metrics file.
 export const metricsPath = (): string => path.join(dbPath(), 'metrics.json');
 // IDs, names, and sponsors of Testaro rule engines.
@@ -302,12 +305,24 @@ export const getJobNames = async (): Promise<{queue: string[], claimed: string[]
 // disappears between the directory listing and the read of that specific file is
 // likewise a normal, recoverable condition (a worker completed or reclaimed that
 // job in the interim), so it is skipped rather than treated as defective.
+// A sharded job (see docs/decisions/016-sharding.md) counts once: as claimed if any of its shards is claimed, and otherwise as queued.
 export const getJobsData = async (category: 'queue' | 'claimed'): Promise<{pageID: string, url: string}[]> => {
   const jobsDir = path.join(jobsPath(), category);
-  const jobFileNames = (await getJobNames())[category];
-  // For each job in the category:
+  const jobNames = await getJobNames();
+  const getParent = (fileName: string) => getParentJobID(fileName.replace(/\.json$/, ''));
+  // Get the jobs that count as claimed.
+  const claimedJobIDs = new Set(jobNames.claimed.map(getParent));
+  const jobFileNames = category === 'claimed'
+    ? jobNames.claimed
+    : jobNames.queue.filter(fileName => !claimedJobIDs.has(getParent(fileName)));
+  // For each job in the category, counting each sharded job once:
   const data: {pageID: string, url: string}[] = [];
+  const countedJobIDs = new Set<string>();
   for (const jobFileName of jobFileNames) {
+    const jobID = getParent(jobFileName);
+    if (countedJobIDs.has(jobID)) {
+      continue;
+    }
     const jobPath = path.join(jobsDir, jobFileName);
     let jobData: string;
     try {
@@ -324,6 +339,7 @@ export const getJobsData = async (category: 'queue' | 'claimed'): Promise<{pageI
     try {
       const job = JSON.parse(jobData);
       const {sources, target} = job;
+      countedJobIDs.add(jobID);
       data.push({
         pageID: sources?.pageID ?? '',
         url: target.url
@@ -337,6 +353,21 @@ export const getJobsData = async (category: 'queue' | 'claimed'): Promise<{pageI
 };
 // Returns the JSON stringification of an object, with a final newline.
 export const getJSON = (object: unknown): string => `${JSON.stringify(object, null, 2)}\n`;
+// Path of the directory of files being written, each of which is moved into place once complete.
+export const writingPath = (): string => path.join(dbPath(), 'writing');
+// Writes a file by writing a temporary file in the writing directory and then moving it into place, so that a reader never finds the file empty or partly written and a listing of the file's directory never includes the temporary file. The writing directory is in the data directory, so that the move is within one file system and therefore atomic.
+export const writeFileWhole = async (filePath: string, content: string): Promise<void> => {
+  await fs.mkdir(writingPath(), {recursive: true});
+  const tempPath = path.join(writingPath(), `${path.basename(filePath)}.${process.pid}.${crypto.randomUUID()}`);
+  await fs.writeFile(tempPath, content);
+  try {
+    await fs.rename(tempPath, filePath);
+  }
+  catch (error: unknown) {
+    await fs.rm(tempPath, {force: true});
+    throw error;
+  }
+};
 // Returns the message of an error, or its string representation if it is not an Error instance.
 export const errorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error);
 // Returns an object from a JSON file. A missing, unreadable, or non-JSON file should never
@@ -377,6 +408,8 @@ export const getTimeStamp = (date: Date): string => {
 export const getNowStamp = (): string => {
   return getTimeStamp(new Date());
 };
+// Returns the current time in the ISO 8601 format with second precision, such as 2026-12-20T22:45:07Z.
+export const getNowTime = (): string => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 // Returns a text with white space trimmed and each internal run of it reduced to one space.
 export const normalizeSpace = (text: string): string => text.replace(/\s+/g, ' ').trim();
 // Converts a string to a plain-text 1-line ASCII string.
@@ -1203,10 +1236,21 @@ export const awaitJob = async (reportID: string): Promise<AwaitJobResult> => {
       return 'completed';
     }
     const jobNames = await getJobNames();
-    if (jobNames.failed.includes(jobFileName)) {
+    // Whether a file is the job's or one of its shards' (see docs/decisions/016-sharding.md).
+    const isOfJob = (fileName: string) => fileName === jobFileName
+    || getParentJobID(fileName.replace(/\.json$/, '')) === reportID;
+    const isOfShard = (fileName: string) => fileName !== jobFileName && isOfJob(fileName);
+    // A job fails when it or any of its shards fails, or when its report, as merged from its shards' reports, is unusable.
+    if (
+      jobNames.failed.some(isOfJob)
+      || (await readdirOrCreate(unusableReportsPath(), 'Unusable-reports directory')).some(isOfJob)
+    ) {
       return 'failed';
     }
-    if (jobNames.queue.includes(jobFileName) || jobNames.claimed.includes(jobFileName)) {
+    if (
+      [...jobNames.queue, ...jobNames.claimed].some(isOfJob)
+      || (await readdirOrCreate(reportShardsPath(), 'Report-shards directory')).some(isOfShard)
+    ) {
       return null;
     }
     // The identifier names neither a report nor a job anywhere in the pipeline.

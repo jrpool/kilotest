@@ -25,6 +25,7 @@ import {
 } from './testRequests.ts';
 import type {SubmitResult, TestRequests} from './testRequests.ts';
 import {getJSON, jobsPath, testRequestsPath} from './util.ts';
+import {forgetJobRequests, recordJobRequest} from './workerActivity.ts';
 
 // CONSTANTS
 
@@ -381,19 +382,112 @@ test('createJob writes a job with the names and identifiers of the page', async 
   await withDB(async () => {
     const jobID = await createJob({
       siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
-    }, reason);
+    }, {reason, requestTime: '2026-12-20T22:45:07Z', reviewImmediately: true, interface: 'MCP', immediate: true});
     assert.match(jobID, /^\d{6}T\d{4}-[0-9a-z]{3}$/);
     const job = readJob(jobID);
     assert.equal(job.id, jobID);
     assert.equal(job.creationTimeStamp, jobID.slice(0, 11));
-    assert.deepEqual(job.sources, {
+    const {approvalTime, ...otherSources} = job.sources;
+    assert.match(approvalTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.deepEqual(otherSources, {
       application: 'Kilotest',
       siteID: 's-fixtur',
       pageID: 'p-mixedout',
       siteName: 'Fixture Site',
       pageName: 'Mixed Outcomes',
-      reason
+      reason,
+      shardStarts: ['wave'],
+      requestTime: '2026-12-20T22:45:07Z',
+      reviewImmediately: true,
+      interface: 'mcp',
+      assignmentTime: null
     });
+  });
+});
+test('createJob shards an immediately approved job when at least 2 workers are active', async () => {
+  await withDB(async () => {
+    const page = {
+      siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
+    };
+    const origin = {reason, requestTime: null, reviewImmediately: true, interface: 'API' as const, immediate: true};
+    const queued = () => fs.readdirSync(path.join(jobsPath(), 'queue')).sort();
+    const clearQueue = () => queued().forEach(name => fs.rmSync(path.join(jobsPath(), 'queue', name)));
+    forgetJobRequests();
+    try {
+      // With fewer than 2 active workers, the job is queued whole.
+      recordJobRequest('Worker One');
+      const wholeID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${wholeID}.json`]);
+      clearQueue();
+      // With 2 active workers, an immediately approved job is queued as shards, in index order.
+      recordJobRequest('Worker Two');
+      const shardedID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${shardedID}-1of2.json`, `${shardedID}-2of2.json`]);
+      const [first, second] = queued().map(name => readJob(name.slice(0, -5)));
+      assert.deepEqual([first.id, second.id], [`${shardedID}-1of2`, `${shardedID}-2of2`]);
+      assert.deepEqual(first.acts.map((act: {which: string}) => act.which), ['testaro']);
+      assert.equal(second.acts.length, 12);
+      assert.equal(second.sources.pageID, 'p-mixedout');
+      clearQueue();
+      // A job not approved immediately is queued whole.
+      const managedID = await createJob(page, {...origin, immediate: false});
+      assert.deepEqual(queued(), [`${managedID}.json`]);
+      clearQueue();
+      // A job whose template specifies no shards is queued whole.
+      const template = fs.readFileSync(path.join(import.meta.dirname, 'job.json'), 'utf8');
+      const readFile = mock.method(fs.promises, 'readFile', async () => {
+        const unsharded = JSON.parse(template);
+        delete unsharded.sources.shardStarts;
+        return JSON.stringify(unsharded);
+      });
+      try {
+        const unshardedID = await createJob(page, origin);
+        assert.deepEqual(queued(), [`${unshardedID}.json`]);
+      }
+      finally {
+        readFile.mock.restore();
+      }
+    }
+    finally {
+      forgetJobRequests();
+    }
+  });
+});
+test('jobs record when and how their requests were made and approved', async () => {
+  await withDB(async () => {
+    // An immediately approved request.
+    const ordered = await submitTestRequest({
+      target: {siteID: 's-fixtur', pageName: 'immediate', url: 'https://example.com/immediate'}, reason, reviewImmediately: true, via: 'API'
+    });
+    const immediateSources = readJob((ordered as Extract<SubmitResult, {result: 'ordered'}>).reportID).sources;
+    assert.match(immediateSources.requestTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.match(immediateSources.approvalTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.equal(immediateSources.reviewImmediately, true);
+    assert.equal(immediateSources.interface, 'api');
+    assert.equal(immediateSources.assignmentTime, null);
+    // A request approved by a manager keeps its request time.
+    const url = 'https://example.com/managed';
+    await submitTestRequest({target: {siteID: 's-fixtur', pageName: 'managed', url}, reason, reviewImmediately: false, via: 'web'});
+    const [request] = readRequests()[url] ?? [];
+    assert.match(request?.requestTime ?? '', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    const approved = await approveTestRequest(url, request?.id ?? '');
+    const managedSources = readJob((approved as Extract<SubmitResult, {result: 'ordered'}>).reportID).sources;
+    assert.equal(managedSources.requestTime, request?.requestTime);
+    assert.equal(managedSources.reviewImmediately, false);
+    assert.equal(managedSources.interface, 'web');
+    // A request saved before these facts were recorded yields nulls.
+    const legacyURL = 'https://example.com/legacy';
+    fs.writeFileSync(testRequestsPath(), getJSON({[legacyURL]: [{
+      id: 'q-legacy', timeStamp: '261201T0000', target: {siteID: 's-fixtur', pageName: 'legacy', url: legacyURL},
+      reason, referred: false, possibleDuplicates: [], similarSites: []
+    }]}));
+    const legacy = await approveTestRequest(legacyURL, 'q-legacy');
+    const legacySources = readJob((legacy as Extract<SubmitResult, {result: 'ordered'}>).reportID).sources;
+    assert.deepEqual(
+      [legacySources.requestTime, legacySources.reviewImmediately, legacySources.interface],
+      [null, null, null]
+    );
+    assert.match(legacySources.approvalTime, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   });
 });
 test('describeRefusal and describePageError explain every refusal', () => {

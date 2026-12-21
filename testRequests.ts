@@ -8,6 +8,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {sendAlert} from './alerts.ts';
+import {getParentJobID, partitionJob} from './shard.ts';
+import {getActiveWorkerCount} from './workerActivity.ts';
 import {
   changeRegistry, getDomain, getHost, getPageTitle, getRegistry, getSiteKey, getSitePages, isPageError, normalizeName, planPage,
   registerPage
@@ -22,6 +24,7 @@ import {
   getJobsData,
   getJSON,
   getNowStamp,
+  getNowTime,
   getPlainText,
   getRandomString,
   getReportExtract,
@@ -31,8 +34,10 @@ import {
   jobsPath,
   minifyURL,
   readdirOrCreate,
+  reportShardsPath,
   reportsPath,
-  testRequestsPath
+  testRequestsPath,
+  writeFileWhole
 } from './util.ts';
 
 // TYPES
@@ -51,6 +56,10 @@ export type Checks = {possibleDuplicates: PossibleDuplicate[]; similarSites: Sim
 export type TestRequest = {
   id: string;
   timeStamp: string;
+  // When the request was submitted (ISO 8601, second precision), whether it asked for immediate review, and the interface it was submitted through; absent from requests saved before these were recorded.
+  requestTime?: string;
+  reviewImmediately?: boolean;
+  interface?: RequestInterface;
   target: PageTarget;
   reason: string;
   referred: boolean;
@@ -131,18 +140,21 @@ const getReportPageIDs = async (dirPath: string, label: string): Promise<string[
   }
   return pageIDs;
 };
-// Removes the orphans from the registry and returns the names of the removed pages and sites. An orphan page is one with no available or hidden report and no queued or claimed job (see docs/decisions/011-site-page-ontology.md) that no request awaiting approval identifies as a page to retest; it arises when the only report about a page is deleted or when every job to test a page fails. It is removed because it has no use and prevents any request to test the page: a request for a new test is refused because the site has a page with the name, and a request for a retest requires a report. An orphan site is one with no page; it is removed unless a request awaiting approval identifies it as the site of a new page. Managers have no other way to delete a registration, so they cannot delete one that a report needs. The removal runs under testRequestsLock, so that no page registered for a job that has not yet been created is taken for an orphan. If the reports, jobs, or requests cannot be read, nothing is removed.
+// Removes the orphans from the registry and returns the names of the removed pages and sites. An orphan page is one with no available or hidden report, no report shard awaiting the reports of its job's other shards, and no queued or claimed job (see docs/decisions/011-site-page-ontology.md) that no request awaiting approval identifies as a page to retest; it arises when the only report about a page is deleted or when every job to test a page fails. It is removed because it has no use and prevents any request to test the page: a request for a new test is refused because the site has a page with the name, and a request for a retest requires a report. An orphan site is one with no page; it is removed unless a request awaiting approval identifies it as the site of a new page. Managers have no other way to delete a registration, so they cannot delete one that a report needs. The removal runs under testRequestsLock, so that no page registered for a job that has not yet been created is taken for an orphan. If the reports, jobs, or requests cannot be read, nothing is removed.
 export const removeOrphans = (): Promise<{pages: string[]; sites: string[]}> => testRequestsLock(
   async (): Promise<{pages: string[]; sites: string[]}> => {
     try {
       const targets = Object.values(await getTestRequests()).flat().map(request => request.target);
       // Get the identifiers of the pages in use, including those that requests awaiting approval identify as pages to retest. The jobs are read before the reports, because a completed job is deleted only after its report is saved, and the available reports are read both before and after the hidden ones, because a report can be moved in either direction between them; so a page in use is found whatever happens during the reading.
       const usedPageIDs = new Set([
+        // Report shards awaiting their siblings (see docs/decisions/016-sharding.md) are read before and after the jobs, because a shard's job is deleted when its report is saved, and its report is deleted only when the merged report is saved.
+        ...await getReportPageIDs(reportShardsPath(), 'Report-shards directory'),
         ...(await getJobsData('queue')).map(job => job.pageID),
         ...(await getJobsData('claimed')).map(job => job.pageID),
         ...await getReportPageIDs(reportsPath(), 'Reports directory'),
         ...await getReportPageIDs(hiddenReportsPath(), 'Hidden reports directory'),
         ...await getReportPageIDs(reportsPath(), 'Reports directory'),
+        ...await getReportPageIDs(reportShardsPath(), 'Report-shards directory'),
         ...targets.map(target => 'pageID' in target ? target.pageID : '')
       ]);
       // Get the identifiers of the sites that requests awaiting approval identify as sites of new pages.
@@ -177,8 +189,22 @@ export const removeOrphans = (): Promise<{pages: string[]; sites: string[]}> => 
     }
   }
 );
-// Creates a job to test a registered page and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
-export const createJob = async (page: RegisteredPage, reason: string): Promise<string> => {
+// The facts about a job's request and approval that its sources record. A fact that is unknown, as for a request saved before it was recorded, is null.
+export type JobOrigin = {
+  reason: string;
+  requestTime: string | null;
+  reviewImmediately: boolean | null;
+  // The interface, as a request names it or as a job's sources record it.
+  interface: RequestInterface | Lowercase<RequestInterface> | null;
+  // Whether the job was approved immediately on request.
+  immediate: boolean;
+  // When the request was approved, if not now, as when a manager retests a job (see docs/decisions/016-sharding.md).
+  approvalTime?: string | null;
+  // A manager's intervention that created the job, if any.
+  intervention?: Record<string, unknown>;
+};
+// Creates a job to test a registered page, queues it whole or as shards, and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
+export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promise<string> => {
   const jobTemplateJSON = await fs.readFile(path.join(import.meta.dirname, 'job.json'), 'utf8');
   const job = JSON.parse(jobTemplateJSON);
   const nowStamp = getNowStamp();
@@ -189,19 +215,38 @@ export const createJob = async (page: RegisteredPage, reason: string): Promise<s
   job.target.what = `${page.siteName} ${page.pageName}`;
   job.target.url = page.url;
   const {siteID, pageID, siteName, pageName} = page;
-  job.sources = {...job.sources, siteID, pageID, siteName, pageName, reason};
-  await fs.writeFile(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
-  console.log(`Job ${jobName} created for ${job.target.what}`);
+  job.sources = {
+    ...job.sources,
+    siteID,
+    pageID,
+    siteName,
+    pageName,
+    reason: origin.reason,
+    requestTime: origin.requestTime,
+    reviewImmediately: origin.reviewImmediately,
+    interface: origin.interface?.toLowerCase() ?? null,
+    approvalTime: origin.approvalTime === undefined ? getNowTime() : origin.approvalTime,
+    assignmentTime: null,
+    ...(origin.intervention ? {intervention: origin.intervention} : {})
+  };
+  // If the job was approved immediately, at least 2 workers are active, and the job specifies its shards, shard it (see docs/decisions/016-sharding.md), queueing the shards in index order; otherwise queue the job whole.
+  const shards = origin.immediate && getActiveWorkerCount() >= 2 && job.sources.shardStarts !== undefined
+    ? partitionJob(job)
+    : [job];
+  for (const queuedJob of shards) {
+    await writeFileWhole(path.join(jobsPath(), 'queue', `${queuedJob.id}.json`), getJSON(queuedJob));
+  }
+  console.log(`Job ${jobName} created for ${job.target.what}${shards.length > 1 ? ` as ${shards.length} shards` : ''}`);
   return jobName;
 };
 // Registers the page of a target if necessary and creates a job to test it.
-const startJob = async (target: PageTarget, reason: string): Promise<StartResult> => {
+const startJob = async (target: PageTarget, origin: JobOrigin): Promise<StartResult> => {
   const page = await registerPage(target);
   // If the target cannot be resolved:
   if (isPageError(page)) {
     return page;
   }
-  return {result: 'ordered', page, reportID: await createJob(page, reason)};
+  return {result: 'ordered', page, reportID: await createJob(page, origin)};
 };
 // Returns the tested pages that may be a requested new page, and the sites that may be the site of a requested new site.
 const getChecks = (
@@ -258,6 +303,7 @@ const getRequestID = (testRequests: TestRequests): string => {
 export const submitTestRequest = ({target, reason, reviewImmediately, via, finalURL = ''}: {
   target: RequestTarget; reason: string; reviewImmediately: boolean; via: RequestInterface; finalURL?: string;
 }): Promise<SubmitResult> => testRequestsLock(async (): Promise<SubmitResult> => {
+  const requestTime = getNowTime();
   let pageTarget: PageTarget;
   // Whether the cited report (for a retest) has been superseded by a later one.
   let superseded = false;
@@ -324,12 +370,16 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
     if (reviewImmediately && !referred) {
       const queueMax = jobQueueMax();
       const {queue: queuedJobNames} = await getJobNames();
+      // Count the queued jobs, counting the shards of a job as one job.
+      const queuedJobCount = new Set(queuedJobNames.map(name => getParentJobID(name.replace(/\.json$/, '')))).size;
       // If the job queue is full:
-      if (queueMax > 0 && queuedJobNames.length >= queueMax) {
+      if (queueMax > 0 && queuedJobCount >= queueMax) {
         return {result: 'queueFull', page, referred, ...checks};
       }
       // Otherwise, create the job.
-      const startResult = await startJob(pageTarget, reason);
+      const startResult = await startJob(pageTarget, {
+        reason, requestTime, reviewImmediately, interface: via, immediate: true
+      });
       // If it was created:
       if (startResult.result === 'ordered') {
         const {page: jobPage, reportID} = startResult;
@@ -351,6 +401,9 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
     (testRequests[page.url] ??= []).push({
       id: getRequestID(testRequests),
       timeStamp: getNowStamp(),
+      requestTime,
+      reviewImmediately,
+      interface: via,
       target: pageTarget,
       reason,
       referred,
@@ -382,7 +435,13 @@ export const approveTestRequest = (
   if (!request) {
     return {result: 'noRequest'};
   }
-  const result = await startJob(request.target, request.reason);
+  const result = await startJob(request.target, {
+    reason: request.reason,
+    requestTime: request.requestTime ?? null,
+    reviewImmediately: request.reviewImmediately ?? null,
+    interface: request.interface ?? null,
+    immediate: false
+  });
   // If a job was created:
   if (result.result === 'ordered') {
     delete testRequests[url];

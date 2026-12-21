@@ -18,9 +18,37 @@
     "url": ""
   },
   "sources": {
-    "application": "Kilotest"
+    "application": "Kilotest",
+    "shardStarts": [
+      "wave"
+    ]
   },
   "acts": [
+    {
+      "type": "test",
+      "launch": {},
+      "which": "testaro",
+      "what": "Testaro by CVS Health",
+      "withItems": true,
+      "stopOnFail": false,
+      "rulesForcedOff": [
+        "styleDiff"
+      ],
+      "rulesForcedOn": [
+        "allCapStyle",
+        "buttonStyles",
+        "headingStyles",
+        "linkStyles",
+        "motion"
+      ]
+    },
+    {
+      "type": "test",
+      "launch": {},
+      "which": "wave",
+      "what": "WAVE by Utah State University",
+      "reportType": 4
+    },
     {
       "type": "test",
       "launch": {},
@@ -92,31 +120,6 @@
       "launch": {},
       "which": "surea11y",
       "what": "SureA11y by Jorge Rumoroso"
-    },
-    {
-      "type": "test",
-      "launch": {},
-      "which": "testaro",
-      "what": "Testaro by CVS Health",
-      "withItems": true,
-      "stopOnFail": false,
-      "rulesForcedOff": [
-        "styleDiff"
-      ],
-      "rulesForcedOn": [
-        "allCapStyle",
-        "buttonStyles",
-        "headingStyles",
-        "linkStyles",
-        "motion"
-      ]
-    },
-    {
-      "type": "test",
-      "launch": {},
-      "which": "wave",
-      "what": "WAVE by Utah State University",
-      "reportType": 4
     }
   ]
 }

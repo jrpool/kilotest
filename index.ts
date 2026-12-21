@@ -14,6 +14,7 @@ import {
   isReportError,
   hiddenReportsPath,
   isReportID,
+  reportShardsPath,
   reportsPath,
   unusableReportsPath
 } from './util.ts';
@@ -425,7 +426,7 @@ export {requestHandler};
 const serve = async (protocolModule: typeof http | typeof https, options: {key?: string; cert?: string}) => {
   // Create any missing directories.
   for (const path of [
-    queuePath(), claimedPath(), failedPath(), hiddenReportsPath(), reportsPath(), unusableReportsPath()
+    queuePath(), claimedPath(), failedPath(), hiddenReportsPath(), reportsPath(), reportShardsPath(), unusableReportsPath()
   ]) {
     await fs.mkdir(path, {recursive: true});
   }

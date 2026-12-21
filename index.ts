@@ -20,8 +20,9 @@ import {
 } from './util.ts';
 import {handleMCP} from './mcp.ts';
 import {
-  claimedPath, failedPath, handleWorkerRequest, queuePath
+  claimedPath, failedPath, getWorkerNames, handleWorkerRequest, queuePath
 } from './worker/index.ts';
+import {startSilenceMonitor} from './workerActivity.ts';
 import {
   getAbuseError, getRequestIP, recordPageMetric, serveError, setHeaders
 } from './requestKit.ts';
@@ -433,6 +434,9 @@ const serve = async (protocolModule: typeof http | typeof https, options: {key?:
   const server = protocolModule === https
     ? https.createServer(options, requestHandler)
     : http.createServer(requestHandler);
+  // Alert a manager whenever a Testaro worker has requested no job for 10 minutes, until the server closes.
+  const silenceMonitor = startSilenceMonitor(getWorkerNames);
+  server.on('close', () => clearInterval(silenceMonitor));
   const port = process.env.PORT || '3000';
   const protocol = process.env.PROTOCOL || 'http';
   server.listen(port, () => {

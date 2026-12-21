@@ -1,6 +1,6 @@
 ---
 date: 2026-12-17
-status: proposed
+status: accepted
 ---
 
 # Sharding
@@ -157,4 +157,4 @@ The `jobData.catalogData` value of the merged report will be computed from its a
 
 The design of sharding has exposed a gap in alerting. If a Testaro worker stops operating or connecting to Kilotest while processing a job, the manager is not alerted. Without an alert, the manager could inadvertently fail to remediate the condition described above under “What manager forms will be added”.
 
-The repair of this gap is planned but is not part of this decision.
+The repair of this gap is not part of this decision. It has since been made: Kilotest alerts a manager whenever a worker has requested no job for 10 minutes (see the “Testaro worker silent” alert in [SERVICE.md](../SERVICE.md#when-alerts-are-sent)).

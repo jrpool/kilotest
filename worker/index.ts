@@ -111,6 +111,10 @@ const getWorkerCredentials = () => {
     return {};
   }
 };
+// Returns the published names of the Testaro workers. A worker without a name is omitted, since it cannot be authenticated.
+export const getWorkerNames = (): string[] => Object.values(getWorkerCredentials())
+.map(worker => (worker as {name?: unknown} | null)?.name)
+.filter((name): name is string => typeof name === 'string' && name !== '');
 // Gets the published name of a Testaro worker or null if not authenticated.
 const getAuthorizedWorkerName = (request: IncomingMessage) => {
   const credentials = getBasicAuth(request);

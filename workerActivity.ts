@@ -1,26 +1,65 @@
 /*
   workerActivity.ts
-  Tracks when each Testaro worker last requested a job, so that Kilotest can tell how many workers are active and therefore whether sharding a job can make it finish sooner (see docs/decisions/016-sharding.md). The record is kept in memory only, so after a restart no worker counts as active until it requests a job, and jobs are not sharded until then.
+  Tracks when each Testaro worker last requested a job, so that Kilotest can tell how many workers are active and therefore whether sharding a job can make it finish sooner (see docs/decisions/016-sharding.md), and alerts a manager whenever a worker has requested no job for 10 minutes, since it may have stopped operating or connecting to Kilotest, possibly while performing a job. The record is kept in memory only, so after a restart no worker counts as active until it requests a job, and jobs are not sharded until then; the silence of a worker that has not requested a job since the restart is measured from the restart.
 */
+
+// IMPORTS
+
+import {sendAlert} from './alerts.ts';
 
 // CONSTANTS
 
 // Times of the latest job requests, by worker name.
 const latestRequestTimes = new Map<string, number>();
+// Names of the workers about whose silence a manager has been alerted since their latest job requests.
+const silenceAlertedWorkers = new Set<string>();
+// Time from which the silence of a worker that has not requested a job is measured.
+let monitoringStartTime = Date.now();
 // Period within which a worker that has requested a job counts as active.
 const activityWindowMs = 10 * 60 * 1000;
+// Period between checks for silent workers.
+const silenceCheckIntervalMs = 60 * 1000;
 
 // FUNCTIONS
 
 // Records a job request by a worker.
 export const recordJobRequest = (workerName: string, now = Date.now()): void => {
   latestRequestTimes.set(workerName, now);
+  // Permit a later alert about the silence of the worker.
+  silenceAlertedWorkers.delete(workerName);
 };
 // Returns the count of workers that have requested jobs within the activity window.
 export const getActiveWorkerCount = (now = Date.now()): number => [...latestRequestTimes.values()]
 .filter(time => now - time <= activityWindowMs)
 .length;
-// Forgets all job requests, as a restart does.
-export const forgetJobRequests = (): void => {
+// Alerts a manager about each of the named workers that has requested no job within the activity window, unless a manager has already been alerted about it since its latest job request.
+export const alertOnSilentWorkers = async (workerNames: string[], now = Date.now()): Promise<void> => {
+  for (const workerName of workerNames) {
+    const latestTime = latestRequestTimes.get(workerName);
+    // If the worker has newly become silent:
+    if (now - (latestTime ?? monitoringStartTime) > activityWindowMs && !silenceAlertedWorkers.has(workerName)) {
+      // Prevent any later alert about it until it requests a job again.
+      silenceAlertedWorkers.add(workerName);
+      const since = latestTime === undefined
+        ? `since Kilotest started at ${new Date(monitoringStartTime).toISOString()}`
+        : `since ${new Date(latestTime).toISOString()}`;
+      // Alert a manager.
+      await sendAlert(
+        'Kilotest: Testaro worker silent',
+        `Testaro worker ${workerName} has requested no job ${since}, more than 10 minutes ago. It may have stopped operating or connecting to Kilotest, possibly while performing a job. No further alert about this worker will be sent until it requests a job again.`
+      );
+    }
+  }
+};
+// Starts checking periodically for silent workers among those named by a function, and returns the timer, which does not keep the process alive.
+export const startSilenceMonitor = (
+  getWorkerNames: () => string[], intervalMs = silenceCheckIntervalMs
+): NodeJS.Timeout => setInterval(() => {
+  void alertOnSilentWorkers(getWorkerNames());
+}, intervalMs).unref();
+// Forgets all job requests and silence alerts, as a restart does.
+export const forgetJobRequests = (now = Date.now()): void => {
   latestRequestTimes.clear();
+  silenceAlertedWorkers.clear();
+  monitoringStartTime = now;
 };

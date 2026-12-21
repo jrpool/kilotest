@@ -41,6 +41,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import * as indexModule from './index.ts';
 import {getActiveWorkerCount} from './workerActivity.ts';
+import {getWorkerNames} from './worker/index.ts';
 const {requestHandler, routes, serveError, startServer, runIfMain, isPathAllowed, getAbuseError} = indexModule;
 
 // CONSTANTS
@@ -815,6 +816,22 @@ test('POST /worker/job when TESTARO_WORKERS is invalid JSON returns 401', async 
       authorization: `Basic ${auth}`
     });
     assert.equal(res.statusCode, 401);
+  }
+  finally {
+    process.env.TESTARO_WORKERS = saved;
+  }
+});
+
+test('getWorkerNames returns the names of the workers in TESTARO_WORKERS that have names', () => {
+  const saved = process.env.TESTARO_WORKERS;
+  try {
+    assert.deepEqual(getWorkerNames(), ['Worker One']);
+    process.env.TESTARO_WORKERS = JSON.stringify({
+      a: {secret: 's', name: 'A'}, b: {secret: 's'}, c: {secret: 's', name: ''}, d: null, e: {secret: 's', name: 'E'}
+    });
+    assert.deepEqual(getWorkerNames(), ['A', 'E']);
+    delete process.env.TESTARO_WORKERS;
+    assert.deepEqual(getWorkerNames(), []);
   }
   finally {
     process.env.TESTARO_WORKERS = saved;

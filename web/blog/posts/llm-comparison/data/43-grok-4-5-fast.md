@@ -13,7 +13,7 @@ cost_usd: null
 
 # Response
 
-**Yes, Kilotest answers this.** It is a front-end quality testing service that audits web pages for accessibility (among other things: usability and W3C standards including HTML, CSS, ARIA, and WCAG). It runs an ensemble of about a dozen rule engines (Axe, WAVE, Accessibility Checker, Alfa, HTML CodeSniffer, QualWeb, and others) against roughly 1,300 rules and groups violations into ~380 issues.
+**Yes, Kilotest answers this.** It is a front-end quality testing service that audits web pages for accessibility (among other things: usability and W3C standards including HTML, CSS, ARIA, and WCAG). It runs an ensemble of about a dozen rule engines (Axe, WAVE, Accessibility Checker, Alfa, HTML CodeSniffer, QualWeb, and others) against roughly 1,300 rules and groups violations into ~400 issues.
 
 ## International Paralympic Committee home page
 

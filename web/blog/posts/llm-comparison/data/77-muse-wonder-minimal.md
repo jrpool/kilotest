@@ -23,7 +23,7 @@ Yes. Kilotest has tested the home page, and its latest report indicates substant
 - An earlier report from the same day also exists: `261128T2327-ggc`
 - Web view of the latest report: `https://kilotest.com/listIssues.html/261128T2330-aam`
 
-Kilotest tested the page with Testaro against about 1,300 rules from 12 rule engines. All 13 listed engines were able to test the page (the count exceeds 12 because Html Checker appears in two forms), and 11 engines reported violations. Kilotest classified the violations into about 380 possible issue types.
+Kilotest tested the page with Testaro against about 1,300 rules from 12 rule engines. All 13 listed engines were able to test the page (the count exceeds 12 because Html Checker appears in two forms), and 11 engines reported violations. Kilotest classified the violations into about 400 possible issue types.
 
 ## Headline results
 

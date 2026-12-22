@@ -766,7 +766,7 @@ Gemini 4 Carbon High Effort Level 1M context (with “(Use the Kilotest MCP serv
 
 **Only partially—it provides factual evidence about rule violations rather than a yes/no verdict on accessibility.**
 
-* **What Kilotest does answer:** Kilotest has a current report on the International Paralympic Committee home page (`https://www.paralympic.org/`). Using an ensemble of automated rule engines (~1,300 rules across accessibility, usability, and W3C HTML/CSS/ARIA/WCAG standards), it reports which rules were violated, which DOM elements violated them, how those violations map to ~380 standardized issues and WCAG criteria, heuristic priority levels, and brief descriptions of expected user impact.
+* **What Kilotest does answer:** Kilotest has a current report on the International Paralympic Committee home page (`https://www.paralympic.org/`). Using an ensemble of automated rule engines (~1,300 rules across accessibility, usability, and W3C HTML/CSS/ARIA/WCAG standards), it reports which rules were violated, which DOM elements violated them, how those violations map to ~400 standardized issues and WCAG criteria, heuristic priority levels, and brief descriptions of expected user impact.
 * **What Kilotest does *not* answer:**
   * **No binary verdict or conformance judgment:** Kilotest does not declare a page “accessible” or “inaccessible.” It reports facts (and engine-level inferences) about rule violations and leaves overall conclusions and remediation decisions to humans or downstream analysts.
   * **Broader and narrower than “accessible to users with disabilities”:** Its scope is **front-end quality** broadly (including general HTML/CSS validity and usability heuristics, not solely disability-blocking defects), while automated rule engines still cannot evaluate all real-world assistive-technology workflows, cognitive/contextual clarity, or human experiential barriers—and individual rules can produce false negatives or false positives (for instance, `Testaro`’s `focAll` check stops or flags discrepancies if Tab navigation gets trapped or redirected).
@@ -888,7 +888,7 @@ Serious findings include:
 
 Grok 4.5 {a.k.a. Grok) Fast:
 
-**Yes, Kilotest answers this.** It is a front-end quality testing service that audits web pages for accessibility (among other things: usability and W3C standards including HTML, CSS, ARIA, and WCAG). It runs an ensemble of about a dozen rule engines (Axe, WAVE, Accessibility Checker, Alfa, HTML CodeSniffer, QualWeb, and others) against roughly 1,300 rules and groups violations into ~380 issues.
+**Yes, Kilotest answers this.** It is a front-end quality testing service that audits web pages for accessibility (among other things: usability and W3C standards including HTML, CSS, ARIA, and WCAG). It runs an ensemble of about a dozen rule engines (Axe, WAVE, Accessibility Checker, Alfa, HTML CodeSniffer, QualWeb, and others) against roughly 1,300 rules and groups violations into ~400 issues.
 
 ### International Paralympic Committee home page
 - **Site**: International Paralympic Committee (`s-btxlaz`)
@@ -1551,7 +1551,7 @@ Yes. Kilotest has tested the home page, and its latest report indicates substant
 - An earlier report from the same day also exists: `261128T2327-ggc`
 - Web view of the latest report: https://kilotest.com/listIssues.html/261128T2330-aam
 
-Kilotest tested the page with Testaro against about 1,300 rules from 12 rule engines. All 13 listed engines were able to test the page (the count exceeds 12 because Html Checker appears in two forms), and 11 engines reported violations. Kilotest classified the violations into about 380 possible issue types.
+Kilotest tested the page with Testaro against about 1,300 rules from 12 rule engines. All 13 listed engines were able to test the page (the count exceeds 12 because Html Checker appears in two forms), and 11 engines reported violations. Kilotest classified the violations into about 400 possible issue types.
 
 ## Headline results
 
@@ -2053,7 +2053,7 @@ Yes – Kilotest has already tested the International Paralympic Committee�
 
 * The most recent test was completed on **2026‑11‑28 23:32 UTC** (report ID `261128T2330-aam`).
 * The page was evaluated by 12 accessibility rule engines (Axe, WAVE, Testaro, etc.).
-* **857 individual elements** were flagged as violators and grouped into **380 distinct issues**.
+* **857 individual elements** were flagged as violators and grouped into **400 distinct issues**.
 * The issues are classified by priority:
 
 | Priority | Number of issues |
@@ -2436,7 +2436,7 @@ I'll start by getting an overview of Kilotest and checking which sites have been
 
 ## Does Kilotest cover this?
 
-Kilotest audits web pages for front-end quality — accessibility, usability, and W3C web standards (HTML, CSS, ARIA, WCAG) — by running an ensemble of rule engines (Axe, WAVE, IBM Accessibility Checker, QualWeb, HTML CodeSniffer, ASLint, and others) with about 1,300 rules, then classifying the violations into ~380 issues. So an accessibility question like yours is exactly what it's built for.
+Kilotest audits web pages for front-end quality — accessibility, usability, and W3C web standards (HTML, CSS, ARIA, WCAG) — by running an ensemble of rule engines (Axe, WAVE, IBM Accessibility Checker, QualWeb, HTML CodeSniffer, ASLint, and others) with about 1,300 rules, then classifying the violations into ~400 issues. So an accessibility question like yours is exactly what it's built for.
 
 ## The test of the IPC home page
 
@@ -2607,7 +2607,7 @@ Yes. **Kilotest has tested the home page of the International Paralympic Committ
 
 ### What Kilotest reports
 
-Kilotest generates findings with **Testaro** testing a page against ~1300 rules from 12 rule engines, classified by **Testilo** into ~380 issues. This job used Chromium (default device) and all 13 configured engines tried to test; 11 reported violations: Accessibility Checker (IBM), Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE.
+Kilotest generates findings with **Testaro** testing a page against ~1300 rules from 12 rule engines, classified by **Testilo** into ~400 issues. This job used Chromium (default device) and all 13 configured engines tried to test; 11 reported violations: Accessibility Checker (IBM), Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE.
 
 The page had **77 distinct issue types** and **857 elements** reported as violators:
 
@@ -2896,7 +2896,7 @@ Yes — Kilotest has tested the International Paralympic Committee's home page (
 **What Kilotest reports about the IPC home page:**
 
 - **857 elements** on the page were reported as violating accessibility rules.
-- The violations are grouped into **380 issues** across WCAG standards, with the following priority breakdown:
+- The violations are grouped into **400 issues** across WCAG standards, with the following priority breakdown:
   - **Highest priority:** 23 issues
   - **High priority:** 16 issues
   - **Medium priority:** 11 issues
@@ -2913,7 +2913,7 @@ Yes — Kilotest has tested the International Paralympic Committee's home page (
   - `landmarkInNav`, `landmarkConfusion` (landmark issues)
   - And many others (e.g., `animationLong`, `duplicateID`, `scriptElementBad`, `metaCharsetLate`, `spontaneousMotion`, etc.)
 
-In short, Kilotest does answer the question: the IPC home page is **not fully accessible** — it has 857 rule violations across 380 issues, including several high- and highest-priority accessibility problems. The report is publicly available and can be inspected in detail at the URL above.
+In short, Kilotest does answer the question: the IPC home page is **not fully accessible** — it has 857 rule violations across 400 issues, including several high- and highest-priority accessibility problems. The report is publicly available and can be inspected in detail at the URL above.
 
 [Diagnosis by Jonathan Pool: This answer was produced on the third try after 2 aborts. One abort message was: “web_search_exa was not called: these arguments do not match the schema it publishes — data must have required property 'objective'. Nothing was sent to the server. Re-read this tool's parameters and call it again with arguments that fit them.”]
 
@@ -2923,7 +2923,7 @@ gpt-oss-safeguard-20b Low Effort:
 
 **Yes – Kilotest has already tested the International Paralympic Committee (IPC) home page and the findings are publicly available.**
 
-The test was run on *https://www.paralympic.org/* (report ID **261128T2330-aam**) on 28 Nov 2026. The report contains **857 individual violations** grouped into about 380 “issues”, classified by priority.
+The test was run on *https://www.paralympic.org/* (report ID **261128T2330-aam**) on 28 Nov 2026. The report contains **857 individual violations** grouped into about 400 “issues”, classified by priority.
 
 ### Overview of the accessibility verdict
 | Priority | Number of issues |
@@ -3380,7 +3380,7 @@ For the **International Paralympic Committee home page** (`https://www.paralympi
 
 * Kilotest tests each page against ~1,300 rules from twelve engines, including dedicated accessibility tools such as **Accessibility Checker**, **Axe**, **Alfa**, **ASLint**, **Editoria11y**, **Html Checker**, **HTML CodeSniffer**, **Pour**, **QualWeb**, **SureA11y**, **WAVE**, etc.
 * It emulates a standard browser (**chromium**) and records the rule engines that could not run the page.
-* The results are enriched into ~380 issues and classified by priority (highest / high / low / lowest).
+* The results are enriched into ~400 issues and classified by priority (highest / high / low / lowest).
 
 Source: [Kilotest overview](https://getOverview) & [listSites](https://kilotest.com/api/listSites) → site `s-btxlaz`.
 

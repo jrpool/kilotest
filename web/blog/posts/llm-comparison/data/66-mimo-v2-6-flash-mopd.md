@@ -17,7 +17,7 @@ I'll start by getting an overview of Kilotest and checking which sites have been
 
 ## Does Kilotest cover this?
 
-Kilotest audits web pages for front-end quality — accessibility, usability, and W3C web standards (HTML, CSS, ARIA, WCAG) — by running an ensemble of rule engines (Axe, WAVE, IBM Accessibility Checker, QualWeb, HTML CodeSniffer, ASLint, and others) with about 1,300 rules, then classifying the violations into ~380 issues. So an accessibility question like yours is exactly what it's built for.
+Kilotest audits web pages for front-end quality — accessibility, usability, and W3C web standards (HTML, CSS, ARIA, WCAG) — by running an ensemble of rule engines (Axe, WAVE, IBM Accessibility Checker, QualWeb, HTML CodeSniffer, ASLint, and others) with about 1,300 rules, then classifying the violations into ~400 issues. So an accessibility question like yours is exactly what it's built for.
 
 ## The test of the IPC home page
 

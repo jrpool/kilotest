@@ -274,6 +274,14 @@ kilotest.com {
   }
   # Respond to OPTIONS requests.
   @allowedOPTIONS method OPTIONS
+  # Reject requests from hosting ranges known to originate bulk scraping of the
+  # report pages (see "The link gate" below). handle blocks are mutually
+  # exclusive and evaluated in order, so this handle must precede the
+  # forwarding handles.
+  @bulkScrapers client_ip 23.230.0.0/16 47.74.0.0/15 47.76.0.0/14 47.80.0.0/13 116.204.0.0/18 142.86.0.0/17
+  handle @bulkScrapers {
+    respond 403
+  }
   handle @allowedOPTIONS {
     header {
       Access-Control-Allow-Origin *
@@ -324,16 +332,7 @@ In the request log this shows up as 403 responses for `listDiagnoses.html` and `
 
 Two related responses changed at the same time: requests for a report that no longer exists (on `listIssues`, `listViolators`, `listDiagnoses`, and `fullReport.json`) are answered 410 Gone, as are requests for the retired page names `diagnoses` and `reportIssue`.
 
-Optionally, Caddy can reject the hosting-network ranges that the observed scraper also uses (residential-proxy addresses are unaffected and are stopped only by the gate). The snippet below, added inside the `kilotest.com` block before the `handle` directives, drops about a quarter of the observed traffic:
-
-```caddyfile
-  # Reject requests from hosting ranges known to originate bulk scraping of the
-  # report pages (see “The diagnoses-page gate” below).
-  @bulkScrapers client_ip 23.230.0.0/16 47.74.0.0/15 47.76.0.0/14 47.80.0.0/13 116.204.0.0/18 142.86.0.0/17
-  handle @bulkScrapers {
-    respond 403
-  }
-```
+The Caddyfile above also rejects the hosting-network ranges that the observed scraper used, complementing the gate (residential-proxy addresses are unaffected by the range block and are stopped only by the gate). The `@bulkScrapers` matcher names the ranges observed at analysis time — EGIHosting `23.230.0.0/16`, Alibaba `47.74.0.0/15`, `47.76.0.0/14`, and `47.80.0.0/13`, Huawei `116.204.0.0/18`, and Tencent `142.86.0.0/17` — and its `handle` block, placed before the forwarding handles because `handle` blocks are mutually exclusive and evaluated in order, answers their requests 403 at the proxy. This drops about a quarter of the observed traffic before it reaches Kilotest. If the documented Caddyfile and the deployed `/etc/caddy/Caddyfile` diverge, update the deployed file to match and reload Caddy.
 
 ### Request logging
 

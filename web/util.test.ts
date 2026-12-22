@@ -236,7 +236,12 @@ test('getPageFactsLines ends with a link to download the full report', async () 
   const topItems = parse(lines.join('\n')).querySelectorAll('ul:not(ul ul) > li');
   const lastItem = topItems[topItems.length - 1]!;
   assert.ok(topItems[topItems.length - 2]!.text.trim().startsWith('Results:'));
-  assert.equal(lastItem.querySelector('a')?.getAttribute('href'), '/fullReport.json/260101T0000-mix');
+  const link = lastItem.querySelector('a');
+  assert.match(
+    link?.getAttribute('href') ?? '',
+    /^\/fullReport\.json\/260101T0000-mix\/[0-9a-z]+-[0-9A-Za-z_-]{16}$/
+  );
+  assert.equal(link?.getAttribute('rel'), 'nofollow');
   assert.equal(lastItem.text.trim(), 'Download the full technical report (JSON)');
 });
 

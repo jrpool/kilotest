@@ -274,6 +274,14 @@ kilotest.com {
   }
   # Respond to OPTIONS requests.
   @allowedOPTIONS method OPTIONS
+  # Reject requests from hosting ranges known to originate bulk scraping of the
+  # report pages (see "The link gate" below). handle blocks are mutually
+  # exclusive and evaluated in order, so this handle must precede the
+  # forwarding handles.
+  @bulkScrapers client_ip 23.230.0.0/16 47.74.0.0/15 47.76.0.0/14 47.80.0.0/13 116.204.0.0/18 142.86.0.0/17
+  handle @bulkScrapers {
+    respond 403
+  }
   handle @allowedOPTIONS {
     header {
       Access-Control-Allow-Origin *
@@ -312,26 +320,19 @@ This configuration can be futher tightened if experience warrants.
 
 The `flush_interval` setting prevents granular reporting by Testaro workers from being buffered, so the updates reach the browser without delay.
 
-### The diagnoses-page gate
+### The link gate
 
-Serving a `listDiagnoses` page requires reading a report averaging about 0.8 MB, and in December 2026 a bulk scraper began fetching diagnoses URLs (of which about 400,000 exist) at up to 215,000 requests per day, replaying links it had stored rather than navigating to them. Because the crawler rotates residential-proxy addresses and browser-faithful headers, ordinary defenses cannot distinguish it from a user, so Kilotest requires proof of navigation instead (see [ADR 017](decisions/017-diagnoses-link-gate.md) for the evidence and the rejected alternatives).
+Serving a `listDiagnoses` page or a `fullReport.json` download requires reading a report averaging about 0.8 MB, and in December 2026 a bulk scraper began fetching diagnoses URLs (of which about 400,000 exist) at up to 215,000 requests per day, replaying links it had stored rather than navigating to them. Because the crawler rotates residential-proxy addresses and browser-faithful headers, ordinary defenses cannot distinguish it from a user, so Kilotest requires proof of navigation instead (see [ADR 017](decisions/017-link-gate.md) for the evidence and the rejected alternatives).
 
-Every link that a `listViolators` page emits to a `listDiagnoses` page ends with a `<time>-<signature>` segment: the time the page was built, signed with HMAC-SHA256 over the issue ID, report ID, catalog index, time, and requesting address (full IPv4 address, or the 64-bit IPv6 prefix), under a key derived from `AUTH_CODE`. A `listDiagnoses` request whose tail is a well-formed diagnoses URL is served only when its fourth segment is a fresh (less than 2 hours old), valid signature, or when its user agent is an exempt user-driven agent (`Claude-User`, `ChatGPT-User`, `Perplexity-User`). Otherwise the request is refused without reading the report, with a 403 response (`Cache-Control: no-store`, `X-Robots-Tag: noindex`) naming the issue and element and linking to the matching `listViolators` page, which issues a fresh signed link for that address. A copied or stale link therefore degrades to one extra click rather than failing outright.
+Every link that a page emits to a gated resource ends with a `<time>-<signature>` segment: the time the page was built, signed with HMAC-SHA256 over the resource identifier, time, and requesting address (full IPv4 address, or the 64-bit IPv6 prefix), under a key derived from `AUTH_CODE`. The gated resources are `listDiagnoses` pages (linked by `listViolators` pages) and `fullReport.json` downloads (linked by all three drill-down pages). A request whose tail is a well-formed URL for one of them is served only when its final segment is a fresh (less than 2 hours old), valid signature for the resource and the requesting address, or when its user agent is an exempt user-driven agent (`Claude-User`, `ChatGPT-User`, `Perplexity-User`). Otherwise the request is refused without reading the report, with a 403 response (`Cache-Control: no-store`, `X-Robots-Tag: noindex`) linking to the matching `listViolators` or `listIssues` page, which issues a fresh signed link for that address. A copied or stale link therefore degrades to one extra click rather than failing outright. The three drill-down pages are sent `Cache-Control: private`, since their links are signed per client.
 
-In the request log this shows up as 403 responses for `listDiagnoses.html` paths; those lines are the gate's marker, and no separate logging exists for refusals. A rise in 403 responses with a matching fall in 200 responses on those paths confirms the gate is working. If an adversary adapts by fetching each parent page within 2 hours and from a stable address, the pass rate rises; the measured pass rate before deployment was 1 in 192,817 requests.
+Machine clients keep an ungated route to report content: `/api/getReport/{reportID}` returns the full report JSON and requires no signature, so agents and integrations should use it rather than `fullReport.json`.
+
+In the request log this shows up as 403 responses for `listDiagnoses.html` and `fullReport.json` paths; those lines are the gate's marker, and no separate logging exists for refusals. A rise in 403 responses with a matching fall in 200 responses on those paths confirms the gate is working. If an adversary adapts by fetching each linking page within 2 hours and from a stable address, or pivots to the API paths, the pass rate rises; the measured pass rate before deployment was 1 in 192,817 requests.
 
 Two related responses changed at the same time: requests for a report that no longer exists (on `listIssues`, `listViolators`, `listDiagnoses`, and `fullReport.json`) are answered 410 Gone, as are requests for the retired page names `diagnoses` and `reportIssue`.
 
-Optionally, Caddy can reject the hosting-network ranges that the observed scraper also uses (residential-proxy addresses are unaffected and are stopped only by the gate). The snippet below, added inside the `kilotest.com` block before the `handle` directives, drops about a quarter of the observed traffic:
-
-```caddyfile
-  # Reject requests from hosting ranges known to originate bulk scraping of the
-  # report pages (see “The diagnoses-page gate” below).
-  @bulkScrapers client_ip 23.230.0.0/16 47.74.0.0/15 47.76.0.0/14 47.80.0.0/13 116.204.0.0/18 142.86.0.0/17
-  handle @bulkScrapers {
-    respond 403
-  }
-```
+The Caddyfile above also rejects the hosting-network ranges that the observed scraper used, complementing the gate (residential-proxy addresses are unaffected by the range block and are stopped only by the gate). The `@bulkScrapers` matcher names the ranges observed at analysis time — EGIHosting `23.230.0.0/16`, Alibaba `47.74.0.0/15`, `47.76.0.0/14`, and `47.80.0.0/13`, Huawei `116.204.0.0/18`, and Tencent `142.86.0.0/17` — and its `handle` block, placed before the forwarding handles because `handle` blocks are mutually exclusive and evaluated in order, answers their requests 403 at the proxy. This drops about a quarter of the observed traffic before it reaches Kilotest. If the documented Caddyfile and the deployed `/etc/caddy/Caddyfile` diverge, update the deployed file to match and reload Caddy.
 
 ### Request logging
 

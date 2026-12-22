@@ -183,7 +183,9 @@ const getHistory = async (
   return history;
 };
 // Adds parameters to a query for the answer page.
-const populateQuery = async (reportID: string, query: Record<string, any>) => {
+const populateQuery = async (
+  reportID: string, query: Record<string, any>, addressKey: string
+) => {
   // A syntactically invalid report identifier can name no report, so fail
   // without touching the file system.
   if (!isReportID(reportID)) {
@@ -207,7 +209,7 @@ const populateQuery = async (reportID: string, query: Record<string, any>) => {
     return;
   }
   // Otherwise, i.e. if it succeeded, get fact descriptions for the target.
-  const pageInfo = getPageDataStrings(report, await getRegistry());
+  const pageInfo = getPageDataStrings(report, await getRegistry(), addressKey);
   // If this failed:
   if (pageInfo.error !== undefined) {
     // Populate the query with the reason.
@@ -278,12 +280,16 @@ const populateQuery = async (reportID: string, query: Record<string, any>) => {
     }
   });
 };
-// Returns a page answering the target-issues question.
-export const answer = async (pageArgs: string) => {
+// Returns a page answering the target-issues question. The dispatcher passes
+// the requesting client's address key so the full-report link can be signed
+// for it; a caller that has no client passes none.
+export const answer = async (
+  pageArgs: string, _search?: string, _method?: string, addressKey = ''
+) => {
   const reportID = pageArgs;
   const query: Record<string, any> = {};
   // Create a query to replace the placeholders.
-  await populateQuery(reportID, query);
+  await populateQuery(reportID, query, addressKey);
   // If this failed:
   if (query.error) {
     // Return the error.

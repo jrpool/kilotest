@@ -17,7 +17,7 @@ Initially implemented options involved substantial new infrastructure, particula
 
 ### When to shard
 
-Sharding adds processing cost and risk of artifact shift between parts of a report, so sharding will be performed only when valuable (immediate approval for testing has been granted), only when possible (at least 2 workers have requested jobs within the last 10 minutes), and only when authorized (the job contains a `sources.shardStarts` property).
+Sharding adds processing cost and risk of artifact shift between parts of a report, so sharding will be performed only when valuable (immediate approval for testing has been granted), only when possible (at least 2 workers have requested jobs within the last 10 minutes and are currently idle), and only when authorized (the job contains a `sources.shardStarts` property).
 
 ### How to partition a job into shards
 

@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {sendAlert} from './alerts.ts';
 import {getParentJobID, partitionJob} from './shard.ts';
-import {getActiveWorkerCount} from './workerActivity.ts';
+import {getIdleActiveWorkerCount} from './workerActivity.ts';
 import {
   changeRegistry, getDomain, getHost, getPageTitle, getRegistry, getSiteKey, getSitePages, isPageError, normalizeName, planPage,
   registerPage
@@ -229,8 +229,8 @@ export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promis
     assignmentTime: null,
     ...(origin.intervention ? {intervention: origin.intervention} : {})
   };
-  // If the job was approved immediately, at least 2 workers are active, and the job specifies its shards, shard it (see docs/decisions/016-sharding.md), queueing the shards in index order; otherwise queue the job whole.
-  const shards = origin.immediate && getActiveWorkerCount() >= 2 && job.sources.shardStarts !== undefined
+  // If the job was approved immediately, at least 2 workers are active and idle, and the job specifies its shards, shard it (see docs/decisions/016-sharding.md), queueing the shards in index order; otherwise queue the job whole.
+  const shards = origin.immediate && job.sources.shardStarts !== undefined && await getIdleActiveWorkerCount() >= 2
     ? partitionJob(job)
     : [job];
   for (const queuedJob of shards) {

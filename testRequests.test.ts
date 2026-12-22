@@ -404,7 +404,7 @@ test('createJob writes a job with the names and identifiers of the page', async 
     });
   });
 });
-test('createJob shards an immediately approved job when at least 2 workers are active', async () => {
+test('createJob shards an immediately approved job when at least 2 workers are active and idle', async () => {
   await withDB(async () => {
     const page = {
       siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
@@ -428,6 +428,17 @@ test('createJob shards an immediately approved job when at least 2 workers are a
       assert.deepEqual(first.acts.map((act: {which: string}) => act.which), ['testaro']);
       assert.equal(second.acts.length, 12);
       assert.equal(second.sources.pageID, 'p-mixedout');
+      clearQueue();
+      // With 2 active workers, of which one is performing a claimed job, the job is queued whole.
+      const claimedJobPath = path.join(jobsPath(), 'claimed', '261221T1200-abc.json');
+      fs.writeFileSync(claimedJobPath, JSON.stringify({id: '261221T1200-abc', sources: {worker: 'Worker Two'}}));
+      const busyID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${busyID}.json`]);
+      clearQueue();
+      // When the worker is no longer performing the job, the job is sharded again.
+      fs.rmSync(claimedJobPath);
+      const idleID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${idleID}-1of2.json`, `${idleID}-2of2.json`]);
       clearQueue();
       // A job not approved immediately is queued whole.
       const managedID = await createJob(page, {...origin, immediate: false});

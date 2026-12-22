@@ -34,8 +34,8 @@ import {sendAlert} from '../alerts.ts';
 import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
 import {removeOrphans} from '../testRequests.ts';
-import {recordJobRequest} from '../workerActivity.ts';
-import {getShardID, mergeShardReports, parseShardID} from '../shard.ts';
+import {getIdleActiveWorkerCount, recordJobRequest} from '../workerActivity.ts';
+import {getShardID, mergeShardReports, parseShardID, partitionJob, type ShardableJob} from '../shard.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -185,32 +185,33 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
     const queuedJobNames = jobNames.queue;
     // If any jobs are queued:
     if (queuedJobNames.length) {
-      const oldestJobName = queuedJobNames[0]!;
-      // Get the first one.
-      const firstJob = await getObject(path.join(queuePath(), oldestJobName)) as ManagedJob;
+      // Choose the first queued shard, so that the shards of a sharded job are performed together (see docs/decisions/016-sharding.md), or, if none is queued, the first queued job.
+      const nextJobName = queuedJobNames.find(jobName => parseShardID(jobName.replace(/\.json$/, ''))) ?? queuedJobNames[0]!;
+      // Get it.
+      const nextJob = await getObject(path.join(queuePath(), nextJobName)) as ManagedJob;
       // If the job's target is no longer allowed, whether because its host now resolves
       // to a disallowed address or, more likely, because the host now redirects to one
       // (both possible if the target host was reconfigured, e.g. by an attacker, after
       // the request was accepted; a fetch-based check is used, rather than the cheaper
       // DNS-only isAllowedTarget, because this runs only when a job is actually queued,
       // which is rare, and a redirect introduced after acceptance is the likelier attack):
-      if (!(await isAllowedRedirectTarget(firstJob.target.url))) {
-        console.error(`ERROR: Queued job ${firstJob.id} is on a target this deployment does not allow`);
+      if (!(await isAllowedRedirectTarget(nextJob.target.url))) {
+        console.error(`ERROR: Queued job ${nextJob.id} is on a target this deployment does not allow`);
         // Alert a manager, since this indicates an attempted or accidental SSRF
         // rather than an ordinary usability problem with the target.
         await sendAlert(
           'Kilotest: queued job on disallowed target rejected',
-          `Job ${firstJob.id} (${firstJob.target.what}) was never assigned to a worker because its target no longer resolves, directly or via a redirect, to an address this deployment allows (e.g. a private, loopback, or link-local address). The job was reclassified as failed.`
+          `Job ${nextJob.id} (${nextJob.target.what}) was never assigned to a worker because its target no longer resolves, directly or via a redirect, to an address this deployment allows (e.g. a private, loopback, or link-local address). The job was reclassified as failed.`
         );
         // Reclassify the job as failed, instead of assigning it or leaving it
         // queued. A rejection that is transient (e.g. an intermittent reset by
         // the edge protection of the target) is not retried automatically, since
         // Kilotest has no evidence that another attempt would fare differently.
-        if (!firstJob.browserID) {
-          await failDefectiveJob(queuePath(), oldestJobName, firstJob);
+        if (!nextJob.browserID) {
+          await failDefectiveJob(queuePath(), nextJobName, nextJob);
         }
         else {
-          await failJob(queuePath(), oldestJobName);
+          await failJob(queuePath(), nextJobName);
         }
         // Respond as if no job were queued, rather than revealing anything about the rejected job.
         response.writeHead(200, {
@@ -221,26 +222,43 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       }
       // Otherwise, i.e. if the job's target is still allowed:
       else {
+        let assignedJob = nextJob;
+        // If the job is the only queued job, is not a shard, specifies its shards, and another active worker is idle, shard it (see docs/decisions/016-sharding.md).
+        if (
+          queuedJobNames.length === 1
+          && !parseShardID(nextJob.id)
+          && nextJob.sources.shardStarts !== undefined
+          && await getIdleActiveWorkerCount() >= 2
+        ) {
+          const [firstShard, ...otherShards] = partitionJob(nextJob as ManagedJob & ShardableJob);
+          // Queue the shards after the first, in index order, to be assigned to the other workers.
+          for (const shard of otherShards) {
+            await writeFileWhole(path.join(queuePath(), `${shard.id}.json`), getJSON(shard));
+          }
+          console.log(`Job ${nextJob.id} (${nextJob.target.what}) was sharded into ${otherShards.length + 1} shards`);
+          // Assign the first shard to the worker.
+          assignedJob = firstShard!;
+        }
         // Add the public worker name and the assignment time to the job, in properties Testaro does not read or alter.
-        firstJob.sources.worker = workerName;
-        firstJob.sources.assignmentTime = getNowTime();
+        assignedJob.sources.worker = workerName;
+        assignedJob.sources.assignmentTime = getNowTime();
         console.log(
-          `Job ${firstJob.id} (${firstJob.target.what}) is being sent to the worker.`
+          `Job ${assignedJob.id} (${assignedJob.target.what}) is being sent to the worker.`
         );
         // Assign the job to the worker.
         response.writeHead(200, {
           'content-type': 'application/json; charset=utf-8'
         });
-        response.end(JSON.stringify(firstJob));
+        response.end(JSON.stringify(assignedJob));
         const messageEnd
-        = `and job ${firstJob.id} (${firstJob.target.what}) was assigned to the worker`;
+        = `and job ${assignedJob.id} (${assignedJob.target.what}) was assigned to the worker`;
         console.log(`${messageStart}${messageEnd}`);
         // Save the job in the claimed-jobs directory.
         await writeFileWhole(
-          path.join(claimedPath(), oldestJobName), getJSON(firstJob)
+          path.join(claimedPath(), `${assignedJob.id}.json`), getJSON(assignedJob)
         );
-        // Delete it from the queue.
-        await fs.unlink(path.join(queuePath(), oldestJobName));
+        // Delete the queued job, whole or sharded, from the queue.
+        await fs.unlink(path.join(queuePath(), nextJobName));
       }
     }
     // Otherwise, i.e. if no jobs are queued:

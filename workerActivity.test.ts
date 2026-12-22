@@ -5,10 +5,19 @@
 
 // IMPORTS
 
-import {test} from 'node:test';
+import {mock, test} from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
-  alertOnSilentWorkers, forgetJobRequests, getActiveWorkerCount, recordJobRequest, startSilenceMonitor
+  alertOnSilentWorkers,
+  forgetJobRequests,
+  getActiveWorkerCount,
+  getBusyWorkerNames,
+  getIdleActiveWorkerCount,
+  recordJobRequest,
+  startSilenceMonitor
 } from './workerActivity.ts';
 
 // CONSTANTS
@@ -32,6 +41,31 @@ const getSilenceAlerts = async (fn: () => Promise<void>): Promise<string[]> => {
   return logged.filter(line => line.startsWith(silenceSubject));
 };
 
+// Runs an asynchronous function with DB_DIR pointing to a new data directory containing claimed jobs with the given workers (null for a job with no worker), and then removes the directory. Returns the path of the claimed-jobs directory to the function.
+const withClaimedJobs = async (workers: (string | null)[], run: (claimedDir: string) => Promise<void>): Promise<void> => {
+  const savedDBDir = process.env.DB_DIR;
+  const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kilotest-workers-'));
+  const claimedDir = path.join(dbDir, 'jobs', 'claimed');
+  fs.mkdirSync(claimedDir, {recursive: true});
+  workers.forEach((worker, index) => {
+    const id = `261221T1200-ab${index}`;
+    fs.writeFileSync(path.join(claimedDir, `${id}.json`), JSON.stringify({id, sources: worker === null ? {} : {worker}}));
+  });
+  process.env.DB_DIR = dbDir;
+  try {
+    await run(claimedDir);
+  }
+  finally {
+    if (savedDBDir === undefined) {
+      delete process.env.DB_DIR;
+    }
+    else {
+      process.env.DB_DIR = savedDBDir;
+    }
+    fs.rmSync(dbDir, {recursive: true, force: true});
+  }
+};
+
 // TESTS
 
 test('getActiveWorkerCount counts the workers that requested jobs within the last 10 minutes', () => {
@@ -49,6 +83,63 @@ test('getActiveWorkerCount counts the workers that requested jobs within the las
   // After a restart no worker is active.
   forgetJobRequests();
   assert.equal(getActiveWorkerCount(now), 0);
+});
+
+test('getBusyWorkerNames names the workers to which claimed jobs are assigned', async () => {
+  await withClaimedJobs(['Worker One', null, 'Worker One'], async () => {
+    assert.deepEqual([...await getBusyWorkerNames()], ['Worker One']);
+  });
+});
+
+test('getBusyWorkerNames skips a claimed job that disappears after the listing and propagates other read failures', async () => {
+  await withClaimedJobs(['Worker One', 'Worker Two'], async claimedDir => {
+    const readFile = fs.promises.readFile;
+    // Make the first claimed job disappear when it is read.
+    const vanishing = mock.method(fs.promises, 'readFile', async (filePath: string, options: BufferEncoding) => {
+      if (filePath.endsWith('-ab0.json')) {
+        fs.rmSync(filePath);
+      }
+      return readFile(filePath, options);
+    });
+    try {
+      assert.deepEqual([...await getBusyWorkerNames()], ['Worker Two']);
+    }
+    finally {
+      vanishing.mock.restore();
+    }
+    // Make the remaining claimed job unreadable for another reason.
+    const failing = mock.method(fs.promises, 'readFile', async () => {
+      throw Object.assign(new Error('Permission denied'), {code: 'EACCES'});
+    });
+    try {
+      await assert.rejects(getBusyWorkerNames(), /not readable \(Permission denied\)/);
+    }
+    finally {
+      failing.mock.restore();
+    }
+    assert.deepEqual(fs.readdirSync(claimedDir), ['261221T1200-ab1.json']);
+  });
+});
+
+test('getIdleActiveWorkerCount counts the active workers that are performing no claimed jobs', async () => {
+  forgetJobRequests();
+  const now = Date.now();
+  recordJobRequest('Worker One', now);
+  recordJobRequest('Worker Two', now);
+  recordJobRequest('Worker Three', now - 11 * minuteMs);
+  try {
+    await withClaimedJobs([], async () => {
+      assert.equal(await getIdleActiveWorkerCount(now), 2);
+      assert.equal(await getIdleActiveWorkerCount(), 2);
+    });
+    // An inactive worker with a claimed job does not reduce the count; an active one does.
+    await withClaimedJobs(['Worker Three', 'Worker Two'], async () => {
+      assert.equal(await getIdleActiveWorkerCount(now), 1);
+    });
+  }
+  finally {
+    forgetJobRequests();
+  }
 });
 
 test('alertOnSilentWorkers alerts once about each worker silent for over 10 minutes until it requests a job again', async () => {

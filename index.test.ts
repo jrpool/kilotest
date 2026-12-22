@@ -41,7 +41,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import * as indexModule from './index.ts';
 import {getLinkSegment} from './web/signedLinks.ts';
-import {getActiveWorkerCount} from './workerActivity.ts';
+import {forgetJobRequests, getActiveWorkerCount, recordJobRequest} from './workerActivity.ts';
 import {getWorkerNames} from './worker/index.ts';
 const {requestHandler, routes, serveError, startServer, runIfMain, isPathAllowed, getAbuseError} = indexModule;
 
@@ -1650,6 +1650,89 @@ test('POST /worker/job with a queued job assigns it to the worker', {timeout: 50
   assert.ok(claimedExists, 'Job should be moved to claimed directory');
   // Clean up.
   await fs.unlink(path.join(claimedDir, jobFile)).catch(() => {});
+});
+
+test('POST /worker/job shards the only queued job, if it is not a shard and specifies its shards, when another active worker is idle, and assigns queued shards first', {timeout: 2000}, async () => {
+  const claimedDir = path.join(fixtureDBDir, 'jobs', 'claimed');
+  const queueDir = path.join(fixtureDBDir, 'jobs', 'queue');
+  // Empties the claimed and queue directories.
+  const clear = async () => {
+    for (const dir of [claimedDir, queueDir]) {
+      await fs.mkdir(dir, {recursive: true});
+      for (const file of await fs.readdir(dir)) {
+        await fs.unlink(path.join(dir, file));
+      }
+    }
+  };
+  const template = JSON.parse(await fs.readFile(path.join(import.meta.dirname, 'job.json'), 'utf8'));
+  // Queues a job created from the template.
+  const queueJob = async (id: string, sources: Record<string, unknown> = template.sources) => {
+    await fs.writeFile(path.join(queueDir, `${id}.json`), JSON.stringify({
+      ...template, id, target: {what: 'Test Page', url: 'https://example.com/test'}, sources
+    }));
+  };
+  // Requests a job as Worker One and returns the ID of the assigned job and the names of the claimed and queued jobs.
+  const requestJob = async () => {
+    const auth = Buffer.from('worker1:secret1').toString('base64');
+    const res = await request('POST', '/worker/job', {}, {authorization: `Basic ${auth}`});
+    assert.equal(res.statusCode, 200);
+    const {id} = jsonBody(res);
+    // Wait for the claimed job to be saved and the queued job to be deleted.
+    await new Promise<void>(resolve => setTimeout(resolve, 100));
+    return {id, claimed: (await fs.readdir(claimedDir)).sort(), queued: (await fs.readdir(queueDir)).sort()};
+  };
+  forgetJobRequests();
+  // Worker Two is active and idle.
+  recordJobRequest('Worker Two');
+  try {
+    // The only queued job is sharded: its first shard is assigned and its second is queued in its place.
+    await clear();
+    await queueJob('261222T1200-abc');
+    let result = await requestJob();
+    assert.deepEqual(result, {
+      id: '261222T1200-abc-1of2', claimed: ['261222T1200-abc-1of2.json'], queued: ['261222T1200-abc-2of2.json']
+    });
+    const firstShard = JSON.parse(await fs.readFile(path.join(claimedDir, '261222T1200-abc-1of2.json'), 'utf8'));
+    assert.equal(firstShard.sources.worker, 'Worker One');
+    assert.deepEqual(firstShard.acts.map((act: {which: string}) => act.which), ['testaro']);
+    const secondShard = JSON.parse(await fs.readFile(path.join(queueDir, '261222T1200-abc-2of2.json'), 'utf8'));
+    assert.equal(secondShard.sources.worker, undefined);
+    assert.equal(secondShard.acts[0].which, 'wave');
+    // A queued shard is assigned as it is, before a job created later in the same minute whose identifier sorts first.
+    await fs.unlink(path.join(claimedDir, '261222T1200-abc-1of2.json'));
+    await queueJob('261222T1200-aaa');
+    result = await requestJob();
+    assert.deepEqual(result, {
+      id: '261222T1200-abc-2of2', claimed: ['261222T1200-abc-2of2.json'], queued: ['261222T1200-aaa.json']
+    });
+    // A job that is not the only queued job is assigned whole.
+    await clear();
+    await queueJob('261222T1200-abc');
+    await queueJob('261222T1201-def');
+    result = await requestJob();
+    assert.deepEqual(result, {id: '261222T1200-abc', claimed: ['261222T1200-abc.json'], queued: ['261222T1201-def.json']});
+    // A job is assigned whole if the other active worker is performing a job.
+    await clear();
+    await fs.writeFile(path.join(claimedDir, '261222T1159-xyz.json'), JSON.stringify({
+      id: '261222T1159-xyz', target: {what: 'Other Page', url: 'https://example.com/other'}, sources: {worker: 'Worker Two'}
+    }));
+    await queueJob('261222T1200-abc');
+    result = await requestJob();
+    assert.deepEqual(result, {
+      id: '261222T1200-abc', claimed: ['261222T1159-xyz.json', '261222T1200-abc.json'], queued: []
+    });
+    // A job without shard starts, as a job not approved immediately has, is assigned whole.
+    await clear();
+    const {shardStarts, ...unshardableSources} = template.sources;
+    assert.ok(shardStarts);
+    await queueJob('261222T1200-abc', unshardableSources);
+    result = await requestJob();
+    assert.deepEqual(result, {id: '261222T1200-abc', claimed: ['261222T1200-abc.json'], queued: []});
+  }
+  finally {
+    forgetJobRequests();
+    await clear();
+  }
 });
 
 test('POST /worker/job with a queued job whose host now redirects to a disallowed target rejects it without assigning it', {timeout: 500}, async (t) => {

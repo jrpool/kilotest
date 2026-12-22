@@ -17,6 +17,7 @@ import {
   createJob,
   describePageError,
   describeRefusal,
+  getNewJobID,
   getTargetLabel,
   getTestRequests,
   rejectTestRequests,
@@ -378,6 +379,21 @@ test('approveTestRequest creates a job and removes the requests for its URL, unl
     assert.deepEqual(readRequests(), {});
   });
 });
+test('getNewJobID regenerates a suffix already used in the same minute', () => {
+  let callCount = 0;
+  // Make the first two suffixes all zeros and the third all ones.
+  const random = mock.method(Math, 'random', () => callCount++ < 6 ? 0 : 1 / 36);
+  try {
+    assert.equal(getNewJobID('991231T2358'), '991231T2358-000');
+    assert.equal(getNewJobID('991231T2358'), '991231T2358-111');
+    // In another minute, a suffix used in the previous minute is used again.
+    callCount = 0;
+    assert.equal(getNewJobID('991231T2359'), '991231T2359-000');
+  }
+  finally {
+    random.mock.restore();
+  }
+});
 test('createJob writes a job with the names and identifiers of the page', async () => {
   await withDB(async () => {
     const jobID = await createJob({
@@ -404,49 +420,25 @@ test('createJob writes a job with the names and identifiers of the page', async 
     });
   });
 });
-test('createJob shards an immediately approved job when at least 2 workers are active', async () => {
+test('createJob queues every job whole and keeps its shard starts only if it was approved immediately', async () => {
   await withDB(async () => {
     const page = {
       siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
     };
     const origin = {reason, requestTime: null, reviewImmediately: true, interface: 'API' as const, immediate: true};
     const queued = () => fs.readdirSync(path.join(jobsPath(), 'queue')).sort();
-    const clearQueue = () => queued().forEach(name => fs.rmSync(path.join(jobsPath(), 'queue', name)));
+    // Even with 2 active and idle workers, an immediately approved job is queued whole, to be sharded, if at all, when it is assigned.
     forgetJobRequests();
+    recordJobRequest('Worker One');
+    recordJobRequest('Worker Two');
     try {
-      // With fewer than 2 active workers, the job is queued whole.
-      recordJobRequest('Worker One');
-      const wholeID = await createJob(page, origin);
-      assert.deepEqual(queued(), [`${wholeID}.json`]);
-      clearQueue();
-      // With 2 active workers, an immediately approved job is queued as shards, in index order.
-      recordJobRequest('Worker Two');
-      const shardedID = await createJob(page, origin);
-      assert.deepEqual(queued(), [`${shardedID}-1of2.json`, `${shardedID}-2of2.json`]);
-      const [first, second] = queued().map(name => readJob(name.slice(0, -5)));
-      assert.deepEqual([first.id, second.id], [`${shardedID}-1of2`, `${shardedID}-2of2`]);
-      assert.deepEqual(first.acts.map((act: {which: string}) => act.which), ['testaro']);
-      assert.equal(second.acts.length, 12);
-      assert.equal(second.sources.pageID, 'p-mixedout');
-      clearQueue();
-      // A job not approved immediately is queued whole.
+      const immediateID = await createJob(page, origin);
+      assert.deepEqual(queued(), [`${immediateID}.json`]);
+      assert.deepEqual(readJob(immediateID).sources.shardStarts, ['wave']);
+      // A job not approved immediately is queued whole without shard starts, so it is never sharded.
       const managedID = await createJob(page, {...origin, immediate: false});
-      assert.deepEqual(queued(), [`${managedID}.json`]);
-      clearQueue();
-      // A job whose template specifies no shards is queued whole.
-      const template = fs.readFileSync(path.join(import.meta.dirname, 'job.json'), 'utf8');
-      const readFile = mock.method(fs.promises, 'readFile', async () => {
-        const unsharded = JSON.parse(template);
-        delete unsharded.sources.shardStarts;
-        return JSON.stringify(unsharded);
-      });
-      try {
-        const unshardedID = await createJob(page, origin);
-        assert.deepEqual(queued(), [`${unshardedID}.json`]);
-      }
-      finally {
-        readFile.mock.restore();
-      }
+      assert.deepEqual(queued(), [`${immediateID}.json`, `${managedID}.json`].sort());
+      assert.equal(readJob(managedID).sources.shardStarts, undefined);
     }
     finally {
       forgetJobRequests();

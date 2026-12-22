@@ -128,7 +128,7 @@ test('retestShardForm retests a whole job as a new job and discards the old shar
   const result: any = await answer(null, `authCode=test-auth-code&job=${jobID}&wholeJob=on`, 'POST');
   const newJobID = /Created job (\S+) to retest/.exec(result.answerPage)?.[1] ?? '';
   assert.match(newJobID, /^\d{6}T\d{4}-[a-z0-9]{3}$/);
-  // With no active workers, the new job is queued whole.
+  // The new job is queued whole, to be sharded, if at all, when it is assigned.
   assert.deepEqual(await list('queue'), [`${newJobID}.json`]);
   const newJob = JSON.parse(await fs.readFile(path.join(dirs.queue, `${newJobID}.json`), 'utf8'));
   assert.equal(newJob.sources.pageID, 'p-mixedout');

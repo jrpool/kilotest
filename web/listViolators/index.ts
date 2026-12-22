@@ -12,7 +12,7 @@ import {
   isReportID,
   populateTemplate
 } from '../../util.ts';
-import {getLinkSegment} from '../diagnosesLinks.ts';
+import {getLinkSegment} from '../signedLinks.ts';
 import {
   getIssueFactsLines,
   getPageDataStrings,
@@ -57,7 +57,7 @@ const populateQuery = async (
     return;
   }
   // Otherwise, i.e. if it succeeded, get descriptions of the page facts.
-  const pageDataStrings = getPageDataStrings(report, await getRegistry());
+  const pageDataStrings = getPageDataStrings(report, await getRegistry(), addressKey);
   // If this failed:
   if (pageDataStrings.error !== undefined) {
     // Populate the query with the reason.
@@ -126,7 +126,9 @@ const populateQuery = async (
     }
     // The link's final segment proves, to the diagnoses-page gate, that this
     // page issued the link for the requesting address (see ADR 017).
-    const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+    const segment = getLinkSegment(
+      addressKey, `listDiagnoses/${issueID}/${reportID}/${catalogIndex}`
+    );
     const href = `/listDiagnoses.html/${issueID}/${reportID}/${catalogIndex}/${segment}`;
     const questionString = 'What diagnoses were reported';
     const labelString = `${questionString} for violator ${index + 1}?`;

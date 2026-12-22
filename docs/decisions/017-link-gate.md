@@ -3,7 +3,7 @@ date: 2026-12-21
 status: accepted
 ---
 
-# Diagnoses-link gate
+# Link gate
 
 ## Context and problem
 
@@ -19,7 +19,7 @@ Request logs for the week ending 2026-12-21 showed a bulk scraper fetching `list
 
 Analysis of about 4.5 days of Caddy access logs showed that about 80% of the scraper's diagnoses requests replay links at least a day old (stored links, not fresh navigation), and that only 1 of 192,817 diagnoses requests came from the same address as a fetch of the matching `listViolators` page within the previous 2 hours. That single request was probably the operator's own. Essentially no navigation from `listViolators` to `listDiagnoses` by other visitors exists to be disturbed.
 
-Serving this traffic costs parsing a ~0.8 MB report per request, and it inflates request metrics. The crawler's behavior (fresh user agents, rotating residential addresses, browser-faithful headers) defeats the usual defenses.
+Serving this traffic costs parsing a ~0.8 MB report per request, and it inflates request metrics. The crawler's behavior (fresh user agents, rotating residential addresses, browser-faithful headers) defeats the usual defenses. The same exposure exists for `fullReport.json`, which serves an entire report and is linked only from pages: a client that cannot reach diagnoses content directly can fetch the full reports instead.
 
 ## Options considered
 
@@ -36,19 +36,20 @@ Serving this traffic costs parsing a ~0.8 MB report per request, and it inflates
 
 ## Decision
 
-### Signed diagnoses links
+### Signed links
 
-Every link that a `listViolators` page emits to a `listDiagnoses` page ends with a segment of the form `<time>-<signature>`, where:
+Every link that a page emits to a gated resource ends with a segment of the form `<time>-<signature>`, where:
 
-- `<time>` is the time the `listViolators` page was built, in Unix seconds written in base 36;
-- `<signature>` is the first 16 characters of the base64url HMAC-SHA256 of the issue ID, report ID, catalog index, time, and client address key, under a key derived from `AUTH_CODE` with a fixed label (distinct from the metrics-exclusion cookie value, which is a plain hash of `AUTH_CODE`);
+- the gated resources are `listDiagnoses` pages (emitted by `listViolators` pages) and `fullReport.json` downloads (emitted by `listIssues`, `listViolators`, and `listDiagnoses` pages through the shared `getPageDataStrings` helper);
+- `<time>` is the time the linking page was built, in Unix seconds written in base 36;
+- `<signature>` is the first 16 characters of the base64url HMAC-SHA256 of the resource identifier (`listDiagnoses/{issueID}/{reportID}/{catalogIndex}` or `fullReport.json/{reportID}`), the time, and the client address key, under a key derived from `AUTH_CODE` with a fixed label (distinct from the metrics-exclusion cookie value, which is a plain hash of `AUTH_CODE`);
 - the client address key is the request's attributed IP address in full for IPv4, or its 64-bit prefix for IPv6 (privacy extensions rotate only the interface half).
 
-A `listDiagnoses` request is served only when its path tail either is not a well-formed diagnoses URL (which the handler answers with its own error, as before) or carries a fourth segment that is a fresh (less than 2 hours old), valid signature for the page and the requesting address. `listViolators` responses are sent `Cache-Control: private`, because their links are signed per client.
+A request for a gated resource is served only when its path tail either is not a well-formed URL for that resource (which the handler answers with its own error, as before) or carries a final segment that is a fresh (less than 2 hours old), valid signature for the resource and the requesting address. `listIssues`, `listViolators`, and `listDiagnoses` responses are sent `Cache-Control: private`, because their links are signed per client.
 
 ### Refusal
 
-A refused request is answered with 403 and a small page (`web/listDiagnoses/refusal.html`) naming the issue and element and linking to the matching `listViolators` page. It is sent with `Cache-Control: no-store` and `X-Robots-Tag: noindex`, and built without reading the report. No extra logging is added: the request log's 403 lines are the marker.
+A refused request is answered with 403 and a small page built without reading the report: `web/listDiagnoses/refusal.html` names the issue and element and links to the matching `listViolators` page, and `web/reportRefusal.html` links to the report's `listIssues` page. Both are sent with `Cache-Control: no-store` and `X-Robots-Tag: noindex`. No extra logging is added: the request log's 403 lines are the marker.
 
 ### Exempt agents
 
@@ -57,7 +58,8 @@ Requests whose user agent is `Claude-User`, `ChatGPT-User`, or `Perplexity-User`
 ### Consequences
 
 - Replaying stored diagnoses links fails after 2 hours (about 80% of the crawler's requests) or from another address (the rest): the measured pass rate for the gate is 1 in 192,817.
-- A copied or bookmarked diagnoses URL expires; its failure leads to the refusal page and then to `listViolators`.
+- `fullReport.json` gets the same protection: it is linked only from pages, so no legitimate client loses a route it needed, and machine clients can still fetch reports through the API's `getReport` path, which is ungated.
+- A copied or bookmarked diagnoses or download URL expires; its failure leads to the refusal page and then to `listViolators` or `listIssues`.
 - A user whose address changes between the parent fetch and the click (rare relays and VPNs) sees the refusal page and can click through again.
 - API responses are unchanged: `/api/listViolators` and `/api/listDiagnoses` keep returning plain three-segment paths, which web clients resolve to the refusal page.
 - `listViolators` and `listDiagnoses` responses carry `X-Robots-Tag: noindex, nofollow`, and the diagnoses links carry `rel="nofollow"`, for crawlers that do not read `robots.txt`.
@@ -66,4 +68,4 @@ Requests whose user agent is `Claude-User`, `ChatGPT-User`, or `Perplexity-User`
 
 ## Confirmation
 
-The gate's effect is observable in the request log: successful (200) `listDiagnoses.html` responses should fall from tens of thousands per day to roughly the count of real drill-down navigation, while 403 responses for the same paths rise. Refusals need no separate logging. If the scraper adapts by fetching each `listViolators` parent within 2 hours and from a stable address, the pass rate rises and this decision should be revisited; the Caddy-level blocking of the identified hosting ranges remains an optional complementary measure, documented in [SERVICE.md](../SERVICE.md).
+The gate's effect is observable in the request log: successful (200) `listDiagnoses.html` and `fullReport.json` responses should fall from tens of thousands per day to roughly the count of real navigation, while 403 responses for the same paths rise. Refusals need no separate logging. If the scraper adapts by fetching each linking page within 2 hours and from a stable address, or pivots to the ungated `/api/*` paths, the pass rate rises and this decision should be revisited; the Caddy-level blocking of the identified hosting ranges remains an optional complementary measure, documented in [SERVICE.md](../SERVICE.md).

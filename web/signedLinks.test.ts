@@ -1,6 +1,6 @@
 /*
-  diagnosesLinks.test.ts
-  Unit tests for web/diagnosesLinks.ts.
+  signedLinks.test.ts
+  Unit tests for web/signedLinks.ts.
 */
 
 // IMPORTS
@@ -11,18 +11,21 @@ import {
   getAddressKey,
   getLinkSegment,
   getServableDiagnosesTail,
+  getServableFullReportTail,
   isExemptAgent,
   isValidLinkSegment,
   linkMaxAgeSeconds
-} from './diagnosesLinks.ts';
+} from './signedLinks.ts';
 
 // CONSTANTS
 
 const issueID = 'linkNoText';
 const reportID = '260101T0000-mix';
 const catalogIndex = '0';
+const diagnosesID = `listDiagnoses/${issueID}/${reportID}/${catalogIndex}`;
+const fullReportID = `fullReport.json/${reportID}`;
 const addressKey = '203.0.113.7';
-// A fake request. getAddressKey and getServableDiagnosesTail read only the
+// A fake request. getAddressKey and the servable-tail functions read only the
 // user-agent and x-forwarded-for headers and the socket address.
 const fakeRequest = (headers: Record<string, any>, remoteAddress?: string) => ({
   headers,
@@ -72,52 +75,52 @@ test('getAddressKey returns unknown for a request with no address', () => {
   assert.equal(getAddressKey(fakeRequest({'x-forwarded-for': []})), 'unknown');
 });
 
-test('a segment is issued and accepted for the same page, time, and address', () => {
-  const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+test('a segment is issued and accepted for the same resource, time, and address', () => {
+  const segment = getLinkSegment(addressKey, diagnosesID);
   assert.match(segment, /^[0-9a-z]+-[0-9A-Za-z_-]{16}$/);
-  assert.ok(isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, segment));
+  assert.ok(isValidLinkSegment(addressKey, diagnosesID, segment));
 });
 
-test('a segment signed for another page element is refused', () => {
-  const segment = getLinkSegment(addressKey, issueID, reportID, '1');
-  assert.ok(!isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, segment));
+test('a segment signed for another resource is refused', () => {
+  const segment = getLinkSegment(addressKey, fullReportID);
+  assert.ok(!isValidLinkSegment(addressKey, diagnosesID, segment));
 });
 
 test('a segment signed for another address is refused', () => {
-  const segment = getLinkSegment('198.51.100.9', issueID, reportID, catalogIndex);
-  assert.ok(!isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, segment));
+  const segment = getLinkSegment('198.51.100.9', diagnosesID);
+  assert.ok(!isValidLinkSegment(addressKey, diagnosesID, segment));
 });
 
 test('a tampered signature is refused', () => {
-  const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+  const segment = getLinkSegment(addressKey, diagnosesID);
   const tampered = `${segment.slice(0, -1)}${segment.endsWith('a') ? 'b' : 'a'}`;
-  assert.ok(!isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, tampered));
+  assert.ok(!isValidLinkSegment(addressKey, diagnosesID, tampered));
 });
 
 test('an expired segment is refused', () => {
   const then = Date.now() - 1000 * (linkMaxAgeSeconds + 1);
-  const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex, then);
-  assert.ok(!isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, segment));
+  const segment = getLinkSegment(addressKey, diagnosesID, then);
+  assert.ok(!isValidLinkSegment(addressKey, diagnosesID, segment));
 });
 
 test('a segment dated in the future is refused', () => {
-  const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex, Date.now() + 10000);
-  assert.ok(!isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, segment));
+  const segment = getLinkSegment(addressKey, diagnosesID, Date.now() + 10000);
+  assert.ok(!isValidLinkSegment(addressKey, diagnosesID, segment));
 });
 
 test('a malformed or missing segment is refused', () => {
   for (const segment of [undefined, '', 'nonsense', 'abc-123', 'abc-thisoneistoolongtobevalid']) {
-    assert.ok(!isValidLinkSegment(addressKey, issueID, reportID, catalogIndex, segment));
+    assert.ok(!isValidLinkSegment(addressKey, diagnosesID, segment));
   }
 });
 
 test('the signature depends on AUTH_CODE', () => {
   process.env.AUTH_CODE = 'code-one';
-  const one = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+  const one = getLinkSegment(addressKey, diagnosesID);
   process.env.AUTH_CODE = 'code-two';
-  const two = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+  const two = getLinkSegment(addressKey, diagnosesID);
   delete process.env.AUTH_CODE;
-  const none = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+  const none = getLinkSegment(addressKey, diagnosesID);
   assert.notEqual(one, two);
   assert.notEqual(one, none);
 });
@@ -146,7 +149,7 @@ test('getServableDiagnosesTail passes malformed tails through to the handler', (
 });
 
 test('getServableDiagnosesTail serves a request with a valid segment', () => {
-  const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+  const segment = getLinkSegment(addressKey, diagnosesID);
   const tail = `${issueID}/${reportID}/${catalogIndex}/${segment}`;
   const request = fakeRequest({'x-forwarded-for': addressKey});
   assert.equal(getServableDiagnosesTail(request, tail), `${issueID}/${reportID}/${catalogIndex}`);
@@ -169,7 +172,7 @@ test('getServableDiagnosesTail refuses a plain diagnoses URL', () => {
 });
 
 test('getServableDiagnosesTail refuses a segment signed for another address', () => {
-  const segment = getLinkSegment('198.51.100.9', issueID, reportID, catalogIndex);
+  const segment = getLinkSegment('198.51.100.9', diagnosesID);
   const request = fakeRequest({'x-forwarded-for': addressKey});
   assert.equal(
     getServableDiagnosesTail(request, `${issueID}/${reportID}/${catalogIndex}/${segment}`),
@@ -178,10 +181,47 @@ test('getServableDiagnosesTail refuses a segment signed for another address', ()
 });
 
 test('getServableDiagnosesTail refuses a tail with extra segments', () => {
-  const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+  const segment = getLinkSegment(addressKey, diagnosesID);
   const request = fakeRequest({'x-forwarded-for': addressKey});
   assert.equal(
     getServableDiagnosesTail(request, `${issueID}/${reportID}/${catalogIndex}/${segment}/extra`),
     null
   );
+});
+
+test('getServableFullReportTail passes malformed tails through to the handler', () => {
+  for (const tail of ['', 'not-a-report-id', 'not-a-report-id/extra']) {
+    const request = fakeRequest({'user-agent': 'Mozilla/5.0'});
+    assert.equal(getServableFullReportTail(request, tail), tail);
+  }
+});
+
+test('getServableFullReportTail serves a request with a valid segment', () => {
+  const segment = getLinkSegment(addressKey, fullReportID);
+  const request = fakeRequest({'x-forwarded-for': addressKey});
+  assert.equal(getServableFullReportTail(request, `${reportID}/${segment}`), reportID);
+});
+
+test('getServableFullReportTail serves an exempt agent without a segment', () => {
+  const request = fakeRequest({'user-agent': 'Perplexity-User'});
+  assert.equal(getServableFullReportTail(request, reportID), reportID);
+});
+
+test('getServableFullReportTail refuses a plain download URL', () => {
+  const request = fakeRequest({'user-agent': 'Mozilla/5.0', 'x-forwarded-for': addressKey});
+  assert.equal(getServableFullReportTail(request, reportID), null);
+});
+
+test('getServableFullReportTail refuses a segment signed for another resource or address', () => {
+  const request = fakeRequest({'x-forwarded-for': addressKey});
+  const wrongResource = getLinkSegment(addressKey, diagnosesID);
+  assert.equal(getServableFullReportTail(request, `${reportID}/${wrongResource}`), null);
+  const wrongAddress = getLinkSegment('198.51.100.9', fullReportID);
+  assert.equal(getServableFullReportTail(request, `${reportID}/${wrongAddress}`), null);
+});
+
+test('getServableFullReportTail refuses a tail with extra segments', () => {
+  const segment = getLinkSegment(addressKey, fullReportID);
+  const request = fakeRequest({'x-forwarded-for': addressKey});
+  assert.equal(getServableFullReportTail(request, `${reportID}/${segment}/extra`), null);
 });

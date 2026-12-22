@@ -24,7 +24,7 @@ import {
   populateFile,
   recordMetric
 } from '../util.ts';
-import {getAddressKey, getServableDiagnosesTail} from './diagnosesLinks.ts';
+import {getAddressKey, getServableDiagnosesTail} from './signedLinks.ts';
 import {issues as issueSpecs} from 'testaro-issues';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -245,7 +245,7 @@ export const renamedPagePrefixes: Record<string, {to: string; renameDate: string
 // answered 410 Gone rather than redirected or reported as invalid requests.
 // Both once named report pages in the two-segment (timeStamp + jobID) tail
 // form, which their renamed successors do not accept, so their redirects could
-// never produce a servable page (see docs/decisions/017-diagnoses-link-gate.md).
+// never produce a servable page (see docs/decisions/017-link-gate.md).
 export const retiredPageNames = new Set(['diagnoses', 'reportIssue']);
 // Pages whose report-identifying path tails once used two segments (a timeStamp
 // segment and a jobID segment) where they now use one reportID segment (see
@@ -385,9 +385,10 @@ export const handleWebGet = async (request: IncomingMessage, response: ServerRes
       // Otherwise, i.e. if the request may be served:
       else {
         setHeaders(response, 'text/html', pathname, 'ultra');
-        // A violators page contains diagnoses links signed for the requesting
-        // address, so a shared cache must not serve it to anyone else.
-        if (topic === 'listViolators') {
+        // Every drill-down page emits links signed for the requesting address
+        // (violators pages link to diagnoses, and all three link to the full
+        // report), so a shared cache must not serve them to anyone else.
+        if (['listIssues', 'listViolators', 'listDiagnoses'].includes(topic)) {
           response.setHeader('Cache-Control', 'private, max-age=3');
         }
         // The drill-down pages are disallowed in robots.txt; say the same to
@@ -395,10 +396,11 @@ export const handleWebGet = async (request: IncomingMessage, response: ServerRes
         if (['listViolators', 'listDiagnoses'].includes(topic)) {
           response.setHeader('X-Robots-Tag', 'noindex, nofollow');
         }
-        // A violators page signs its diagnoses links for the requesting
-        // address (see the gate above and ADR 017); other pages take no
-        // fourth argument.
-        const addressKey = topic === 'listViolators' ? getAddressKey(request) : undefined;
+        // A drill-down page signs its onward links for the requesting address
+        // (see the gate above and ADR 017); other pages take no fourth argument.
+        const addressKey = ['listIssues', 'listViolators', 'listDiagnoses'].includes(topic)
+          ? getAddressKey(request)
+          : undefined;
         // Get the answer data. The method is passed so that a self-submitting manager
         // page's handler can tell a form-display GET from its own submission POST.
         const answerData = await answer[topic](servableTail, search, request.method, addressKey);

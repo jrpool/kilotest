@@ -14,6 +14,7 @@ import {
   isReportError,
   hiddenReportsPath,
   isReportID,
+  populateFile,
   reportShardsPath,
   reportsPath,
   unusableReportsPath
@@ -32,6 +33,7 @@ import http, {type IncomingMessage, type ServerResponse} from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import {handleWebGet, handleWebHead, handleWebPost} from './web/index.ts';
+import {getServableFullReportTail} from './web/signedLinks.ts';
 import {handleApiRequest} from './api/index.ts';
 
 // ENVIRONMENT
@@ -186,10 +188,33 @@ const handleRequest = async (request: IncomingMessage, response: ServerResponse)
     }
     // Otherwise, if it is for a full report download:
     else if (pageName === 'fullReport.json') {
-      // If the request is syntactically valid:
-      if (isReportID(pathTail)) {
+      // A full report is served only to a client presenting a fresh signed
+      // link segment issued by a page linking to it, or to an exempt
+      // user-driven agent (see ADR 017). getServableFullReportTail returns the
+      // report identifier to serve, or null when the request must be refused;
+      // a tail that cannot name a report is returned unchanged so the
+      // syntactic check below rejects it as before.
+      const servableTail = getServableFullReportTail(request, pathTail);
+      // If the download request was refused:
+      if (servableTail === null) {
+        // Answer it without reading the report. The page explains the
+        // requirement and links to the report's listIssues page. It is sent
+        // no-store so the browser never redisplays it for a later request, and
+        // noindex so a compliant crawler does not index it.
+        response.statusCode = 403;
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.setHeader('Cache-Control', 'no-store');
+        response.setHeader('X-Robots-Tag', 'noindex');
+        const refusalPage = await populateFile(
+          path.join(import.meta.dirname, 'web', 'reportRefusal.html'),
+          {reportID: pathTail.split('/')[0]!}
+        );
+        response.end(refusalPage);
+      }
+      // Otherwise, if the request is syntactically valid:
+      else if (isReportID(servableTail)) {
         // Get it.
-        const report = await getReport(pathTail);
+        const report = await getReport(servableTail);
         // If this failed:
         if (isReportError(report)) {
           // This is not necessarily abuse: the link may have been generated (e.g. by
@@ -200,12 +225,12 @@ const handleRequest = async (request: IncomingMessage, response: ServerResponse)
           // is a routine miss, and a report that exists but is unreadable or unusable
           // has already been quarantined and alerted on by getReport.
           console.error(
-            `Full report ${pathTail} requested but unavailable (${report.error})`
+            `Full report ${servableTail} requested but unavailable (${report.error})`
           );
           // If the report file is permanently gone, answer 410 Gone; otherwise
           // answer the usual invalid-request error.
           if (report.missing) {
-            await serveGone(response, `The report ${pathTail} is no longer available.`);
+            await serveGone(response, `The report ${servableTail} is no longer available.`);
           }
           else {
             await serveError({message: 'ERROR: Invalid request'}, response, true);
@@ -216,7 +241,7 @@ const handleRequest = async (request: IncomingMessage, response: ServerResponse)
           // Serve response headers for a JSON download.
           setHeaders(response, 'application/json', null, 'low');
           response.setHeader(
-            'content-disposition', `attachment; filename="${pathTail}.json"`,
+            'content-disposition', `attachment; filename="${servableTail}.json"`,
           );
           // Download the report.
           response.end(getJSON(report));

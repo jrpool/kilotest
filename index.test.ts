@@ -40,7 +40,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import * as indexModule from './index.ts';
-import {getLinkSegment} from './web/diagnosesLinks.ts';
+import {getLinkSegment} from './web/signedLinks.ts';
 import {getActiveWorkerCount} from './workerActivity.ts';
 import {getWorkerNames} from './worker/index.ts';
 const {requestHandler, routes, serveError, startServer, runIfMain, isPathAllowed, getAbuseError} = indexModule;
@@ -465,7 +465,9 @@ test('GET /api/invalidService returns an error', {timeout: 500}, async () => {
 });
 
 test('GET /fullReport.json/260101T0000-mix downloads the report as JSON', async () => {
-  const res = await request('GET', '/fullReport.json/260101T0000-mix');
+  const res = await request(
+    'GET', '/fullReport.json/260101T0000-mix', null, {'user-agent': 'Claude-User'}
+  );
   assert.equal(res.statusCode, 200);
   assert.ok(res.headers['content-type'].includes('application/json'));
   assert.ok(res.headers['content-disposition'].includes('attachment'));
@@ -481,7 +483,9 @@ test('GET /fullReport.json/invalid/invalid returns an error page', {timeout: 500
 });
 
 test('GET /fullReport.json/990101T0000-xxx returns 410 for a nonexistent report', async () => {
-  const res = await request('GET', '/fullReport.json/990101T0000-xxx');
+  const res = await request(
+    'GET', '/fullReport.json/990101T0000-xxx', null, {'user-agent': 'Claude-User'}
+  );
   assert.equal(res.statusCode, 410);
   assert.ok(res.body.includes('no longer available'));
 });
@@ -976,7 +980,9 @@ test('POST /tutorialWebComment.html with content returns JSON', async () => {
 // TESTS: additional branch coverage
 
 test('GET /fullReport.json/260101T0007-hid returns 410 for an unavailable report', async () => {
-  const res = await request('GET', '/fullReport.json/260101T0007-hid');
+  const res = await request(
+    'GET', '/fullReport.json/260101T0007-hid', null, {'user-agent': 'Claude-User'}
+  );
   assert.equal(res.statusCode, 410);
   assert.ok(res.body.includes('no longer available'));
 });
@@ -985,7 +991,9 @@ test('GET /fullReport.json/<reportID> returns an error for a report that exists 
   const reportPath = path.join(fixtureDBDir, 'reports', '990101T0002-bad.json');
   await fs.writeFile(reportPath, '{not JSON');
   try {
-    const res = await request('GET', '/fullReport.json/990101T0002-bad');
+    const res = await request(
+      'GET', '/fullReport.json/990101T0002-bad', null, {'user-agent': 'Claude-User'}
+    );
     assert.equal(res.statusCode, 400);
     assert.ok(res.body.includes('Invalid request'));
   }
@@ -2327,7 +2335,7 @@ for (const pagePath of htmlPagePaths) {
   });
 }
 
-// TESTS: the diagnoses-page gate (see docs/decisions/017-diagnoses-link-gate.md)
+// TESTS: the diagnoses-page gate (see docs/decisions/017-link-gate.md)
 
 test('GET /listViolators.html emits signed nofollow diagnoses links and sends private, noindex headers', async () => {
   const res = await request(
@@ -2356,7 +2364,9 @@ test('GET /listDiagnoses.html without a segment is refused with a page linking t
 });
 
 test('GET /listDiagnoses.html with a segment signed for another address is refused', async () => {
-  const segment = getLinkSegment('198.51.100.9', 'linkNoText', '260101T0000-mix', '0');
+  const segment = getLinkSegment(
+    '198.51.100.9', 'listDiagnoses/linkNoText/260101T0000-mix/0'
+  );
   const res = await request(
     'GET', `/listDiagnoses.html/linkNoText/260101T0000-mix/0/${segment}`, null, {'x-forwarded-for': '203.0.113.7'}
   );
@@ -2365,7 +2375,7 @@ test('GET /listDiagnoses.html with a segment signed for another address is refus
 
 test('GET /listDiagnoses.html with an expired segment is refused', async () => {
   const segment = getLinkSegment(
-    '203.0.113.7', 'linkNoText', '260101T0000-mix', '0', Date.now() - 1000 * 7201
+    '203.0.113.7', 'listDiagnoses/linkNoText/260101T0000-mix/0', Date.now() - 1000 * 7201
   );
   const res = await request(
     'GET', `/listDiagnoses.html/linkNoText/260101T0000-mix/0/${segment}`, null, {'x-forwarded-for': '203.0.113.7'}
@@ -2390,6 +2400,59 @@ test('GET report pages return 410 for a report that no longer exists', async () 
     'GET', '/listDiagnoses.html/linkNoText/990101T0000-xxx/0', null, {'user-agent': 'Claude-User'}
   );
   assert.equal(diagnoses.statusCode, 410);
+});
+
+test('GET /fullReport.json/<reportID> without a segment is refused with a page linking to its parent', async () => {
+  const res = await request('GET', '/fullReport.json/260101T0000-mix');
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.headers['cache-control'], 'no-store');
+  assert.equal(res.headers['x-robots-tag'], 'noindex');
+  assert.ok(res.body.includes('Full report'));
+  assert.ok(res.body.includes('href="/listIssues.html/260101T0000-mix"'));
+});
+
+test('GET /fullReport.json/<reportID>/<segment> with a valid segment downloads the report', async () => {
+  const segment = getLinkSegment('203.0.113.7', 'fullReport.json/260101T0000-mix');
+  const res = await request(
+    'GET', `/fullReport.json/260101T0000-mix/${segment}`, null, {'x-forwarded-for': '203.0.113.7'}
+  );
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.headers['content-type'].includes('application/json'));
+  assert.ok((res.headers['content-disposition'] ?? '').includes('260101T0000-mix.json'));
+});
+
+test('GET /fullReport.json/<reportID>/<segment> with a segment signed for another address is refused', async () => {
+  const segment = getLinkSegment('198.51.100.9', 'fullReport.json/260101T0000-mix');
+  const res = await request(
+    'GET', `/fullReport.json/260101T0000-mix/${segment}`, null, {'x-forwarded-for': '203.0.113.7'}
+  );
+  assert.equal(res.statusCode, 403);
+});
+
+test('GET drill-down pages emit a signed full-report link and send private Cache-Control', async () => {
+  const hrefPattern = /\/fullReport\.json\/260101T0000-mix\/[0-9a-z]+-[0-9A-Za-z_-]{16}/;
+  for (
+    const path of [
+      '/listIssues.html/260101T0000-mix',
+      '/listViolators.html/linkNoText/260101T0000-mix',
+      '/listDiagnoses.html/linkNoText/260101T0000-mix/0'
+    ]
+  ) {
+    // A diagnoses page needs a signed link or an exempt agent; use the latter.
+    const headers = {
+      'x-forwarded-for': '203.0.113.7',
+      'user-agent': 'Claude-User'
+    };
+    const res = await request('GET', path, null, headers);
+    assert.equal(res.statusCode, 200, path);
+    assert.equal(res.headers['cache-control'], 'private, max-age=3', path);
+    const href = hrefPattern.exec(res.body)?.[0];
+    assert.ok(href, `a signed full-report link is emitted on ${path}`);
+    // The emitted link is servable by the address it was signed for, even
+    // without the agent exemption.
+    const download = await request('GET', href, null, {'x-forwarded-for': '203.0.113.7'});
+    assert.equal(download.statusCode, 200, path);
+  }
 });
 
 test('POST /metrics.html with a valid authCode serves the usage-metrics table and records a managerActivity success', async () => {

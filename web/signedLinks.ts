@@ -1,13 +1,14 @@
 /*
-  diagnosesLinks.ts
-  Proof that a request for a diagnoses page follows navigation through its
-  parent page. Every link that listViolators emits to a listDiagnoses page ends
-  with a segment this module issued: the time the listViolators page was built,
-  signed with the page's identity and the client's address. The dispatcher
-  serves a diagnoses page only when the request's segment is a fresh, valid
-  signature, or when the client is an exempt user-driven agent, so clients
-  replaying stored links without visiting the parent page are refused without
-  the report being read. See docs/decisions/017-diagnoses-link-gate.md.
+  signedLinks.ts
+  Proof that a request for a gated page follows navigation through a page that
+  linked to it. Every link that Kilotest emits to a listDiagnoses or
+  fullReport.json resource ends with a segment this module issued: the time the
+  linking page was built, signed with the resource's identity and the client's
+  address. The dispatcher serves such a resource only when the request's
+  segment is a fresh, valid signature, or when the client is an exempt
+  user-driven agent, so clients replaying stored links without visiting a
+  linking page are refused without the report being read. See
+  docs/decisions/017-link-gate.md.
 */
 
 // IMPORTS
@@ -21,14 +22,14 @@ import {issues as issueSpecs} from 'testaro-issues';
 
 // CONSTANTS
 
-// The longest interval, in seconds, between a listViolators page being built
-// and a link from it being followed, that still counts as navigation.
+// The longest interval, in seconds, between a linking page being built and a
+// link from it being followed, that still counts as navigation.
 export const linkMaxAgeSeconds = 7200;
 // User agents of user-driven agents: fetches that an AI platform makes on a
 // user's behalf in answer to that user's request. They are exempt from the
 // link requirement, since they are themselves user navigation, and they fetch
 // deep links written for them (in llms.txt and elsewhere) rather than
-// navigating down from a parent page.
+// navigating down from a linking page.
 const exemptAgentPattern = /^(?:Claude-User|ChatGPT-User|Perplexity-User)/;
 // The shape of a link segment: a base-36 time stamp, a hyphen, and a
 // 16-character signature.
@@ -64,40 +65,28 @@ export const getAddressKey = (request: IncomingMessage): string => {
 // cookie value, a plain hash of AUTH_CODE).
 const getSigningKey = (): Buffer => crypto
   .createHash('sha256')
-  .update(`diagnosesLinks:${process.env.AUTH_CODE ?? ''}`)
+  .update(`signedLinks:${process.env.AUTH_CODE ?? ''}`)
   .digest();
-// Returns the signature binding a diagnoses link segment to a page, a time,
-// and an address key.
-const getSignature = (
-  addressKey: string,
-  issueID: string,
-  reportID: string,
-  catalogIndex: string,
-  time: number
-): string => crypto
+// Returns the signature binding a link segment to a resource, a time, and an
+// address key. The resource identifier names the gated resource without its
+// segment: listDiagnoses/{issueID}/{reportID}/{catalogIndex} or
+// fullReport.json/{reportID}.
+const getSignature = (addressKey: string, resourceID: string, time: number): string => crypto
   .createHmac('sha256', getSigningKey())
-  .update([issueID, reportID, catalogIndex, String(time), addressKey].join('/'))
+  .update([resourceID, String(time), addressKey].join('/'))
   .digest('base64url')
   .slice(0, 16);
 // Returns the final path segment proving that this server issued a link to the
-// given diagnoses page for a client with the given address key.
-export const getLinkSegment = (
-  addressKey: string,
-  issueID: string,
-  reportID: string,
-  catalogIndex: string,
-  now = Date.now()
-): string => {
+// given resource for a client with the given address key.
+export const getLinkSegment = (addressKey: string, resourceID: string, now = Date.now()): string => {
   const time = Math.floor(now / 1000);
-  return `${time.toString(36)}-${getSignature(addressKey, issueID, reportID, catalogIndex, time)}`;
+  return `${time.toString(36)}-${getSignature(addressKey, resourceID, time)}`;
 };
-// Returns whether a segment is a fresh, valid link segment for the given page
-// and address key.
+// Returns whether a segment is a fresh, valid link segment for the given
+// resource and address key.
 export const isValidLinkSegment = (
   addressKey: string,
-  issueID: string,
-  reportID: string,
-  catalogIndex: string,
+  resourceID: string,
   segment: string | undefined,
   now = Date.now()
 ): boolean => {
@@ -110,7 +99,7 @@ export const isValidLinkSegment = (
   if (ageSeconds < 0 || ageSeconds >= linkMaxAgeSeconds) {
     return false;
   }
-  const expected = getSignature(addressKey, issueID, reportID, catalogIndex, time);
+  const expected = getSignature(addressKey, resourceID, time);
   // Compare in constant time, so a signature-probing request cannot infer the
   // signature byte by byte from response timing.
   return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(match[2]!));
@@ -141,10 +130,38 @@ export const getServableDiagnosesTail = (
     isExemptAgent(request.headers['user-agent'])
     || (
       segments.length === 4
-      && isValidLinkSegment(getAddressKey(request), issueID, reportID, catalogIndex, segments[3])
+      && isValidLinkSegment(
+        getAddressKey(request),
+        `listDiagnoses/${issueID}/${reportID}/${catalogIndex}`,
+        segments[3]
+      )
     )
   ) {
     return segments.slice(0, 3).join('/');
+  }
+  return null;
+};
+// Returns the report identifier to pass to the fullReport.json handler, or
+// null if the request must be refused. A tail that cannot be a real report
+// download URL is returned unchanged, so the handler answers it with its own
+// error as it did before the gate existed; only a well-formed download URL is
+// gated.
+export const getServableFullReportTail = (
+  request: IncomingMessage, pathTail: string
+): string | null => {
+  const segments = pathTail.split('/');
+  const [reportID] = segments;
+  if (reportID === undefined || !isReportID(reportID)) {
+    return pathTail;
+  }
+  if (
+    isExemptAgent(request.headers['user-agent'])
+    || (
+      segments.length === 2
+      && isValidLinkSegment(getAddressKey(request), `fullReport.json/${reportID}`, segments[1])
+    )
+  ) {
+    return reportID;
   }
   return null;
 };

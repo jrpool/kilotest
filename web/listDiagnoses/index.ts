@@ -32,7 +32,8 @@ const populateQuery = async (
   issueID: string,
   reportID: string,
   catalogIndex: string,
-  query: Record<string, any>
+  query: Record<string, any>,
+  addressKey: string
 ) => {
   // A syntactically invalid report identifier can name no report, so fail
   // without touching the file system.
@@ -57,7 +58,7 @@ const populateQuery = async (
     return;
   }
   // Otherwise, i.e. if it succeeded, get descriptions of the page facts.
-  const pageDataStrings = getPageDataStrings(report, await getRegistry());
+  const pageDataStrings = getPageDataStrings(report, await getRegistry(), addressKey);
   // If this failed:
   if (pageDataStrings.error !== undefined) {
     // Populate the query with the reason.
@@ -124,12 +125,16 @@ const populateQuery = async (
   // Add the lines to the query.
   query.diagnoses = lines.join('\n');
 };
-// Returns a page answering the diagnoses question.
-export const answer = async (pageArgs: string) => {
+// Returns a page answering the diagnoses question. The dispatcher passes the
+// requesting client's address key so the full-report link can be signed for
+// it; a caller that has no client passes none.
+export const answer = async (
+  pageArgs: string, _search?: string, _method?: string, addressKey = ''
+) => {
   const [issueID, reportID, catalogIndex] = pageArgs.split('/') as [string, string, string];
   const query: Record<string, any> = {};
   // Create a query to replace the placeholders.
-  await populateQuery(issueID, reportID, catalogIndex, query);
+  await populateQuery(issueID, reportID, catalogIndex, query, addressKey);
   // If this failed:
   if (query.error) {
     // Return why.

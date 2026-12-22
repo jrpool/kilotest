@@ -19,6 +19,7 @@ import {
   htmlSafe,
   ruleEngines
 } from '../util.ts';
+import {getLinkSegment} from './signedLinks.ts';
 import {getPageTitle} from '../registry.ts';
 import type {Registry} from '../registry.ts';
 import {issues as issueSpecs} from 'testaro-issues';
@@ -262,18 +263,24 @@ export const getPageData = (report: UsableReport, registry: Registry): PageData 
     daysAgo
   };
 };
-// Gets HTML strings for page data from a report.
-export const getPageDataStrings = (report: UsableReport, registry: Registry): PageDataStrings => {
+// Gets HTML strings for page data from a report. The address key is that of
+// the client the page is being built for: the full-report link carries a
+// segment signed for it, proving to the download gate that a page issued the
+// link (see ADR 017). A caller with no client passes none.
+export const getPageDataStrings = (
+  report: UsableReport, registry: Registry, addressKey = ''
+): PageDataStrings => {
   const {daysAgo, url, description} = getPageData(report, registry);
   // Get a description of the completion time of the report.
   const when = getDateTimeString(getReportEndTime(report));
+  const segment = getLinkSegment(addressKey, `fullReport.json/${report.id}`);
   // Return the HTML strings.
   return {
     description: htmlSafe(description),
     url,
     urlLink: `<a href="${url}">${url}</a>`,
     testInfo: `Tested ${getCountString(daysAgo!, 'day', 'days')} ago on ${when} by job <code>${report.id}</code>`,
-    fullReportLink: `<a href="/fullReport.json/${report.id}">Download the full technical report</a> (JSON)`
+    fullReportLink: `<a href="/fullReport.json/${report.id}/${segment}" rel="nofollow">Download the full technical report</a> (JSON)`
   };
 };
 // Returns the lines of a list of facts about the page of an available report.

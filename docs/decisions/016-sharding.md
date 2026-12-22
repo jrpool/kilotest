@@ -93,7 +93,7 @@ For auditability and minimal impact on the interface contracts, a `sources.shard
 
 ### Where to locate shards
 
-Queued job shards will be in `db/jobs/queue`, together with unsharded queued jobs. Since a job is sharded only when it is the only queued job, queued jobs are assigned in the order of their file names, and the IDs of its shards begin with its ID, which begins with its creation time to the minute, its queued shards will precede any job created in a later minute and will normally be assigned next.
+Queued job shards will be in `db/jobs/queue`, together with unsharded queued jobs. When a worker requests a job, the first queued job shard, in the order of file names, will be assigned if any job shard is queued; otherwise the first queued job will be assigned. Thus, the queued shards of a job sharded at an assignment will be assigned next, so that its shards will be performed together, even if a job whose ID sorts before theirs is created in the same minute.
 
 When assigned to workers, job shards will be moved to `db/jobs/claimed`, together with unsharded assigned jobs.
 

@@ -17,6 +17,7 @@ import {
   createJob,
   describePageError,
   describeRefusal,
+  getNewJobID,
   getTargetLabel,
   getTestRequests,
   rejectTestRequests,
@@ -377,6 +378,21 @@ test('approveTestRequest creates a job and removes the requests for its URL, unl
     await rejectTestRequests(`${url}about`);
     assert.deepEqual(readRequests(), {});
   });
+});
+test('getNewJobID regenerates a suffix already used in the same minute', () => {
+  let callCount = 0;
+  // Make the first two suffixes all zeros and the third all ones.
+  const random = mock.method(Math, 'random', () => callCount++ < 6 ? 0 : 1 / 36);
+  try {
+    assert.equal(getNewJobID('991231T2358'), '991231T2358-000');
+    assert.equal(getNewJobID('991231T2358'), '991231T2358-111');
+    // In another minute, a suffix used in the previous minute is used again.
+    callCount = 0;
+    assert.equal(getNewJobID('991231T2359'), '991231T2359-000');
+  }
+  finally {
+    random.mock.restore();
+  }
 });
 test('createJob writes a job with the names and identifiers of the page', async () => {
   await withDB(async () => {

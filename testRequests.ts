@@ -89,6 +89,10 @@ export type ApproveResult = StartResult | {result: 'noRequest'};
 
 // The name of a site’s home page.
 const homeName = 'home';
+// The suffixes of the job identifiers that this process has created in the minute of the latest one.
+const jobIDSuffixes = new Set<string>();
+// The time stamp of the minute of the latest job identifier.
+let jobIDMinute = '';
 
 // FUNCTIONS
 
@@ -202,12 +206,27 @@ export type JobOrigin = {
   // A manager's intervention that created the job, if any.
   intervention?: Record<string, unknown>;
 };
+// Returns a new job identifier: a time stamp of the current minute and a random suffix that no job identifier created in that minute by this process has. Job identifiers are also report identifiers, so an identifier used twice would let a job or report overwrite another. Only identifiers created in the same minute can be equal, and one process creates all jobs, so this prevents that, except across a restart within a minute.
+export const getNewJobID = (nowStamp: string): string => {
+  // If the minute has changed, forget the suffixes used in the previous one.
+  if (nowStamp !== jobIDMinute) {
+    jobIDMinute = nowStamp;
+    jobIDSuffixes.clear();
+  }
+  let suffix: string;
+  // Generate suffixes until one is unused.
+  do {
+    suffix = getRandomString(3);
+  } while (jobIDSuffixes.has(suffix));
+  jobIDSuffixes.add(suffix);
+  return `${nowStamp}-${suffix}`;
+};
 // Creates a job to test a registered page, queues it, and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
 export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promise<string> => {
   const jobTemplateJSON = await fs.readFile(path.join(import.meta.dirname, 'job.json'), 'utf8');
   const job = JSON.parse(jobTemplateJSON);
   const nowStamp = getNowStamp();
-  const jobName = `${nowStamp}-${getRandomString(3)}`;
+  const jobName = getNewJobID(nowStamp);
   job.id = jobName;
   job.creationTimeStamp = nowStamp;
   job.executionTimeStamp = nowStamp;

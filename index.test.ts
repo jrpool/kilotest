@@ -1652,7 +1652,7 @@ test('POST /worker/job with a queued job assigns it to the worker', {timeout: 50
   await fs.unlink(path.join(claimedDir, jobFile)).catch(() => {});
 });
 
-test('POST /worker/job shards the only queued job, if it is not a shard and specifies its shards, when another active worker is idle', {timeout: 2000}, async () => {
+test('POST /worker/job shards the only queued job, if it is not a shard and specifies its shards, when another active worker is idle, and assigns queued shards first', {timeout: 2000}, async () => {
   const claimedDir = path.join(fixtureDBDir, 'jobs', 'claimed');
   const queueDir = path.join(fixtureDBDir, 'jobs', 'queue');
   // Empties the claimed and queue directories.
@@ -1698,10 +1698,13 @@ test('POST /worker/job shards the only queued job, if it is not a shard and spec
     const secondShard = JSON.parse(await fs.readFile(path.join(queueDir, '261222T1200-abc-2of2.json'), 'utf8'));
     assert.equal(secondShard.sources.worker, undefined);
     assert.equal(secondShard.acts[0].which, 'wave');
-    // A queued shard is assigned as it is.
+    // A queued shard is assigned as it is, before a job created later in the same minute whose identifier sorts first.
     await fs.unlink(path.join(claimedDir, '261222T1200-abc-1of2.json'));
+    await queueJob('261222T1200-aaa');
     result = await requestJob();
-    assert.deepEqual(result, {id: '261222T1200-abc-2of2', claimed: ['261222T1200-abc-2of2.json'], queued: []});
+    assert.deepEqual(result, {
+      id: '261222T1200-abc-2of2', claimed: ['261222T1200-abc-2of2.json'], queued: ['261222T1200-aaa.json']
+    });
     // A job that is not the only queued job is assigned whole.
     await clear();
     await queueJob('261222T1200-abc');

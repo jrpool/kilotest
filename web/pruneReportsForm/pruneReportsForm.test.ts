@@ -144,7 +144,7 @@ test('pruneReportsForm returns an error when a deletion fails', async () => {
 });
 
 test('pruneReportsForm returns an error when a report file is corrupt', async () => {
-  const reportPath = path.join(reportsPath(), '260101T0001-ct.json');
+  const reportPath = path.join(reportsPath(), '260101T0001-act.json');
   const backup = await fs.readFile(reportPath, 'utf8');
   try {
     await fs.writeFile(reportPath, 'not valid json');

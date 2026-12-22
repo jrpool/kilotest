@@ -76,11 +76,18 @@ test('listViolators includes the issue summary in the HTML', async () => {
   assert.ok(result.answerPage.includes('link not named'));
 });
 
-test('listViolators includes links to listDiagnoses for violators', async () => {
+test('listViolators includes signed nofollow links to listDiagnoses for violators', async () => {
   const result = await answer('linkNoText/260101T0000-mix');
   const html = parse(result.answerPage);
   const diagnosisLinks = html.querySelectorAll('a[href*="listDiagnoses.html"]');
   assert.ok(diagnosisLinks.length > 0);
+  for (const link of diagnosisLinks) {
+    assert.equal(link.getAttribute('rel'), 'nofollow');
+    assert.match(
+      link.getAttribute('href')!,
+      /\/listDiagnoses\.html\/linkNoText\/260101T0000-mix\/\d+\/[0-9a-z]+-[0-9A-Za-z_-]{16}$/
+    );
+  }
 });
 
 test('listViolators excludes cantTell instances from the violator count', async () => {

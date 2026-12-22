@@ -312,6 +312,27 @@ This configuration can be futher tightened if experience warrants.
 
 The `flush_interval` setting prevents granular reporting by Testaro workers from being buffered, so the updates reach the browser without delay.
 
+### The diagnoses-page gate
+
+Serving a `listDiagnoses` page requires reading a report averaging about 0.8 MB, and in December 2026 a bulk scraper began fetching diagnoses URLs (of which about 400,000 exist) at up to 215,000 requests per day, replaying links it had stored rather than navigating to them. Because the crawler rotates residential-proxy addresses and browser-faithful headers, ordinary defenses cannot distinguish it from a user, so Kilotest requires proof of navigation instead (see [ADR 017](decisions/017-diagnoses-link-gate.md) for the evidence and the rejected alternatives).
+
+Every link that a `listViolators` page emits to a `listDiagnoses` page ends with a `<time>-<signature>` segment: the time the page was built, signed with HMAC-SHA256 over the issue ID, report ID, catalog index, time, and requesting address (full IPv4 address, or the 64-bit IPv6 prefix), under a key derived from `AUTH_CODE`. A `listDiagnoses` request whose tail is a well-formed diagnoses URL is served only when its fourth segment is a fresh (less than 2 hours old), valid signature, or when its user agent is an exempt user-driven agent (`Claude-User`, `ChatGPT-User`, `Perplexity-User`). Otherwise the request is refused without reading the report, with a 403 response (`Cache-Control: no-store`, `X-Robots-Tag: noindex`) naming the issue and element and linking to the matching `listViolators` page, which issues a fresh signed link for that address. A copied or stale link therefore degrades to one extra click rather than failing outright.
+
+In the request log this shows up as 403 responses for `listDiagnoses.html` paths; those lines are the gate's marker, and no separate logging exists for refusals. A rise in 403 responses with a matching fall in 200 responses on those paths confirms the gate is working. If an adversary adapts by fetching each parent page within 2 hours and from a stable address, the pass rate rises; the measured pass rate before deployment was 1 in 192,817 requests.
+
+Two related responses changed at the same time: requests for a report that no longer exists (on `listIssues`, `listViolators`, `listDiagnoses`, and `fullReport.json`) are answered 410 Gone, as are requests for the retired page names `diagnoses` and `reportIssue`.
+
+Optionally, Caddy can reject the hosting-network ranges that the observed scraper also uses (residential-proxy addresses are unaffected and are stopped only by the gate). The snippet below, added inside the `kilotest.com` block before the `handle` directives, drops about a quarter of the observed traffic:
+
+```caddyfile
+  # Reject requests from hosting ranges known to originate bulk scraping of the
+  # report pages (see “The diagnoses-page gate” below).
+  @bulkScrapers client_ip 23.230.0.0/16 47.74.0.0/15 47.76.0.0/14 47.80.0.0/13 116.204.0.0/18 142.86.0.0/17
+  handle @bulkScrapers {
+    respond 403
+  }
+```
+
 ### Request logging
 
 Two independent request logs exist, added as part of the abuse evaluation in [GitHub issue #3](https://github.com/jrpool/kilotest/issues/3), so that suspicious traffic can be recognized after the fact rather than only the narrower set of cases that already trigger a rejection:

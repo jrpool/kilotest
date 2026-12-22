@@ -10,6 +10,7 @@ import {
   getTestActInstances,
   htmlSafe,
   isReportError,
+  isReportID,
   populateTemplate,
   ruleEngines
 } from '../../util.ts';
@@ -33,12 +34,25 @@ const populateQuery = async (
   catalogIndex: string,
   query: Record<string, any>
 ) => {
+  // A syntactically invalid report identifier can name no report, so fail
+  // without touching the file system.
+  if (!isReportID(reportID)) {
+    // Populate the query with the reason.
+    query.error = 'Invalid report ID';
+    // Stop populating the query.
+    return;
+  }
   // Get the report.
   const report = await getReport(reportID);
   // If this failed:
   if (isReportError(report)) {
     // Populate the query with the reason.
     query.error = report.error;
+    // If the report file is gone rather than defective, mark the error so the
+    // dispatcher can answer 410 Gone.
+    if (report.missing) {
+      query.statusCode = 410;
+    }
     // Stop populating the query.
     return;
   }
@@ -121,7 +135,8 @@ export const answer = async (pageArgs: string) => {
     // Return why.
     return {
       status: 'error',
-      message: query.error
+      message: query.error,
+      statusCode: query.statusCode
     };
   }
   // Otherwise, if it succeeded and the report facts were obtained:

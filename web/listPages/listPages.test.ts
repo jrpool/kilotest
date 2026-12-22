@@ -68,7 +68,7 @@ test('listPages links each page to the issues in its latest report', async () =>
   const result: any = await answer('s-fixtur');
   const links = getPageLinks(result.answerPage);
   assert.equal(links.find(a => a.text === 'Mixed Outcomes')?.getAttribute('href'), '/listIssues.html/260202T0000-new');
-  assert.equal(links.find(a => a.text === 'All CantTell Page')?.getAttribute('href'), '/listIssues.html/260101T0001-ct');
+  assert.equal(links.find(a => a.text === 'All CantTell Page')?.getAttribute('href'), '/listIssues.html/260101T0001-act');
 });
 
 test('listPages reports a site with no tested pages, and refuses a nonexistent or malformed site', async () => {

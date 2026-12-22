@@ -69,6 +69,19 @@ export const serveError = async (error: Record<string, unknown>, response: Serve
     console.log('Cannot send error response because the response has ended.');
   }
 };
+// Serves a 410 Gone error page, without the console dump that serveError
+// performs: a permanently missing resource is a routine state (for example a
+// pruned report or a retired page), not suspected abuse worth a human-read
+// record.
+export const serveGone = async (response: ServerResponse, message: string): Promise<void> => {
+  response.statusCode = 410;
+  response.setHeader('content-type', 'text/html; charset=utf-8');
+  response.setHeader('content-location', '/error.html');
+  response.setHeader('Access-Control-Allow-Origin', '*');
+  response.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3000');
+  const errorPage = await populateFile('error.html', {error: message});
+  response.end(errorPage);
+};
 // Returns the IP address a request should be attributed to: the value of its
 // x-forwarded-for header (Caddy runs in front of Kilotest, so a real client's address
 // arrives this way, not as the socket's own remote address), else the socket's remote

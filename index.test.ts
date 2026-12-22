@@ -40,6 +40,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import * as indexModule from './index.ts';
+import {getLinkSegment} from './web/diagnosesLinks.ts';
 import {getActiveWorkerCount} from './workerActivity.ts';
 import {getWorkerNames} from './worker/index.ts';
 const {requestHandler, routes, serveError, startServer, runIfMain, isPathAllowed, getAbuseError} = indexModule;
@@ -479,10 +480,10 @@ test('GET /fullReport.json/invalid/invalid returns an error page', {timeout: 500
   assert.ok(res.body.includes('Invalid report request'));
 });
 
-test('GET /fullReport.json/990101T0000-xxx returns an abuse error for a nonexistent report', async () => {
+test('GET /fullReport.json/990101T0000-xxx returns 410 for a nonexistent report', async () => {
   const res = await request('GET', '/fullReport.json/990101T0000-xxx');
-  assert.equal(res.statusCode, 400);
-  assert.ok(res.body.includes('Invalid request'));
+  assert.equal(res.statusCode, 410);
+  assert.ok(res.body.includes('no longer available'));
 });
 
 test('GET /tutorialWeb/images/newsletter-form.png serves the image', async () => {
@@ -974,10 +975,24 @@ test('POST /tutorialWebComment.html with content returns JSON', async () => {
 
 // TESTS: additional branch coverage
 
-test('GET /fullReport.json/260101T0007-hid returns an error for an unavailable report', async () => {
+test('GET /fullReport.json/260101T0007-hid returns 410 for an unavailable report', async () => {
   const res = await request('GET', '/fullReport.json/260101T0007-hid');
-  assert.equal(res.statusCode, 400);
-  assert.ok(res.body.includes('Invalid request'));
+  assert.equal(res.statusCode, 410);
+  assert.ok(res.body.includes('no longer available'));
+});
+
+test('GET /fullReport.json/<reportID> returns an error for a report that exists but is unusable', async () => {
+  const reportPath = path.join(fixtureDBDir, 'reports', '990101T0002-bad.json');
+  await fs.writeFile(reportPath, '{not JSON');
+  try {
+    const res = await request('GET', '/fullReport.json/990101T0002-bad');
+    assert.equal(res.statusCode, 400);
+    assert.ok(res.body.includes('Invalid request'));
+  }
+  finally {
+    // getReport quarantines the corrupt file, so it may already be gone.
+    await fs.unlink(reportPath).catch(() => {});
+  }
 });
 
 test('POST /requestAction.html with valid auth code and approval returns HTML', {timeout: 500}, async () => {
@@ -1105,12 +1120,12 @@ test('GET /qai and /qai/comments return the invalid-page error', async () => {
   assert.notEqual(res2.statusCode, 301);
 });
 
-test('GET /diagnoses.html/<segments> with a query string redirects to the renamed page with the tail unchanged', async () => {
+test('GET /diagnoses.html/<segments> returns 410 for the retired page', async () => {
   const res = await request(
     'GET', '/diagnoses.html/linkNoText/260101T0000/mix/0?pathID=/html/body', {}, {followRedirects: false}
   );
-  assert.equal(res.statusCode, 301);
-  assert.equal(res.headers['location'], '/listDiagnoses.html/linkNoText/260101T0000/mix/0');
+  assert.equal(res.statusCode, 410);
+  assert.ok(res.body.includes('retired'));
 });
 
 test('GET /reportIssues.html/<reportID> redirects to the equivalent /listIssues.html/<reportID>', async () => {
@@ -1160,12 +1175,12 @@ test('no legacyReportTails redirect is past its retireAfter date', () => {
   );
 });
 
-test('GET /reportIssue.html/<segments> redirects to the equivalent /listViolators.html/<segments>', async () => {
+test('GET /reportIssue.html/<segments> returns 410 for the retired page', async () => {
   const res = await request(
     'GET', '/reportIssue.html/duplicateID/260101T0000-mix', {}, {followRedirects: false}
   );
-  assert.equal(res.statusCode, 301);
-  assert.equal(res.headers['location'], '/listViolators.html/duplicateID/260101T0000-mix');
+  assert.equal(res.statusCode, 410);
+  assert.ok(res.body.includes('retired'));
 });
 
 test('GET /rules.html/<segment> redirects to the equivalent /listRules.html/<segment>', async () => {
@@ -2302,11 +2317,80 @@ const htmlPagePaths = [
 
 for (const pagePath of htmlPagePaths) {
   test(`GET ${pagePath} serves a generated HTML page`, {timeout: 500}, async () => {
-    const res = await request('GET', pagePath);
+    // A diagnoses page refuses a request that did not follow a link from its
+    // parent page unless the client is an exempt user-driven agent, so this
+    // test of the page itself identifies as one.
+    const headers = pagePath.startsWith('/listDiagnoses.html/') ? {'user-agent': 'Claude-User'} : {};
+    const res = await request('GET', pagePath, null, headers);
     assert.equal(res.statusCode, 200);
     assert.ok(res.headers['content-type'].includes('text/html'));
   });
 }
+
+// TESTS: the diagnoses-page gate (see docs/decisions/017-diagnoses-link-gate.md)
+
+test('GET /listViolators.html emits signed nofollow diagnoses links and sends private, noindex headers', async () => {
+  const res = await request(
+    'GET', '/listViolators.html/linkNoText/260101T0000-mix', null, {'x-forwarded-for': '203.0.113.7'}
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['cache-control'], 'private, max-age=3');
+  assert.equal(res.headers['x-robots-tag'], 'noindex, nofollow');
+  const hrefPattern = /\/listDiagnoses\.html\/linkNoText\/260101T0000-mix\/\d+\/[0-9a-z]+-[0-9A-Za-z_-]{16}/;
+  const link = hrefPattern.exec(res.body)?.[0];
+  assert.ok(link, 'a signed diagnoses link is emitted');
+  assert.match(res.body, /rel="nofollow"/);
+  // The emitted link is servable by the address it was signed for.
+  const diagnoses = await request('GET', link!, null, {'x-forwarded-for': '203.0.113.7'});
+  assert.equal(diagnoses.statusCode, 200);
+  assert.equal(diagnoses.headers['x-robots-tag'], 'noindex, nofollow');
+});
+
+test('GET /listDiagnoses.html without a segment is refused with a page linking to its parent', async () => {
+  const res = await request('GET', '/listDiagnoses.html/linkNoText/260101T0000-mix/0');
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.headers['cache-control'], 'no-store');
+  assert.equal(res.headers['x-robots-tag'], 'noindex');
+  assert.ok(res.body.includes('Diagnoses of element 0'));
+  assert.ok(res.body.includes('href="/listViolators.html/linkNoText/260101T0000-mix"'));
+});
+
+test('GET /listDiagnoses.html with a segment signed for another address is refused', async () => {
+  const segment = getLinkSegment('198.51.100.9', 'linkNoText', '260101T0000-mix', '0');
+  const res = await request(
+    'GET', `/listDiagnoses.html/linkNoText/260101T0000-mix/0/${segment}`, null, {'x-forwarded-for': '203.0.113.7'}
+  );
+  assert.equal(res.statusCode, 403);
+});
+
+test('GET /listDiagnoses.html with an expired segment is refused', async () => {
+  const segment = getLinkSegment(
+    '203.0.113.7', 'linkNoText', '260101T0000-mix', '0', Date.now() - 1000 * 7201
+  );
+  const res = await request(
+    'GET', `/listDiagnoses.html/linkNoText/260101T0000-mix/0/${segment}`, null, {'x-forwarded-for': '203.0.113.7'}
+  );
+  assert.equal(res.statusCode, 403);
+});
+
+test('GET /listDiagnoses.html serves an exempt user-driven agent without a segment', async () => {
+  const res = await request(
+    'GET', '/listDiagnoses.html/linkNoText/260101T0000-mix/0', null, {'user-agent': 'ChatGPT-User'}
+  );
+  assert.equal(res.statusCode, 200);
+});
+
+test('GET report pages return 410 for a report that no longer exists', async () => {
+  for (const path of ['/listIssues.html/990101T0000-xxx', '/listViolators.html/linkNoText/990101T0000-xxx']) {
+    const res = await request('GET', path);
+    assert.equal(res.statusCode, 410, path);
+    assert.ok(res.body.includes('no longer available'), path);
+  }
+  const diagnoses = await request(
+    'GET', '/listDiagnoses.html/linkNoText/990101T0000-xxx/0', null, {'user-agent': 'Claude-User'}
+  );
+  assert.equal(diagnoses.statusCode, 410);
+});
 
 test('POST /metrics.html with a valid authCode serves the usage-metrics table and records a managerActivity success', async () => {
   const countBefore = await getManagerActivityCount('metrics', 'ok');
@@ -2504,7 +2588,7 @@ test('POST /deleteNotesForm.html deletes multiple selected notes across sources 
 });
 
 test('GET /pruneReportsForm.html records a managerActivity failure when a report file is corrupt', {timeout: 500}, async () => {
-  const reportPath = path.join(fixtureDBDir, 'reports', '260101T0001-ct.json');
+  const reportPath = path.join(fixtureDBDir, 'reports', '260101T0001-act.json');
   const backup = await fs.readFile(reportPath, 'utf8');
   const countBefore = await getManagerActivityCount('pruneReportsForm', 'error');
   try {

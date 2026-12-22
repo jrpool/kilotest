@@ -28,7 +28,7 @@ Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engin
 - List the tested pages of one site, with links to test results: `https://kilotest.com/listPages.html/{siteID}`
 - List all issues in one report, and all reports about the same page: `https://kilotest.com/listIssues.html/{reportID}`
 - List all elements exhibiting one issue in one report: `https://kilotest.com/listViolators.html/{issueID}/{reportID}`
-- List all diagnoses of one element exhibiting one issue in one report: `https://kilotest.com/listDiagnoses.html/{issueID}/{reportID}/{catalogIndex}`
+- List all diagnoses of one element exhibiting one issue in one report: `https://kilotest.com/listDiagnoses.html/{issueID}/{reportID}/{catalogIndex}` (direct requests are refused with 403 unless made by an exempt user-driven agent; diagnoses pages are reached by following the links on a listViolators page)
 - Get one full report in JSON: `https://kilotest.com/fullReport.json/{reportID}`
 - [Request testing of a web page of a site not yet tested](https://kilotest.com/requestNewTestForm.html)
 - Request testing of a not-yet-tested web page of a tested site: `https://kilotest.com/requestNewTestForm.html/{siteID}`

@@ -89,7 +89,7 @@ test('listIssues returns an error status for a nonexistent report', async () => 
 });
 
 test('listIssues for the all-cantTell report shows no issue links', async () => {
-  const result = await answer('260101T0001-ct');
+  const result = await answer('260101T0001-act');
   assert.equal(result.status, 'ok');
   const html = parse(result.answerPage);
   const violatorLinks = html.querySelectorAll('a[href*="listViolators.html"]');
@@ -243,12 +243,12 @@ test('listIssues History of the latest report ends with the retest question', as
 });
 
 test('listIssues History of the only report about a page says so and asks about retesting', async () => {
-  const result = await answer('260101T0001-ct');
+  const result = await answer('260101T0001-act');
   const history = getHistory(result.answerPage);
   assert.equal(getHistoryItems(history).length, 0);
   const paragraphs = history.querySelectorAll('p');
   assert.equal(paragraphs[0]?.text, 'This is the only available report about the page.');
-  assert.equal(paragraphs[1]?.querySelector('a')?.getAttribute('href'), '/requestRetestForm.html/260101T0001-ct');
+  assert.equal(paragraphs[1]?.querySelector('a')?.getAttribute('href'), '/requestRetestForm.html/260101T0001-act');
 });
 
 test('listIssues History tags only the ends of a list of 3 reports and the current report', async () => {

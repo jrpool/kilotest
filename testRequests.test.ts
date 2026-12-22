@@ -164,7 +164,7 @@ test('submitTestRequest refuses unresolvable targets and URLs of invalid length'
     await editRegistry(registry => {
       delete registry.pages['p-canttell'];
     });
-    assert.deepEqual(await submit({reportID: '260101T0001-ct'}), {result: 'noPage'});
+    assert.deepEqual(await submit({reportID: '260101T0001-act'}), {result: 'noPage'});
   });
 });
 test('submitTestRequest handles retests of superseded and latest reports', async () => {

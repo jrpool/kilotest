@@ -1381,7 +1381,7 @@ test('getReportExtracts returns extracts of all available reports', async () => 
   assert.ok(extracts.length >= 8);
   const ids = extracts.map(e => e.id);
   assert.ok(ids.includes('260101T0000-mix'));
-  assert.ok(ids.includes('260101T0001-ct'));
+  assert.ok(ids.includes('260101T0001-act'));
 });
 
 test('getReportExtracts with onlyLatest returns only the latest report for each page', async () => {

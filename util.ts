@@ -824,7 +824,11 @@ export const quarantineReport = async (reportID: string, defect: string): Promis
 // Returns a report, or an error object if it is missing, unreadable, unparsable, or
 // unusable. A report that exists but cannot be read or is unusable is defective, so
 // it is quarantined rather than merely rejected by whichever read encountered it.
-export const getReport = async (reportID: string): Promise<UsableReport | {error: string}> => {
+// The error object carries missing: true when the report file is absent, so callers
+// can answer requests for it as permanently gone rather than as invalid requests.
+export const getReport = async (
+  reportID: string
+): Promise<UsableReport | {error: string; missing?: boolean}> => {
   try {
     const reportJSON = await fs.readFile(getReportPath(reportID), 'utf8');
     const report = JSON.parse(reportJSON);
@@ -837,7 +841,10 @@ export const getReport = async (reportID: string): Promise<UsableReport | {error
     // The file exists but cannot be read or parsed, or is already missing.
     // quarantineReport ignores a missing file, so no existence check is needed here.
     await quarantineReport(reportID, 'unreadable or not JSON');
-    return {error: `Report ${reportID} is missing, unreadable, or not JSON (${errorMessage(error)})`};
+    return {
+      error: `Report ${reportID} is missing, unreadable, or not JSON (${errorMessage(error)})`,
+      missing: (error as NodeJS.ErrnoException).code === 'ENOENT'
+    };
   }
   // The report was read but is not usable, so quarantine it.
   await quarantineReport(reportID, 'not usable');
@@ -847,7 +854,9 @@ export const getReport = async (reportID: string): Promise<UsableReport | {error
 // A type predicate is used instead of `if (report.error)` because UsableReport
 // inherits [key: string]: unknown from Report, making report.error type unknown
 // and preventing TypeScript from narrowing based on truthiness.
-export const isReportError = (r: UsableReport | {error: string}): r is {error: string} => {
+export const isReportError = (
+  r: UsableReport | {error: string; missing?: boolean}
+): r is {error: string; missing?: boolean} => {
   return typeof (r as any).error === 'string';
 };
 // Adds issue IDs to the standard instances of a report object, in place, and alerts a

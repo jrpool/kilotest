@@ -40,13 +40,13 @@ test('listDiagnoses returns 2 diagnoses for catalogIndex 0, linkNoText, in the m
 });
 
 test('listDiagnoses returns 0 diagnoses when all instances are cantTell', async () => {
-  const body = await response(['focusIndicationBad', '260101T0001-ct', '0']);
+  const body = await response(['focusIndicationBad', '260101T0001-act', '0']);
   const diagnoses = body['response content']['diagnoses of how the element exhibited the issue'] as any;
   assert.equal(diagnoses.length, 0);
 });
 
 test('listDiagnoses treats missing outcome as a violation', async () => {
-  const body = await response(['linkNoText', '260101T0002-no', '0']);
+  const body = await response(['linkNoText', '260101T0002-noo', '0']);
   const diagnoses = body['response content']['diagnoses of how the element exhibited the issue'] as any;
   assert.equal(diagnoses.length, 1);
   assert.equal(diagnoses[0]['description of the violation'], 'Button has no accessible name');

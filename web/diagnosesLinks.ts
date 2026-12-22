@@ -1,0 +1,150 @@
+/*
+  diagnosesLinks.ts
+  Proof that a request for a diagnoses page follows navigation through its
+  parent page. Every link that listViolators emits to a listDiagnoses page ends
+  with a segment this module issued: the time the listViolators page was built,
+  signed with the page's identity and the client's address. The dispatcher
+  serves a diagnoses page only when the request's segment is a fresh, valid
+  signature, or when the client is an exempt user-driven agent, so clients
+  replaying stored links without visiting the parent page are refused without
+  the report being read. See docs/decisions/017-diagnoses-link-gate.md.
+*/
+
+// IMPORTS
+
+import crypto from 'node:crypto';
+import ipaddr from 'ipaddr.js';
+import type {IncomingMessage} from 'node:http';
+import {getRequestIP} from '../requestKit.ts';
+import {isReportID} from '../util.ts';
+import {issues as issueSpecs} from 'testaro-issues';
+
+// CONSTANTS
+
+// The longest interval, in seconds, between a listViolators page being built
+// and a link from it being followed, that still counts as navigation.
+export const linkMaxAgeSeconds = 7200;
+// User agents of user-driven agents: fetches that an AI platform makes on a
+// user's behalf in answer to that user's request. They are exempt from the
+// link requirement, since they are themselves user navigation, and they fetch
+// deep links written for them (in llms.txt and elsewhere) rather than
+// navigating down from a parent page.
+const exemptAgentPattern = /^(?:Claude-User|ChatGPT-User|Perplexity-User)/;
+// The shape of a link segment: a base-36 time stamp, a hyphen, and a
+// 16-character signature.
+const segmentPattern = /^([0-9a-z]+)-([0-9A-Za-z_-]{16})$/;
+
+// FUNCTIONS
+
+// Returns the address the request is attributed to, reduced for IPv6 to the
+// 64-bit network prefix, because privacy extensions rotate only the interface
+// half of an address.
+export const getAddressKey = (request: IncomingMessage): string => {
+  const raw = getRequestIP(request);
+  const first = (Array.isArray(raw) ? raw[0] : raw) ?? 'unknown';
+  const address = first.split(',')[0]!.trim();
+  try {
+    const parsed = ipaddr.parse(address);
+    if (parsed.kind() === 'ipv6') {
+      const prefix = (parsed as ipaddr.IPv6).parts
+        .slice(0, 4)
+        .map(part => part.toString(16))
+        .join(':');
+      return `${prefix}::`;
+    }
+    return parsed.toNormalizedString();
+  }
+  catch {
+    // An unrecognizable value is still a consistent key.
+    return address;
+  }
+};
+// Returns the signing key, derived from AUTH_CODE under a distinct label so it
+// differs from the other value derived from AUTH_CODE (the metrics-exclusion
+// cookie value, a plain hash of AUTH_CODE).
+const getSigningKey = (): Buffer => crypto
+  .createHash('sha256')
+  .update(`diagnosesLinks:${process.env.AUTH_CODE ?? ''}`)
+  .digest();
+// Returns the signature binding a diagnoses link segment to a page, a time,
+// and an address key.
+const getSignature = (
+  addressKey: string,
+  issueID: string,
+  reportID: string,
+  catalogIndex: string,
+  time: number
+): string => crypto
+  .createHmac('sha256', getSigningKey())
+  .update([issueID, reportID, catalogIndex, String(time), addressKey].join('/'))
+  .digest('base64url')
+  .slice(0, 16);
+// Returns the final path segment proving that this server issued a link to the
+// given diagnoses page for a client with the given address key.
+export const getLinkSegment = (
+  addressKey: string,
+  issueID: string,
+  reportID: string,
+  catalogIndex: string,
+  now = Date.now()
+): string => {
+  const time = Math.floor(now / 1000);
+  return `${time.toString(36)}-${getSignature(addressKey, issueID, reportID, catalogIndex, time)}`;
+};
+// Returns whether a segment is a fresh, valid link segment for the given page
+// and address key.
+export const isValidLinkSegment = (
+  addressKey: string,
+  issueID: string,
+  reportID: string,
+  catalogIndex: string,
+  segment: string | undefined,
+  now = Date.now()
+): boolean => {
+  const match = segmentPattern.exec(segment ?? '');
+  if (!match) {
+    return false;
+  }
+  const time = Number.parseInt(match[1]!, 36);
+  const ageSeconds = Math.floor(now / 1000) - time;
+  if (ageSeconds < 0 || ageSeconds >= linkMaxAgeSeconds) {
+    return false;
+  }
+  const expected = getSignature(addressKey, issueID, reportID, catalogIndex, time);
+  // Compare in constant time, so a signature-probing request cannot infer the
+  // signature byte by byte from response timing.
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(match[2]!));
+};
+// Returns whether a user agent is a user-driven agent, exempt from the link
+// requirement.
+export const isExemptAgent = (userAgent: string | undefined): boolean =>
+  !!userAgent && exemptAgentPattern.test(userAgent);
+// Returns the tail to pass to the listDiagnoses answer handler, or null if the
+// request must be refused. A tail that cannot be a real diagnoses-page URL is
+// returned unchanged, so the handler answers it with its own error as it did
+// before the gate existed; only a well-formed diagnoses URL is gated.
+export const getServableDiagnosesTail = (
+  request: IncomingMessage, pathTail: string
+): string | null => {
+  const segments = pathTail.split('/');
+  const [issueID, reportID, catalogIndex] = segments;
+  if (
+    !issueID
+    || !issueSpecs[issueID]
+    || reportID === undefined
+    || !isReportID(reportID)
+    || catalogIndex === undefined
+  ) {
+    return pathTail;
+  }
+  if (
+    isExemptAgent(request.headers['user-agent'])
+    || (
+      segments.length === 4
+      && isValidLinkSegment(getAddressKey(request), issueID, reportID, catalogIndex, segments[3])
+    )
+  ) {
+    return segments.slice(0, 3).join('/');
+  }
+  return null;
+};

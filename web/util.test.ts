@@ -159,11 +159,11 @@ test('getPageDataStrings returns HTML strings for a valid report', async () => {
 });
 
 test('getPageDataStrings dates a report by its completion time, not by its job time stamp', async () => {
-  const report = await getFixtureReport('260101T0001-ct');
+  const report = await getFixtureReport('260101T0001-act');
   report.jobData.endTime = '26-03-04T05:06';
   const strings = getPageDataStrings(report, registry);
   assert.equal(strings.description, 'Fixture Site All CantTell Page');
-  assert.ok(strings.testInfo.includes('by job <code>260101T0001-ct</code>'));
+  assert.ok(strings.testInfo.includes('by job <code>260101T0001-act</code>'));
   assert.ok(strings.testInfo.includes('2026-03-04 at 05:06'));
   assert.ok(!strings.testInfo.includes('2026-01-01'));
 });
@@ -177,7 +177,7 @@ test('getDateTimeString describes an invalid date as unknown', () => {
 });
 
 test('getPageDataStrings uses the description in a report whose page is not in the registry', async () => {
-  const report = await getFixtureReport('260101T0002-no');
+  const report = await getFixtureReport('260101T0002-noo');
   report.target.what = 'Custom Page';
   const strings = getPageDataStrings(report, registry);
   assert.equal(strings.description, 'Custom Page');
@@ -275,8 +275,8 @@ const expectedFacts: [string, number, number, number, number, number, number][] 
   // Report ID, engines called, engines able to test, reporting engines, violations, violators, issues.
   ['260101T0000-mix', 2, 2, 2, 3, 2, 2],
   ['260202T0000-new', 1, 1, 1, 1, 1, 1],
-  ['260101T0001-ct', 1, 1, 0, 0, 0, 0],
-  ['260101T0002-no', 1, 1, 1, 1, 1, 1],
+  ['260101T0001-act', 1, 1, 0, 0, 0, 0],
+  ['260101T0002-noo', 1, 1, 1, 1, 1, 1],
   ['260101T0005-emp', 1, 1, 0, 0, 0, 0],
   ['260101T0006-prv', 2, 1, 1, 1, 1, 1],
   ['260101T0008-mul', 2, 2, 2, 4, 3, 1],

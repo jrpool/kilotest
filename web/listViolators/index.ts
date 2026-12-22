@@ -9,8 +9,10 @@ import {
   getReport,
   getTestActInstances,
   isReportError,
+  isReportID,
   populateTemplate
 } from '../../util.ts';
+import {getLinkSegment} from '../diagnosesLinks.ts';
 import {
   getIssueFactsLines,
   getPageDataStrings,
@@ -29,14 +31,28 @@ import {issues as issueSpecs} from 'testaro-issues';
 const populateQuery = async (
   issueID: string,
   reportID: string,
-  query: Record<string, any>
+  query: Record<string, any>,
+  addressKey: string
 ) => {
+  // A syntactically invalid report identifier can name no report, so fail
+  // without touching the file system.
+  if (!isReportID(reportID)) {
+    // Populate the query with the reason.
+    query.error = 'Invalid report ID';
+    // Stop populating the query.
+    return;
+  }
   // Get the report.
   const report = await getReport(reportID);
   // If this failed:
   if (isReportError(report)) {
     // Populate the query with the reason.
     query.error = report.error;
+    // If the report file is gone rather than defective, mark the error so the
+    // dispatcher can answer 410 Gone.
+    if (report.missing) {
+      query.statusCode = 410;
+    }
     // Stop populating the query.
     return;
   }
@@ -108,11 +124,14 @@ const populateQuery = async (
         lines.push(`${margin}  <p class="links">${takeMeLink}</p>`);
       }
     }
-    const href = `/listDiagnoses.html/${issueID}/${reportID}/${catalogIndex}`;
+    // The link's final segment proves, to the diagnoses-page gate, that this
+    // page issued the link for the requesting address (see ADR 017).
+    const segment = getLinkSegment(addressKey, issueID, reportID, catalogIndex);
+    const href = `/listDiagnoses.html/${issueID}/${reportID}/${catalogIndex}/${segment}`;
     const questionString = 'What diagnoses were reported';
     const labelString = `${questionString} for violator ${index + 1}?`;
     lines.push(
-      `${margin}  <p class="links"><a href="${href}" aria-label="${labelString}">${questionString}?</a></p>`
+      `${margin}  <p class="links"><a href="${href}" rel="nofollow" aria-label="${labelString}">${questionString}?</a></p>`
     );
     lines.push(`${margin}</li>`);
   });
@@ -125,18 +144,23 @@ const populateQuery = async (
     query.takeMeThere = '<p><q>Take me there</q> links will open the page and try to scroll to the element and highlight it. This does not always succeed.</p>';
   }
 };
-// Returns a page answering the violators question.
-export const answer = async (pageArgs: string) => {
+// Returns a page answering the violators question. The dispatcher passes the
+// requesting client's address key so the diagnoses links can be signed for it;
+// a caller that has no client passes none.
+export const answer = async (
+  pageArgs: string, _search?: string, _method?: string, addressKey = ''
+) => {
   const [issueID, reportID] = pageArgs.split('/') as [string, string];
   const query: Record<string, any> = {};
   // Create a query to replace the placeholders.
-  await populateQuery(issueID, reportID, query);
+  await populateQuery(issueID, reportID, query, addressKey);
   // If this failed:
   if (query.error) {
     // Return the error.
     return {
       status: 'error',
-      message: query.error
+      message: query.error,
+      statusCode: query.statusCode
     };
   }
   // Otherwise, if it succeeded and the report facts were obtained:

@@ -40,13 +40,13 @@ test('listViolators returns 1 violator for linkNoText in the mixed report, exclu
 });
 
 test('listViolators returns 0 violators for an issue when all instances are cantTell', async () => {
-  const body = await response(['focusIndicationBad', '260101T0001-ct']);
+  const body = await response(['focusIndicationBad', '260101T0001-act']);
   const violators = body['response content']['basics about all elements exhibiting the issue'] as any;
   assert.equal(violators.length, 0);
 });
 
 test('listViolators treats missing outcome as a violation', async () => {
-  const body = await response(['linkNoText', '260101T0002-no']);
+  const body = await response(['linkNoText', '260101T0002-noo']);
   const violators = body['response content']['basics about all elements exhibiting the issue'] as any;
   assert.equal(violators.length, 1);
   assert.equal(violators[0].identifier, '0');

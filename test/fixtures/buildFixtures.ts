@@ -185,8 +185,8 @@ const main = async () => {
     ])
   ];
   await writeJSON(
-    path.join(reportsDir, '260101T0001-ct.json'),
-    report('260101T0001-ct', 'All CantTell Page',
+    path.join(reportsDir, '260101T0001-act.json'),
+    report('260101T0001-act', 'All CantTell Page',
       'https://example.com/canttell', cantTellActs, cantTellCatalog)
   );
 
@@ -208,8 +208,8 @@ const main = async () => {
     ])
   ];
   await writeJSON(
-    path.join(reportsDir, '260101T0002-no.json'),
-    report('260101T0002-no', 'No Outcomes Page',
+    path.join(reportsDir, '260101T0002-noo.json'),
+    report('260101T0002-noo', 'No Outcomes Page',
       'https://example.com/nooutcomes', noOutcomeActs, noOutcomeCatalog)
   );
 

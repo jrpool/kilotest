@@ -24,7 +24,7 @@ import {
 } from './worker/index.ts';
 import {startSilenceMonitor} from './workerActivity.ts';
 import {
-  getAbuseError, getRequestIP, recordPageMetric, serveError, setHeaders
+  getAbuseError, getRequestIP, recordPageMetric, serveError, serveGone, setHeaders
 } from './requestKit.ts';
 import {isPathAllowed, mcpPath, routes} from './routeAuth.ts';
 import fs from 'node:fs/promises';
@@ -202,7 +202,14 @@ const handleRequest = async (request: IncomingMessage, response: ServerResponse)
           console.error(
             `Full report ${pathTail} requested but unavailable (${report.error})`
           );
-          await serveError({message: 'ERROR: Invalid request'}, response, true);
+          // If the report file is permanently gone, answer 410 Gone; otherwise
+          // answer the usual invalid-request error.
+          if (report.missing) {
+            await serveGone(response, `The report ${pathTail} is no longer available.`);
+          }
+          else {
+            await serveError({message: 'ERROR: Invalid request'}, response, true);
+          }
         }
         // Otherwise, i.e. if it succeeded:
         else {

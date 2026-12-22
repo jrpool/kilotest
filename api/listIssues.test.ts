@@ -45,14 +45,14 @@ test('listIssues lists issues by priority, highest first', async () => {
 });
 
 test('listIssues returns 0 issues for the all-cantTell report', async () => {
-  const body = await response(['260101T0001-ct']);
+  const body = await response(['260101T0001-act']);
   const issues = body['response content']['basics about all issues reported in the report'];
   assert.ok(issues);
   assert.equal(issues.length, 0);
 });
 
 test('listIssues treats missing outcome as a violation, not cantTell', async () => {
-  const body = await response(['260101T0002-no']);
+  const body = await response(['260101T0002-noo']);
   const issues = body['response content']['basics about all issues reported in the report'];
   assert.ok(issues);
   assert.equal(issues.length, 1);
@@ -140,7 +140,7 @@ test('listIssues lists the history of reports about the page, from oldest to lat
 });
 
 test('listIssues gives a one-report history for the only report about a page', async () => {
-  const body = await response(['260101T0001-ct']);
+  const body = await response(['260101T0001-act']);
   const history = body['response content']['history of reports about the page']!;
   assert.equal(history.length, 1);
   assert.equal(history[0]!['whether it is the oldest report about the page'], true);

@@ -45,15 +45,15 @@ test('expungeReportsForm displays a list of reports on a GET request', async () 
 });
 
 test('expungeReportsForm ignores a report query string on a GET request', async () => {
-  const reportPath = path.join(reportsPath(), '260101T0001-ct.json');
-  const result: any = await answer(null, 'authCode=test-auth-code&report=260101T0001-ct', 'GET');
+  const reportPath = path.join(reportsPath(), '260101T0001-act.json');
+  const result: any = await answer(null, 'authCode=test-auth-code&report=260101T0001-act', 'GET');
   assert.equal(result.status, 'ok');
   // The report should NOT have been deleted by a mere GET request.
   await fs.access(reportPath);
 });
 
 test('expungeReportsForm returns an error for an invalid auth code on a POST request', async () => {
-  const result: any = await answer(null, 'authCode=wrong&report=260101T0001-ct', 'POST');
+  const result: any = await answer(null, 'authCode=wrong&report=260101T0001-act', 'POST');
   assert.equal(result.status, 'error');
   assert.equal(result.message, 'Invalid request');
 });
@@ -72,12 +72,12 @@ test('expungeReportsForm deletes nothing and says why when a submitted report is
 });
 
 test('expungeReportsForm deletes a sole report with valid auth code on a POST request', async () => {
-  // 260101T0001-ct is the only report for its URL (canttell).
-  const reportPath = path.join(reportsPath(), '260101T0001-ct.json');
+  // 260101T0001-act is the only report for its URL (canttell).
+  const reportPath = path.join(reportsPath(), '260101T0001-act.json');
   const backup = await fs.readFile(reportPath, 'utf8');
   const registryBackup = await fs.readFile(registryPath(), 'utf8');
   try {
-    const result: any = await answer(null, 'authCode=test-auth-code&report=260101T0001-ct', 'POST');
+    const result: any = await answer(null, 'authCode=test-auth-code&report=260101T0001-act', 'POST');
     assert.equal(result.status, 'ok');
     await fs.access(reportPath).then(
       () => {throw new Error('Report should have been deleted');},
@@ -99,7 +99,7 @@ test('expungeReportsForm deletes a sole report with valid auth code on a POST re
 });
 
 test('expungeReportsForm returns an error when a report file is corrupt', async () => {
-  const reportPath = path.join(reportsPath(), '260101T0001-ct.json');
+  const reportPath = path.join(reportsPath(), '260101T0001-act.json');
   const backup = await fs.readFile(reportPath, 'utf8');
   try {
     await fs.writeFile(reportPath, 'not valid json');
@@ -138,7 +138,7 @@ test('expungeReportsForm shows no-deletable message when every URL has at least 
 });
 
 test('expungeReportsForm shows a sole report with no page identifier or names as unregistered', async () => {
-  const reportPath = path.join(reportsPath(), '260101T0001-ct.json');
+  const reportPath = path.join(reportsPath(), '260101T0001-act.json');
   const backup = await fs.readFile(reportPath, 'utf8');
   try {
     const report = JSON.parse(backup);
@@ -146,7 +146,7 @@ test('expungeReportsForm shows a sole report with no page identifier or names as
     await fs.writeFile(reportPath, JSON.stringify(report));
     const result: any = await answer(null, '', 'GET');
     const group = parse(result.answerPage).querySelectorAll('fieldset')
-    .find(fieldset => fieldset.querySelector('input[value="260101T0001-ct"]'));
+    .find(fieldset => fieldset.querySelector('input[value="260101T0001-act"]'));
     assert.equal(group?.querySelector('legend')?.text, 'page with no identifier');
     const lines = group?.querySelectorAll('p').map(line => line.text) ?? [];
     assert.equal(lines[0], 'Not now registered.');

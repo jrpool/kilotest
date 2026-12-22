@@ -13,16 +13,21 @@ import {isSiteID} from '../registry.ts';
 import {rejectTestRequests} from '../testRequests.ts';
 import {isPathAllowed} from '../routeAuth.ts';
 import {
-  getAbuseError, recordPageMetric, serveError, setHeaders
+  getAbuseError, recordPageMetric, serveError, serveGone, setHeaders
 } from '../requestKit.ts';
 import {
+  htmlSafe,
   isAllowedTarget,
   isReportID,
   isURL,
   isValidAuthCode,
+  populateFile,
   recordMetric
 } from '../util.ts';
+import {getAddressKey, getServableDiagnosesTail} from './diagnosesLinks.ts';
+import {issues as issueSpecs} from 'testaro-issues';
 import type {IncomingMessage, ServerResponse} from 'node:http';
+import path from 'node:path';
 import querystring from 'node:querystring';
 import {handleComment as handleTutorialWebComment} from './tutorialWeb/index.ts';
 import {answer as tutorialWeb} from './tutorialWeb/index.ts';
@@ -80,6 +85,11 @@ type AnswerData = {
   // handlers return data and never touch the response object directly, so this is how one
   // asks the dispatcher, which owns the response, to set a cookie on its behalf.
   setCookie?: {name: string; value: string; maxAgeSeconds: number};
+  // The status code an erroring handler wants on the response, when it differs
+  // from the 400 default: a handler returns 410 when its subject is permanently
+  // gone (a report file that no longer exists), which the dispatcher answers
+  // with the gone page rather than the invalid-request error.
+  statusCode?: number;
 };
 // A page-answering handler, whose parameters vary by topic.
 type PageHandler = (...args: any[]) => Promise<AnswerData>;
@@ -223,8 +233,6 @@ const noDirectGetPages = new Set(['unhideReportForm']);
 // maps an old name to its current name, its rename date, and the date after which the
 // redirect is to be retired.
 export const renamedPagePrefixes: Record<string, {to: string; renameDate: string; retireAfter: string}> = {
-  diagnoses: {to: 'listDiagnoses', renameDate: '2026-08-31', retireAfter: '2027-04-01'},
-  reportIssue: {to: 'listViolators', renameDate: '2026-08-31', retireAfter: '2027-04-01'},
   reportIssues: {to: 'listIssues', renameDate: '2026-08-31', retireAfter: '2027-04-01'},
   rules: {to: 'listRules', renameDate: '2026-08-31', retireAfter: '2027-04-01'},
   targets: {to: 'listSites', renameDate: '2026-08-31', retireAfter: '2027-04-01'},
@@ -233,6 +241,12 @@ export const renamedPagePrefixes: Record<string, {to: string; renameDate: string
   requestTestForm: {to: 'requestNewTestForm', renameDate: '2026-09-28', retireAfter: '2027-03-28'},
   tutorial: {to: 'tutorialWeb', renameDate: '2026-11-06', retireAfter: '2027-05-06'}
 };
+// Old page names retired without a successor mapping: requests for them are
+// answered 410 Gone rather than redirected or reported as invalid requests.
+// Both once named report pages in the two-segment (timeStamp + jobID) tail
+// form, which their renamed successors do not accept, so their redirects could
+// never produce a servable page (see docs/decisions/017-diagnoses-link-gate.md).
+export const retiredPageNames = new Set(['diagnoses', 'reportIssue']);
 // Pages whose report-identifying path tails once used two segments (a timeStamp
 // segment and a jobID segment) where they now use one reportID segment (see
 // docs/decisions/009-report-id.md). Each value gives the index of the first
@@ -311,6 +325,11 @@ export const handleWebGet = async (request: IncomingMessage, response: ServerRes
     const canonicalTail = canonicalTopic === 'listRuleMatches' ? getRuleMatchesTail(pathTail, search) : pathTail;
     const canonicalPath = getLegacyReportURL(canonicalTopic, canonicalTail) ??
       `/${canonicalTopic}.html${canonicalTail ? `/${canonicalTail}` : ''}`;
+    // If the request is for a retired page, report it as permanently gone
+    // rather than redirecting or treating the request as an error.
+    if (retiredPageNames.has(topic)) {
+      await serveGone(response, `The ${topic} page has been retired.`);
+    }
     // If the request signature contains any obsolete element (a pre-rename page
     // name, a legacy two-segment report tail, or a query string, which no GET
     // page handler reads, since the search argument passed to answer() is
@@ -320,7 +339,7 @@ export const handleWebGet = async (request: IncomingMessage, response: ServerRes
     // query otherwise returns a byte-identical duplicate of the queryless page,
     // which search engines report as a duplicate without a user-selected
     // canonical (e.g. the pathID queries still requested on listDiagnoses URLs).
-    if (canonicalPath !== pathname || search) {
+    else if (canonicalPath !== pathname || search) {
       response.writeHead(301, {Location: canonicalPath});
       response.end();
     }
@@ -335,29 +354,81 @@ export const handleWebGet = async (request: IncomingMessage, response: ServerRes
       !noDirectGetPages.has(topic) &&
       (!isPathAllowed('POST', pathname) || selfSubmittingManagerPages.has(topic))
     ) {
-      setHeaders(response, 'text/html', pathname, 'ultra');
-      // Get the answer data. The method is passed so that a self-submitting manager
-      // page's handler can tell a form-display GET from its own submission POST.
-      const answerData = await answer[topic](pathTail, search, request.method);
-      // If they are valid:
-      if (answerData.status === 'ok') {
-        if (managerPages.has(topic)) {
-          await recordMetric('managerActivity', topic, 'ok');
-        }
-        else {
-          await recordPageMetric(request, 'pageViews', topic);
-        }
-        applySetCookie(answerData, response);
-        // Serve the answer page.
-        response.end(answerData.answerPage);
+      // A diagnoses page is served only to a client presenting a fresh signed
+      // link segment issued by the matching violators page, or to an exempt
+      // user-driven agent (see ADR 017). getServableDiagnosesTail returns the
+      // tail to serve, or null when the request must be refused.
+      const servableTail = topic === 'listDiagnoses'
+        ? getServableDiagnosesTail(request, pathTail)
+        : pathTail;
+      // If the diagnoses request was refused:
+      if (servableTail === null) {
+        const [issueID, reportID, catalogIndex] = pathTail.split('/');
+        // Answer it without reading the report. The page explains the
+        // requirement and links to the matching violators page. It is sent
+        // no-store so the browser never redisplays it for a later request, and
+        // noindex so a compliant crawler does not index it.
+        response.statusCode = 403;
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.setHeader('Cache-Control', 'no-store');
+        response.setHeader('X-Robots-Tag', 'noindex');
+        const refusalPage = await populateFile(
+          path.join(import.meta.dirname, 'listDiagnoses', 'refusal.html'),
+          {
+            issue: htmlSafe(issueSpecs[issueID!]!.summary),
+            catalogIndex: htmlSafe(catalogIndex!),
+            violatorsTail: `${issueID}/${reportID}`
+          }
+        );
+        response.end(refusalPage);
       }
-      // Otherwise, i.e. if they are invalid:
+      // Otherwise, i.e. if the request may be served:
       else {
-        if (managerPages.has(topic)) {
-          await recordMetric('managerActivity', topic, 'error');
+        setHeaders(response, 'text/html', pathname, 'ultra');
+        // A violators page contains diagnoses links signed for the requesting
+        // address, so a shared cache must not serve it to anyone else.
+        if (topic === 'listViolators') {
+          response.setHeader('Cache-Control', 'private, max-age=3');
         }
-        // Report the error as suspected abuse.
-        await serveError(getAbuseError(request, answerData.message), response, true);
+        // The drill-down pages are disallowed in robots.txt; say the same to
+        // crawlers that do not read it.
+        if (['listViolators', 'listDiagnoses'].includes(topic)) {
+          response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        // A violators page signs its diagnoses links for the requesting
+        // address (see the gate above and ADR 017); other pages take no
+        // fourth argument.
+        const addressKey = topic === 'listViolators' ? getAddressKey(request) : undefined;
+        // Get the answer data. The method is passed so that a self-submitting manager
+        // page's handler can tell a form-display GET from its own submission POST.
+        const answerData = await answer[topic](servableTail, search, request.method, addressKey);
+        // If they are valid:
+        if (answerData.status === 'ok') {
+          if (managerPages.has(topic)) {
+            await recordMetric('managerActivity', topic, 'ok');
+          }
+          else {
+            await recordPageMetric(request, 'pageViews', topic);
+          }
+          applySetCookie(answerData, response);
+          // Serve the answer page.
+          response.end(answerData.answerPage);
+        }
+        // Otherwise, i.e. if they are invalid:
+        else {
+          if (managerPages.has(topic)) {
+            await recordMetric('managerActivity', topic, 'error');
+          }
+          // If the handler marked the request's subject as permanently gone,
+          // answer 410 rather than reporting suspected abuse.
+          if (answerData.statusCode === 410) {
+            await serveGone(response, 'The report identified by this URL is no longer available.');
+          }
+          // Otherwise, report the error as suspected abuse.
+          else {
+            await serveError(getAbuseError(request, answerData.message), response, true);
+          }
+        }
       }
     }
     // Otherwise, i.e. if the answer cannot be generated:

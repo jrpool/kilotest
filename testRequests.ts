@@ -8,8 +8,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {sendAlert} from './alerts.ts';
-import {getParentJobID, partitionJob} from './shard.ts';
-import {getIdleActiveWorkerCount} from './workerActivity.ts';
+import {getParentJobID} from './shard.ts';
 import {
   changeRegistry, getDomain, getHost, getPageTitle, getRegistry, getSiteKey, getSitePages, isPageError, normalizeName, planPage,
   registerPage
@@ -203,7 +202,7 @@ export type JobOrigin = {
   // A manager's intervention that created the job, if any.
   intervention?: Record<string, unknown>;
 };
-// Creates a job to test a registered page, queues it whole or as shards, and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
+// Creates a job to test a registered page, queues it, and returns its identifier. Analyses of rule violations across reports assume that every job tests all rules of all rule engines and that the testaro act does not stop on a failure (see docs/decisions/012-rule-test-coverage.md), so a change to the job template that violates those assumptions requires revising those analyses.
 export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promise<string> => {
   const jobTemplateJSON = await fs.readFile(path.join(import.meta.dirname, 'job.json'), 'utf8');
   const job = JSON.parse(jobTemplateJSON);
@@ -229,14 +228,12 @@ export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promis
     assignmentTime: null,
     ...(origin.intervention ? {intervention: origin.intervention} : {})
   };
-  // If the job was approved immediately, at least 2 workers are active and idle, and the job specifies its shards, shard it (see docs/decisions/016-sharding.md), queueing the shards in index order; otherwise queue the job whole.
-  const shards = origin.immediate && job.sources.shardStarts !== undefined && await getIdleActiveWorkerCount() >= 2
-    ? partitionJob(job)
-    : [job];
-  for (const queuedJob of shards) {
-    await writeFileWhole(path.join(jobsPath(), 'queue', `${queuedJob.id}.json`), getJSON(queuedJob));
+  // Unless the job was approved immediately, prevent its sharding, which is decided when it is assigned to a worker (see docs/decisions/016-sharding.md).
+  if (!origin.immediate) {
+    delete job.sources.shardStarts;
   }
-  console.log(`Job ${jobName} created for ${job.target.what}${shards.length > 1 ? ` as ${shards.length} shards` : ''}`);
+  await writeFileWhole(path.join(jobsPath(), 'queue', `${jobName}.json`), getJSON(job));
+  console.log(`Job ${jobName} created for ${job.target.what}`);
   return jobName;
 };
 // Registers the page of a target if necessary and creates a job to test it.

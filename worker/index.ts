@@ -34,8 +34,8 @@ import {sendAlert} from '../alerts.ts';
 import {checkBalancesForAlerts} from '../balances.ts';
 import {getAbuseError, serveError} from '../requestKit.ts';
 import {removeOrphans} from '../testRequests.ts';
-import {recordJobRequest} from '../workerActivity.ts';
-import {getShardID, mergeShardReports, parseShardID} from '../shard.ts';
+import {getIdleActiveWorkerCount, recordJobRequest} from '../workerActivity.ts';
+import {getShardID, mergeShardReports, parseShardID, partitionJob, type ShardableJob} from '../shard.ts';
 import fs from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
@@ -221,25 +221,42 @@ const processJobRequest = async (request: IncomingMessage, response: ServerRespo
       }
       // Otherwise, i.e. if the job's target is still allowed:
       else {
+        let assignedJob = firstJob;
+        // If the job is the only queued job, is not a shard, specifies its shards, and another active worker is idle, shard it (see docs/decisions/016-sharding.md).
+        if (
+          queuedJobNames.length === 1
+          && !parseShardID(firstJob.id)
+          && firstJob.sources.shardStarts !== undefined
+          && await getIdleActiveWorkerCount() >= 2
+        ) {
+          const [firstShard, ...otherShards] = partitionJob(firstJob as ManagedJob & ShardableJob);
+          // Queue the shards after the first, in index order, to be assigned to the other workers.
+          for (const shard of otherShards) {
+            await writeFileWhole(path.join(queuePath(), `${shard.id}.json`), getJSON(shard));
+          }
+          console.log(`Job ${firstJob.id} (${firstJob.target.what}) was sharded into ${otherShards.length + 1} shards`);
+          // Assign the first shard to the worker.
+          assignedJob = firstShard!;
+        }
         // Add the public worker name and the assignment time to the job, in properties Testaro does not read or alter.
-        firstJob.sources.worker = workerName;
-        firstJob.sources.assignmentTime = getNowTime();
+        assignedJob.sources.worker = workerName;
+        assignedJob.sources.assignmentTime = getNowTime();
         console.log(
-          `Job ${firstJob.id} (${firstJob.target.what}) is being sent to the worker.`
+          `Job ${assignedJob.id} (${assignedJob.target.what}) is being sent to the worker.`
         );
         // Assign the job to the worker.
         response.writeHead(200, {
           'content-type': 'application/json; charset=utf-8'
         });
-        response.end(JSON.stringify(firstJob));
+        response.end(JSON.stringify(assignedJob));
         const messageEnd
-        = `and job ${firstJob.id} (${firstJob.target.what}) was assigned to the worker`;
+        = `and job ${assignedJob.id} (${assignedJob.target.what}) was assigned to the worker`;
         console.log(`${messageStart}${messageEnd}`);
         // Save the job in the claimed-jobs directory.
         await writeFileWhole(
-          path.join(claimedPath(), oldestJobName), getJSON(firstJob)
+          path.join(claimedPath(), `${assignedJob.id}.json`), getJSON(assignedJob)
         );
-        // Delete it from the queue.
+        // Delete the queued job, whole or sharded, from the queue.
         await fs.unlink(path.join(queuePath(), oldestJobName));
       }
     }

@@ -17,7 +17,18 @@ Initially implemented options involved substantial new infrastructure, particula
 
 ### When to shard
 
-Sharding adds processing cost and risk of artifact shift between parts of a report, so sharding will be performed only when valuable (immediate approval for testing has been granted), only when possible (at least 2 workers have requested jobs within the last 10 minutes and are currently idle), and only when authorized (the job contains a `sources.shardStarts` property).
+Sharding adds processing cost and risk of artifact shift between parts of a report, so sharding will be performed only when valuable (immediate approval for testing has been granted and no other job is queued), only when possible (at least 2 workers have requested jobs within the last 10 minutes and are currently idle), and only when authorized (the job contains a `sources.shardStarts` property).
+
+The decision to shard a job will be made when the job is assigned to a worker, not when the job is created. A decision at creation would rest on the state of the workers at that time, which can change before the job is performed. For example, if an agent requests tests of 10 pages between job requests by the workers, all 10 jobs would be sharded, and if a worker then went out of service, the other worker would perform all the remaining shards, less efficiently than if the jobs were unsharded. When 2 jobs are queued and 2 workers are idle, assigning each job whole to a worker completes both about as soon as sharding them would, without the costs of sharding.
+
+Therefore, every job will be queued whole. When a job is created, its `sources.shardStarts` property will be deleted unless immediate approval for testing has been granted, so the presence of that property will show that sharding the job is both valuable and authorized. When a worker requests a job, the oldest queued job will be sharded if and only if:
+
+- it is not itself a job shard;
+- it contains a `sources.shardStarts` property;
+- it is the only queued job;
+- at least 2 workers, including the requesting worker, have requested jobs within the last 10 minutes and have no claimed job or job shard.
+
+If the job is sharded, its first shard will be assigned to the requesting worker and its other shards will be queued, in index order, in its place.
 
 ### How to partition a job into shards
 
@@ -82,7 +93,7 @@ For auditability and minimal impact on the interface contracts, a `sources.shard
 
 ### Where to locate shards
 
-Queued job shards will be in `db/jobs/queue`, together with unsharded queued jobs.
+Queued job shards will be in `db/jobs/queue`, together with unsharded queued jobs. Since a job is sharded only when it is the only queued job, queued jobs are assigned in the order of their file names, and the IDs of its shards begin with its ID, which begins with its creation time to the minute, its queued shards will precede any job created in a later minute and will normally be assigned next.
 
 When assigned to workers, job shards will be moved to `db/jobs/claimed`, together with unsharded assigned jobs.
 
@@ -110,7 +121,7 @@ A `retestShardForm` will be added to the manager operations:
 - Each description will identify by index the valid report shards and the failed report shards.
 - The form will also provide a checkbox, initially cleared, labeled with “Discard all shards and retest whole job”.
 
-Submission of the form with a job selected and with the checkbox checked will generate a new job as approval of a test request would, sharded if the conditions for sharding are satisfied, and all shards of the job currently in `db/jobs/claimed` or `db/reportShards` will be moved to `db/jobs/failed` or `db/unusableReports`, respectively. Moving the claimed jobs to `db/jobs/failed` reflects an assumption that no more reports of shards of that job will be received. Were that assumption false, a report received in the future could be classified as an abuse suspect.
+Submission of the form with a job selected and with the checkbox checked will generate a new job as approval of a test request would, to be sharded at its assignment if the conditions for sharding are then satisfied, and all shards of the job currently in `db/jobs/claimed` or `db/reportShards` will be moved to `db/jobs/failed` or `db/unusableReports`, respectively. Moving the claimed jobs to `db/jobs/failed` reflects an assumption that no more reports of shards of that job will be received. Were that assumption false, a report received in the future could be classified as an abuse suspect.
 
 Submission of the form with a job selected and the checkbox cleared will move the shards of the job that are currently in `db/jobs/failed` to `db/jobs/queue`, in index order.
 

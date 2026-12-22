@@ -22,7 +22,7 @@ Yes. **Kilotest has tested the home page of the International Paralympic Committ
 
 ## What Kilotest reports
 
-Kilotest generates findings with **Testaro** testing a page against ~1300 rules from 12 rule engines, classified by **Testilo** into ~380 issues. This job used Chromium (default device) and all 13 configured engines tried to test; 11 reported violations: Accessibility Checker (IBM), Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE.
+Kilotest generates findings with **Testaro** testing a page against ~1300 rules from 12 rule engines, classified by **Testilo** into ~400 issues. This job used Chromium (default device) and all 13 configured engines tried to test; 11 reported violations: Accessibility Checker (IBM), Alfa, ASLint, Axe, Html Checker API, HTML CodeSniffer, Pour, QualWeb, SureA11y, Testaro, WAVE.
 
 The page had **77 distinct issue types** and **857 elements** reported as violators:
 

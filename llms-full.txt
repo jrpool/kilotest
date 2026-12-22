@@ -2,7 +2,7 @@
 
 ## What Kilotest is
 
-Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engines (Axe, HTML CodeSniffer, QualWeb, Nu Html Checker, etc.), with about 1,300 rules, to audit web pages for front-end quality (accessibility, usability, and W3C web standards, including HTML, CSS, ARIA, and WCAG). Each test job generates a standardized public report describing which elements violated which rules and grouping the violations into about 380 issues. Kilotest can list the tested sites and pages, the reports about each page, the issues in each report, the elements violating rules belonging to each issue, and the diagnoses of each violation. Kilotest also accepts requests to test pages not yet tested and to retest already tested pages. Kilotest features are available via a web UI, an API, and a hosted remote MCP server with streamable HTTP and no authentication.
+Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engines (Axe, HTML CodeSniffer, QualWeb, Nu Html Checker, etc.), with about 1,300 rules, to audit web pages for front-end quality (accessibility, usability, and W3C web standards, including HTML, CSS, ARIA, and WCAG). Each test job generates a standardized public report describing which elements violated which rules and grouping the violations into about 400 issues. Kilotest can list the tested sites and pages, the reports about each page, the issues in each report, the elements violating rules belonging to each issue, and the diagnoses of each violation. Kilotest also accepts requests to test pages not yet tested and to retest already tested pages. Kilotest features are available via a web UI, an API, and a hosted remote MCP server with streamable HTTP and no authentication.
 
 ## What Kilotest does for language models
 
@@ -18,7 +18,7 @@ To provide a more inexpensive, thorough, and accurate assessment, the agent coul
 
 - uses an ensemble of 12 rule engines to perform about 1,300 tests for front-end quality
 - combines the reports of the rule engines into a single integrated report
-- consolidates the rule violations into about 380 “issues” with a uniform naming system
+- consolidates the rule violations into about 400 “issues” with a uniform naming system
 
 The tools that report test results provide statistics and details at various levels of granularity specified by an agent to fulfill particular user requests.
 

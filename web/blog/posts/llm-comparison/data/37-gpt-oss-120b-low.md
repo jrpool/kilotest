@@ -21,7 +21,7 @@ Yes – Kilotest has already tested the International Paralympic Committee�
 
 * The most recent test was completed on **2026‑11‑28 23:32 UTC** (report ID `261128T2330-aam`).
 * The page was evaluated by 12 accessibility rule engines (Axe, WAVE, Testaro, etc.).
-* **857 individual elements** were flagged as violators and grouped into **380 distinct issues**.
+* **857 individual elements** were flagged as violators and grouped into **400 distinct issues**.
 * The issues are classified by priority:
 
 | Priority | Number of issues |

@@ -59,6 +59,7 @@ The external features that support the use of Kilotest as a collection of AI too
 - Registration of Kilotest with [SealKeeper](https://sealkeeper.run/me/item/kilotest.com/kilotest-com).
 - Submission of the MCP server to `mcp.directory`.
 - Submission of the MCP server to [MCP.so](https://mcp.so/). The submission is in review.
+- Submission of the MCP server to the [Agent Nexus](https://agentnexus.app/entry/kilotest-mcp) MCP registry.
 
 ### Deployment
 

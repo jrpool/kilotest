@@ -57,9 +57,10 @@ The external features that support the use of Kilotest as a collection of AI too
 - Registration and publication of Kilotest as an approved plugin at OpenAI, managed in the [OpenAI plugin submission portal](https://platform.openai.com/plugins).
 - Registration of Kilotest and its sitemap at [Google Search Console](https://search.google.com/search-console?resource_id=sc-domain:kilotest.com) and [Bing Webmaster Tools](https://www.bing.com/webmasters/home?siteUrl=https://kilotest.com/).
 - Registration of Kilotest with [SealKeeper](https://sealkeeper.run/me/item/kilotest.com/kilotest-com).
+- Creation of two tests with [SealKeeper Testbench](https://sealkeeper.run/me/testbench).
+- Registration of the MCP server with the [Agent Nexus](https://agentnexus.app/registry/kilotest-mcp) MCP registry.
 - Submission of the MCP server to `mcp.directory`.
 - Submission of the MCP server to [MCP.so](https://mcp.so/). The submission is in review.
-- Submission of the MCP server to the [Agent Nexus](https://agentnexus.app/entry/kilotest-mcp) MCP registry.
 
 ### Deployment
 

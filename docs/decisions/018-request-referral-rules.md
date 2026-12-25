@@ -45,16 +45,16 @@ The refusals of `submitTestRequest` are checked first and are unchanged. All rul
 
 ### Rule for retests
 
-- **Rule 6 (retest frequency)**: The page has already been tested at least `PAGE_DAY_TEST_MAX` (default 2) times in the preceding 24 hours, counting available reports by their job-creation times and counting queued and claimed jobs. A count is preferred to a minimum interval, because a requester repairing a page may legitimately retest it soon after a test. With the default, the first such retest is approved immediately, and later ones on the same day are referred.
+- **Rule 6 (retest frequency)**: The page has already been tested at least `PAGE_DAY_TEST_MAX` (default 2) times in the preceding 24 hours, counting available reports by their job-creation times and counting queued and claimed jobs. A count is preferred to a minimum interval, because a requester repairing a page may legitimately retest it soon after a test. With the default, the first such retest is approved immediately, and later ones on the same day are referred. Hidden reports are ignored, because report hiding is a rare response of management to a request from a page owner.
 
 ### Rules for all requests
 
 - **Rule 7 (service rate)**: At least `IMMEDIATE_HOUR_MAX` (default 10) jobs have been approved immediately in the preceding hour, across all sites. This rule protects the quotas and rate limits of the rule engines, whose exhaustion degrades the reports of every requester.
 - **Rule 8 (site rate)**: At least `SITE_IMMEDIATE_DAY_MAX` (default 10) jobs for pages of the site have been approved immediately in the preceding 24 hours.
 
-To support rules 7 and 8, the `sources` property of each job records whether the job was approved immediately on request, which `JobOrigin.immediate` already determines but no job records. The counts include queued and claimed jobs, report shards, and available reports.
+Rules 7 and 8 count the entries in a record of immediate approvals (`db/immediateApprovals.json`), each of which records the time of an immediate approval and the identifiers of the page and of the site under which the test was requested. Because immediate approvals are made only by `submitTestRequest`, under `testRequestsLock`, the entry is added there, and every addition removes the entries more than 24 hours old, so the record remains small. The record is in a file rather than in memory, so that a restart does not reset the counts, and it is not backed up, because it is useful only for 24 hours. It counts approved tests whatever their outcome, including tests whose jobs later fail and whose reports are later deleted or hidden, because rules 7 and 8 limit the use of shared resources, not the number of reports. Counting jobs, report shards, and reports instead was rejected, because it would omit such tests, would require scanning four collections, and would require every report extract to carry an approval time and an approval flag permanently for a use that ends after 24 hours.
 
-Hidden reports are ignored in rules 6 to 8, because report hiding is a rare response of management to a request from a page owner.
+As a matter of provenance rather than of these rules, the `sources` property of each job requested through the API or MCP interface, and thus of its report, records whether the job was approved immediately or after management review, which `JobOrigin.immediate` already determines but no job records. This fact differs from `sources.reviewImmediately`, which records only what the requester asked for: A request for immediate review that is referred and then approved by a manager has `reviewImmediately` true but was approved after management review.
 
 Each limit is configurable through its environment variable, as `JOB_QUEUE_MAX` and `TEST_REQUEST_QUEUE_MAX` are, and 0 disables its limit (for rule 5, only the length restriction is disabled).
 
@@ -83,4 +83,5 @@ To confirm the correctness of the implementation:
 
 - Test each rule with requests on both sides of its condition, and test that a request with several violations is referred with all of their reasons.
 - Test that a request for management review records its referral reasons without being otherwise changed, and that a request finding the requests awaiting approval full is refused and not referred, with the refusal reason and any referral reasons that would have applied in its absence stated.
+- Test that each immediate approval adds an entry to the record of immediate approvals, that entries more than 24 hours old are removed, that the counts of rules 7 and 8 are unchanged by a restart, and that the `sources` property of each job requested through the API or MCP interface records whether it was approved immediately.
 - Verify that the tool descriptions and the documentation describe the referral rules, and run `npm run generate`, `npm test`, and `npm run lint`.

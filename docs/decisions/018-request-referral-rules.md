@@ -41,7 +41,7 @@ The refusals of `submitTestRequest` are checked first and are unchanged. All rul
 - **Rule 2 (sibling page)**: The requested URL, after redirects, has at least two path segments, and a registered page of the site has the same host, the same number of path segments, and the same path except for the last segment (for example, `/blog/b` when `/blog/a` is registered, or `/profiles/about/default.aspx?type=x` when the same path with another query is registered). Paths with one segment, such as `/about` and `/contact`, are exempt, because pages at the top level of a site usually have distinct purposes. This rule approximates a judgment of similarity of page types.
 - **Rule 3 (first page not home)**: The request names a new site (by `siteName`), and neither the requested URL nor the URL to which it redirects has the root path. Both are considered, because some home pages redirect to a path such as `/en/`. A first test of a site should generally be of its home page, which is most representative of the site and which later requests can be compared with.
 - **Rule 4 (other domain)**: The request identifies an existing site (by `siteID`), and the approximate registrable domain (`getDomain`) of the requested URL, after redirects, is that of none of the site’s registered pages. Under the site-assignment rules of ADR 011, a page served from another host can belong to the site, so a manager decides.
-- **Rule 5 (page name form)**: The page name contains any of the characters `/`, `\`, `?`, `=`, `#`, `%`, `_`, `|`, `"`, `“`, `”`, `‘`, and `~`; contains `://`; ends with a file extension such as `.html` or `.php`; or, if `PAGE_NAME_REFERRAL_MAX` (default 90) is an integer greater than 0, exceeds that character count. Hyphen-minuses (`-`), apostrophes (`'`), and right single quotation marks (`’`) occur in conformant names (such as “solid-waste containers” and “King’s College”).
+- **Rule 5 (page name form)**: The page name contains any of the characters `/`, `\`, `?`, `=`, `#`, `%`, `_`, `|`, `"`, `“`, `”`, `‘`, and `~`; contains `://`; ends with a file extension such as `.html` or `.php`; or has more characters than `PAGE_NAME_REFERRAL_MAX` (default 90). The character list does not include hyphen-minuses (`-`), apostrophes (`'`), and right single quotation marks (`’`), because they occur in conformant names (such as “solid-waste containers” and “King’s College”).
 
 ### Rule for retests
 
@@ -54,9 +54,9 @@ The refusals of `submitTestRequest` are checked first and are unchanged. All rul
 
 To support rules 7 and 8, the `sources` property of each job records whether the job was approved immediately on request, which `JobOrigin.immediate` already determines but no job records. The counts include queued and claimed jobs, report shards, and available reports.
 
-Hidden reports are ignored, because report hiding is a rare response of management to a request from a page owner.
+Hidden reports are ignored in rules 6 to 8, because report hiding is a rare response of management to a request from a page owner.
 
-Each limit is configurable through its environment variable, as `JOB_QUEUE_MAX` and `TEST_REQUEST_QUEUE_MAX` are, and 0 disables the application of the environment variable.
+Each limit is configurable through its environment variable, as `JOB_QUEUE_MAX` and `TEST_REQUEST_QUEUE_MAX` are, and 0 disables its limit (for rule 5, only the length restriction is disabled).
 
 ### Guidance in tool descriptions
 
@@ -75,7 +75,7 @@ Some additional measures, if implemented, will require probabilistic judgment or
 
 - **Candidate pages**: A read-only tool that, given a site whose home page has been tested, crawls the site (subject to `robots.txt` and rate limiting) until it can propose a set of representative pages with their URLs and proposed names. A request for a proposed candidate would be approved immediately, subject to rules 7 and 8, and other requests would be subject to all rules. A separate tool is preferred to a multistep exchange within `requestNewTest`, because it keeps each request a single call. Sites whose links are inserted by scripts would require rendering the crawled pages.
 - **Proposed names**: Proposing a site name for a new site from metadata such as `og:site_name`, and a page name from the page’s title and headings, for the requester to accept or replace, with referral if the client chooses neither the proposal nor an accepted alternative.
-- **Replacement of some referrals with cost recovery**: A mechanism whereby clients can compensate Kilotest for its testing and storage costs in order to eliminate cost-motivated referrals.
+- **Replacement of some referrals with cost recovery**: A mechanism whereby clients can compensate Kilotest for its testing and storage costs in order to eliminate referrals that do not protect (as does rule 7) the health of the service.
 
 ## Confirmation
 

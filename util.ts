@@ -31,6 +31,8 @@ export const dbPath = (): string => process.env.DB_DIR || path.join(import.meta.
 export const jobsPath = (): string => path.join(dbPath(), 'jobs');
 // Path of the test requests file.
 export const testRequestsPath = (): string => path.join(jobsPath(), 'testRequests.json');
+// Path of the record of immediate approvals of test requests (see docs/decisions/018-request-referral-rules.md).
+export const immediateApprovalsPath = (): string => path.join(dbPath(), 'immediateApprovals.json');
 // Path of the reports directory.
 export const reportsPath = (): string => path.join(dbPath(), 'reports');
 // Path of the hidden-reports directory.

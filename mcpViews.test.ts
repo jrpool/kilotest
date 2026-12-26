@@ -467,6 +467,10 @@ test('getRequestNewTestView reports a referred request with its possible duplica
       'what happens next': 'Your request was referred to management review.',
       'how you can check for completion': 'x',
       'whether your request was referred to management review': true,
+      'referral reasons': [
+        {rule: 'possibleDuplicate', explanation: 'same host'},
+        {rule: 'firstPageNotHome', explanation: 'not the home page'}
+      ],
       'possible duplicates': [{
         identifier: 'p-dup',
         name: 'home',
@@ -482,6 +486,10 @@ test('getRequestNewTestView reports a referred request with its possible duplica
   assert.deepEqual(testRequestOutputSchema.parse(structured), structured);
   assert.equal(structured.outcome, 'pending');
   assert.equal(structured.referredToManagement, true);
+  assert.deepEqual(structured.referralReasons, [
+    {rule: 'possibleDuplicate', explanation: 'same host'},
+    {rule: 'firstPageNotHome', explanation: 'not the home page'}
+  ]);
   assert.deepEqual(structured.possibleDuplicates, [{pageID: 'p-dup', name: 'home', URL: 'https://www.example.com/', latestReportID: '260101T0000-dup', reason: 'same host'}]);
   assert.deepEqual(structured.similarSites, [{siteID: 's-simila', name: 'Example', pageCount: 3, reason: 'similar name'}]);
   assert.deepEqual(structured.next.map(step => step.tool), ['listSites', 'listIssues', 'requestNewTest']);
@@ -492,6 +500,9 @@ test('getRequestNewTestView reports a referred request with its possible duplica
     purpose: 'request the test instead as a page of one of the similar sites (its siteID)'
   });
   assert.ok(text.includes('# Request for a test of a new page: awaiting review by management'));
+  assert.ok(text.includes('## Referral reasons: why the request is or would be referred to management review'));
+  assert.ok(text.includes('- same host (possibleDuplicate)'));
+  assert.ok(text.includes('- not the home page (firstPageNotHome)'));
   assert.ok(text.includes('| p-dup | home | https://www.example.com/ | 260101T0000-dup | same host |'));
   assert.ok(text.includes('| s-simila | Example | 3 | similar name |'));
 });

@@ -143,13 +143,13 @@ Kilotest offers these endpoints:
   - payload properties
     - `siteID`: for a page of a tested site, the identifier of the site, from the response to a `listSites` request; give either `siteID` or `siteName`, not both
     - `siteName`: for a page of a site not yet tested, the 1- to 80-character name of the site, which must not match the name of a tested site (ignoring case, white space, and punctuation); give either `siteID` or `siteName`, not both
-    - `pageName`: 1- to 120-character name of the page, differing from the names of the other pages of the site (for a home page, `home`)
+    - `pageName`: 1- to 120-character name of the page by its purpose, not by its URL or path, differing from the names of the other pages of the site and distinctive enough not to constrain the names of pages that may be tested later (for a home page, `home`)
     - `URL`: URL of the page to be tested
     - `reason`: reason for testing the page
     - `reviewImmediately`: optional; `true` selects immediate review with immediate approval or rejection and immediate enqueueing if approved; `false` or omitted queues the request for review by management
 - `requestRetest`
   - method: `POST`
-  - purpose: request retesting of a page about which a report is available
+  - purpose: request retesting of a page about which a report is available; request a retest only after the page has changed
   - path: `/api/requestRetest/{reportID}`
   - parameters
     - `reportID`: identifier of the latest report about the page
@@ -199,7 +199,7 @@ When you request a test or a retest:
   - check test completion by calling `listSites` and `listPages` and looking for the page in the list
   - you advise the user to check in approximately 1 day for the test results on the Kilotest website, starting at `https://kilotest.com/listSites.html`
 
-For immediate testing without waiting for review by management, set `reviewImmediately` to `true` in a `requestNewTest` or `requestRetest` request. If the page or its site may already have been tested, the request is referred to management review, and the response lists the possible duplicates and similar sites, whose results you can use at once. Otherwise, that enqueues the job right away and returns a report identifier: in an API response, with a question about whether to wait for completion; in an MCP result, with suggested `awaitTest` and `listIssues` calls. To wait, call `awaitTest` with that identifier; it blocks until the report is ready, the job fails, or a maximum wait time elapses. To check later instead, call `listIssues` with the same identifier.
+For immediate testing without waiting for review by management, set `reviewImmediately` to `true` in a `requestNewTest` or `requestRetest` request. Request one representative page of each page type of a site, beginning with its home page, name each page by its purpose rather than by its URL or path, and request a retest only after the page has changed. If the request is contrary to these practices or to the referral rules, or the page or its site may already have been tested, the request is referred to management review, and the response lists the referral reasons and any possible duplicates and similar sites, whose results you can use at once. Otherwise, that enqueues the job right away and returns a report identifier: in an API response, with a question about whether to wait for completion; in an MCP result, with suggested `awaitTest` and `listIssues` calls. To wait, call `awaitTest` with that identifier; it blocks until the report is ready, the job fails, or a maximum wait time elapses. To check later instead, call `listIssues` with the same identifier.
 
 An [OpenAPI specification for Kilotest](https://kilotest.com/openapi.yaml) is available.
 

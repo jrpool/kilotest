@@ -152,10 +152,15 @@ test('requestNewTest records a valid request for management review and alerts a 
     URL: 'https://example.com/brandnew'
   });
   assert.equal(disposition['whether your request was referred to management review'], false);
+  // A request for management review records its referral reasons without being referred.
+  assert.deepEqual(disposition['referral reasons'], [
+    {rule: 'firstPageNotHome', explanation: 'A first test of a site should generally be of its home page, whose URL has the root path.'}
+  ]);
   assert.ok(disposition['how you can check for completion'].includes('listSites'));
   assert.ok(logged.some(line =>
     line.startsWith('WARNING (Kilotest: API request for a new test awaits approval)')
     && line.includes('Brand New Org')
+    && line.includes('Referral reasons:')
     && line.includes('Requests now awaiting approval: 1 of 20')
   ));
   assert.deepEqual(requestNewTestResponseSchema.parse(body), body);
@@ -166,6 +171,10 @@ test('requestNewTest refers a request for immediate review with a possible dupli
   const {disposition} = getContent(body);
   assert.ok(disposition['what happens next'].startsWith('Your request was referred to management review'));
   assert.equal(disposition['whether your request was referred to management review'], true);
+  assert.deepEqual(disposition['referral reasons'], [
+    {rule: 'possibleDuplicate', explanation: 'Its URL is equivalent to the requested URL.'},
+    {rule: 'firstPageNotHome', explanation: 'A first test of a site should generally be of its home page, whose URL has the root path.'}
+  ]);
   assert.deepEqual(disposition['possible duplicates'], [{
     identifier: 'p-mixedout',
     name: 'Mixed Outcomes',
@@ -179,6 +188,17 @@ test('requestNewTest refers a request for immediate review with a possible dupli
   assert.deepEqual(requestNewTestResponseSchema.parse(body), body);
 });
 
+test('requestNewTest states the referral reasons when none is a possible duplicate or similar site', async () => {
+  const body = await submit(['Non Root Org', 'about', 'https://nonroot.example/about', reason, 'true']);
+  const {disposition} = getContent(body);
+  assert.equal(disposition['whether your request was referred to management review'], true);
+  assert.ok(disposition['what happens next'].includes('referred to management review (see the referral reasons)'));
+  assert.ok(!disposition['what happens next'].includes('possible duplicate'));
+  assert.deepEqual(disposition['referral reasons'], [
+    {rule: 'firstPageNotHome', explanation: 'A first test of a site should generally be of its home page, whose URL has the root path.'}
+  ]);
+});
+
 test('requestNewTest lists similar sites with their counts of tested pages', async () => {
   const {disposition} = getContent(await submit(['Fixture Site (FS)', 'home', 'https://fs.example/', reason, 'true']));
   assert.deepEqual(disposition['similar sites'], [{
@@ -190,7 +210,7 @@ test('requestNewTest lists similar sites with their counts of tested pages', asy
 });
 
 test('requestNewTest orders a test of a request that passes every check under immediate review', async () => {
-  const body = await submit(['Instant Org', 'home', 'https://example.com/instant', reason, 'true']);
+  const body = await submit(['Instant Org', 'home', 'https://instant-org.example/', reason, 'true']);
   const {details, disposition} = getContent(body);
   assert.match(details['page to be tested']['site identifier'], /^s-[0-9a-z]{6}$/);
   assert.match(details['page to be tested']['page identifier'], /^p-[0-9a-z]{8}$/);

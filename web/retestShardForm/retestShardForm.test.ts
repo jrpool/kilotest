@@ -31,6 +31,7 @@ const sources = {
   reason: 'because accessibility matters here',
   requestTime: '2026-12-20T23:00:00Z',
   reviewImmediately: true,
+  approvedImmediately: true,
   interface: 'mcp',
   approvalTime: '2026-12-20T23:00:01Z'
 };
@@ -135,12 +136,24 @@ test('retestShardForm retests a whole job as a new job and discards the old shar
   assert.equal(newJob.sources.requestTime, '2026-12-20T23:00:00Z');
   assert.equal(newJob.sources.approvalTime, '2026-12-20T23:00:01Z');
   assert.equal(newJob.sources.interface, 'mcp');
+  // The retest preserves the original approval's provenance rather than stamping the intervention as immediate.
+  assert.equal(newJob.sources.approvedImmediately, true);
   assert.equal(newJob.sources.intervention.action, 'retestJob');
   assert.equal(newJob.sources.intervention.jobID, jobID);
   assert.deepEqual(await list('reportShards'), []);
   assert.deepEqual(await list('unusableReports'), [`${jobID}-1of3.json`]);
   assert.deepEqual(await list('claimed'), []);
   assert.deepEqual(await list('failed'), [`${jobID}-2of3.json`, `${jobID}-3of3.json`]);
+});
+
+test('retestShardForm records no immediate-approval flag when the original job has none', async () => {
+  const sourcesWithout = {...sources, approvedImmediately: undefined};
+  await writeShard('reportShards', 1, 2, {id: `${jobID}-1of2`, target, sources: sourcesWithout});
+  await writeShard('failed', 2, 2);
+  const result: any = await answer(null, `authCode=test-auth-code&job=${jobID}&wholeJob=on`, 'POST');
+  const newJobID = /Created job (\S+) to retest/.exec(result.answerPage)?.[1] ?? '';
+  const newJob = JSON.parse(await fs.readFile(path.join(dirs.queue, `${newJobID}.json`), 'utf8'));
+  assert.equal(newJob.sources.approvedImmediately, null);
 });
 
 test('retestShardForm reports a failure to retest', async () => {

@@ -6,7 +6,7 @@
     "url": "https://github.com/jrpool/kilotest",
     "source": "github"
   },
-  "version": "79.2.0",
+  "version": "80.0.0",
   "remotes": [
     {
       "type": "streamable-http",

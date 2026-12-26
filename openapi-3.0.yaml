@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Kilotest API
   description: Kilotest is a powerful web validator. It integrates an ensemble of 12 rule engines (Axe, HTML CodeSniffer, QualWeb, Nu Html Checker, etc.), with about 1,300 rules, to audit web pages for front-end quality (accessibility, usability, and W3C web standards, including HTML, CSS, ARIA, and WCAG). Each test job generates a standardized public report describing which elements violated which rules and grouping the violations into about 400 issues. Kilotest can list the tested sites and pages, the reports about each page, the issues in each report, the elements violating rules belonging to each issue, and the diagnoses of each violation. Kilotest also accepts requests to test pages not yet tested and to retest already tested pages. Kilotest features are available via a web UI, an API, and a hosted remote MCP server with streamable HTTP and no authentication.
-  version: 79.2.0
+  version: 80.0.0
   license:
     name: MIT
     url: https://github.com/jrpool/kilotest/blob/main/LICENSE
@@ -1191,7 +1191,7 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 120
-                  description: 1- to 120-character name of the page, distinguishing it from every other page of the site (for the home page of a site, “home”)
+                  description: 1- to 120-character name of the page by its purpose rather than by its URL or path, distinguishing it from every other page of the site and distinctive enough not to constrain the names of pages that may be tested later (for the home page of a site, “home”)
                 URL:
                   type: string
                   minLength: 12
@@ -1249,7 +1249,7 @@ paths:
                             type: string
                             minLength: 1
                             maxLength: 120
-                            description: 1- to 120-character name of the page, distinguishing it from every other page of the site (for the home page of a site, “home”)
+                            description: 1- to 120-character name of the page by its purpose rather than by its URL or path, distinguishing it from every other page of the site and distinctive enough not to constrain the names of pages that may be tested later (for the home page of a site, “home”)
                           URL:
                             type: string
                             minLength: 12
@@ -1326,8 +1326,24 @@ paths:
                           do you want to wait for completion:
                             type: string
                           whether your request was referred to management review:
-                            description: true if immediate review was requested but the request was referred to management review because of possible duplicates or similar sites.
+                            description: true if immediate review was requested but the request was referred to management review (see the referral reasons); false if the request was refused rather than referred.
                             type: boolean
+                          referral reasons:
+                            description: Why the request is or would be referred to management review.
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                rule:
+                                  type: string
+                                  description: The identifier of the referral rule that produced this reason.
+                                explanation:
+                                  type: string
+                                  description: The facts that triggered the rule.
+                              required:
+                                - rule
+                                - explanation
+                              additionalProperties: false
                           possible duplicates:
                             description: Tested pages that may be the requested page. If one is, its latest report can be used at once.
                             type: array
@@ -1518,8 +1534,24 @@ paths:
                           do you want to wait for completion:
                             type: string
                           whether your request was referred to management review:
-                            description: true if immediate review was requested but the request was referred to management review because of possible duplicates or similar sites.
+                            description: true if immediate review was requested but the request was referred to management review (see the referral reasons); false if the request was refused rather than referred.
                             type: boolean
+                          referral reasons:
+                            description: Why the request is or would be referred to management review.
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                rule:
+                                  type: string
+                                  description: The identifier of the referral rule that produced this reason.
+                                explanation:
+                                  type: string
+                                  description: The facts that triggered the rule.
+                              required:
+                                - rule
+                                - explanation
+                              additionalProperties: false
                           possible duplicates:
                             description: Tested pages that may be the requested page. If one is, its latest report can be used at once.
                             type: array

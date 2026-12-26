@@ -8,12 +8,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {sendAlert} from './alerts.ts';
+import {addImmediateApproval, getImmediateApprovals} from './immediateApprovals.ts';
 import {getParentJobID} from './shard.ts';
 import {
   changeRegistry, getDomain, getHost, getPageTitle, getRegistry, getSiteKey, getSitePages, isPageError, normalizeName, planPage,
   registerPage
 } from './registry.ts';
 import type {PageError, PageRecord, PageTarget, PlannedPage, RegisteredPage, Registry} from './registry.ts';
+import type {ImmediateApproval} from './immediateApprovals.ts';
 import {
   createLock,
   describeMax,
@@ -38,6 +40,7 @@ import {
   testRequestsPath,
   writeFileWhole
 } from './util.ts';
+import type {ReportExtract} from './util.ts';
 
 // TYPES
 
@@ -51,6 +54,11 @@ export type PossibleDuplicate = {pageID: string; reason: string};
 export type SimilarSite = {siteID: string; reason: string};
 // The possible duplicates and similar sites of a request.
 export type Checks = {possibleDuplicates: PossibleDuplicate[]; similarSites: SimilarSite[]};
+// A referral rule identifier (see docs/decisions/018-request-referral-rules.md).
+export type ReferralRule = 'possibleDuplicate' | 'similarSite' | 'sitePageCount' | 'siblingPage'
+| 'firstPageNotHome' | 'otherDomain' | 'pageName' | 'siteName' | 'retestFrequency' | 'serviceRate' | 'siteRate';
+// A reason why a request is or would be referred to management review: the rule that produced it and a sentence stating the facts that triggered it.
+export type ReferralReason = {rule: ReferralRule; explanation: string};
 // A request awaiting approval.
 export type TestRequest = {
   id: string;
@@ -62,6 +70,8 @@ export type TestRequest = {
   target: PageTarget;
   reason: string;
   referred: boolean;
+  // Why the request is or would be referred to management review; absent from requests saved before reasons were recorded.
+  referralReasons?: ReferralReason[];
 } & Checks;
 // The requests awaiting approval, by URL.
 export type TestRequests = Record<string, TestRequest[]>;
@@ -80,7 +90,7 @@ export type SubmitResult
 = {result: 'nonreport' | 'urlLength'}
 | PageError
 | {result: 'page' | 'url' | 'duplicate' | 'superseded'; page: PlannedPage}
-| ({result: 'queueFull' | 'pending'; page: PlannedPage; referred: boolean} & Checks)
+| ({result: 'queueFull' | 'pending'; page: PlannedPage; referred: boolean; referralReasons: ReferralReason[]} & Checks)
 | {result: 'ordered'; page: RegisteredPage; reportID: string};
 // The result of approving a request.
 export type ApproveResult = StartResult | {result: 'noRequest'};
@@ -93,6 +103,8 @@ const homeName = 'home';
 const jobIDSuffixes = new Set<string>();
 // The time stamp of the minute of the latest job identifier.
 let jobIDMinute = '';
+// Whether a manager has been alerted that the requests awaiting approval are full, so that a flood of refused requests produces only the first alert; cleared when the count falls below the limit, so the next filling alerts again.
+let pendingFullAlerted = false;
 
 // FUNCTIONS
 
@@ -100,6 +112,14 @@ let jobIDMinute = '';
 const testRequestQueueMax = () => getEnvMax('TEST_REQUEST_QUEUE_MAX', 20);
 // Maximum number of jobs in the job queue at once. This queue is shared by every path that creates a job (immediate orders and approvals of pending requests), but only immediate orders are refused when it is full, since an approval is a manager’s decision. Configurable via JOB_QUEUE_MAX; 0 means no limit.
 const jobQueueMax = () => getEnvMax('JOB_QUEUE_MAX', 20);
+// Limits of the referral rules (see docs/decisions/018-request-referral-rules.md), each configurable via its environment variable; 0 means no limit. sitePageMin: count of registered pages of a site at which a request for a new page of it is referred (rule 1). pageNameMax: length of a page name beyond which the request is referred (rule 5). pageDayTestMax: count of tests of a page in the preceding 24 hours at which a request to retest it is referred (rule 7). immediateHourMax: count of immediate approvals in the preceding hour at which any request is referred (rule 8). siteImmediateDayMax: count of immediate approvals for pages of a site in the preceding 24 hours at which a request for a page of the site is referred (rule 9).
+export const getReferralLimits = () => ({
+  sitePageMin: getEnvMax('SITE_PAGE_REFERRAL_MIN', 12),
+  pageNameMax: getEnvMax('PAGE_NAME_REFERRAL_MAX', 90),
+  pageDayTestMax: getEnvMax('PAGE_DAY_TEST_MAX', 2),
+  immediateHourMax: getEnvMax('IMMEDIATE_HOUR_MAX', 10),
+  siteImmediateDayMax: getEnvMax('SITE_IMMEDIATE_DAY_MAX', 10)
+});
 // Returns the total number of requests awaiting approval.
 const getPendingCount = (testRequests: TestRequests): number =>
   Object.values(testRequests).reduce((total, requests) => total + requests.length, 0);
@@ -197,6 +217,8 @@ export type JobOrigin = {
   reason: string;
   requestTime: string | null;
   reviewImmediately: boolean | null;
+  // Whether the job was approved immediately on request (true), after manager review (false), or the fact is not recorded (null, as for a request via the web interface or saved before it was recorded — see docs/decisions/018-request-referral-rules.md).
+  approvedImmediately: boolean | null;
   // The interface, as a request names it or as a job's sources record it.
   interface: RequestInterface | Lowercase<RequestInterface> | null;
   // Whether the job was approved immediately on request.
@@ -242,6 +264,7 @@ export const createJob = async (page: RegisteredPage, origin: JobOrigin): Promis
     reason: origin.reason,
     requestTime: origin.requestTime,
     reviewImmediately: origin.reviewImmediately,
+    approvedImmediately: origin.approvedImmediately,
     interface: origin.interface?.toLowerCase() ?? null,
     approvalTime: origin.approvalTime === undefined ? getNowTime() : origin.approvalTime,
     assignmentTime: null,
@@ -305,6 +328,193 @@ const getChecks = (
   }
   return {possibleDuplicates, similarSites};
 };
+// Referral helpers (see docs/decisions/018-request-referral-rules.md)
+
+// The path segments of a URL, without the empty parts of leading and trailing slashes; none for an invalid URL.
+const getPathSegments = (url: string): string[] => {
+  try {
+    return new URL(url).pathname.split('/').filter(segment => segment !== '');
+  }
+  catch {
+    return [];
+  }
+};
+// The host of a URL for comparison, without a leading "www.".
+const getComparableHost = (url: string): string => getHost(url).replace(/^www\./, '');
+// Whether the URL has the root path (queries ignored: "/?lang=en" is the root).
+const hasRootPath = (url: string): boolean => {
+  try {
+    return new URL(url).pathname.replace(/\/+$/, '') === '';
+  }
+  catch {
+    return false;
+  }
+};
+// The job-creation time of a job or report identifier (its YYMMDDTHHMM prefix, in UTC), or NaN when it has no such prefix.
+const parseJobIDTime = (id: string): number => {
+  const match = /^(\d{2})(\d{2})(\d{2})T(\d{2})(\d{2})/.exec(id);
+  if (!match) {
+    return NaN;
+  }
+  return Date.UTC(2000 + Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]));
+};
+// Characters that mark a page name as copied from a URL, a path, or a quoted title (rule 5). Hyphen-minuses, apostrophes, right single quotation marks, and slashes are excluded: they occur in conformant names.
+const pageNameMarkPattern = /[\\?=#%_|"“”‘~]/;
+// File extensions that mark a page name as copied from a file name (rule 5).
+const pageNameFileExtensionPattern = /\.(html?|php|aspx?|jsp)$/i;
+// Whether the lowercased page name contains a run of at least two consecutive path segments of the URL joined by slashes, as in "blog/page/2" (rule 5).
+const nameContainsPathRun = (nameLC: string, url: string): boolean => {
+  const segments = getPathSegments(url).map(segment => segment.toLowerCase());
+  for (let start = 0; start + 2 <= segments.length; start++) {
+    let run = segments[start] as string;
+    for (let end = start + 1; end < segments.length; end++) {
+      run += `/${segments[end]}`;
+      if (end - start + 1 >= 2 && nameLC.includes(run)) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+// Returns every referral reason of a request (see docs/decisions/018-request-referral-rules.md): all rules are evaluated rather than stopping at the first violation, so the requester and the manager see every reason at once. page is the planned page of the target; jobs holds the queued/claimed job data by category (each sharded job once); approvals holds the immediate approvals of the preceding 24 hours.
+const getReferralReasons = (context: {
+  registry: Registry;
+  page: PlannedPage;
+  target: PageTarget;
+  finalURL: string;
+  checks: Checks;
+  reportExtracts: ReportExtract[];
+  jobs: {queue: {pageID: string; url: string}[]; claimed: {pageID: string; url: string}[]};
+  approvals: ImmediateApproval[];
+  now: number;
+}): ReferralReason[] => {
+  const {registry, page, finalURL, checks, reportExtracts, jobs, approvals, now} = context;
+  const limits = getReferralLimits();
+  const reasons: ReferralReason[] = [];
+  for (const duplicate of checks.possibleDuplicates) {
+    reasons.push({rule: 'possibleDuplicate', explanation: duplicate.reason});
+  }
+  for (const site of checks.similarSites) {
+    reasons.push({rule: 'similarSite', explanation: site.reason});
+  }
+  const effectiveURL = finalURL || page.url;
+  const sitePages = page.siteID ? getSitePages(registry, page.siteID) : [];
+  // Rules 1 to 6 apply to new tests; a retest registers no page.
+  if (!page.pageID) {
+    // Rule 1 (site page count): registered pages are counted, so a batch cannot exceed the limit while its jobs are still queued or claimed.
+    if (limits.sitePageMin > 0 && sitePages.length >= limits.sitePageMin) {
+      reasons.push({
+        rule: 'sitePageCount',
+        explanation: `The site already has ${sitePages.length} registered pages (limit ${limits.sitePageMin}).`
+      });
+    }
+    // Rule 2 (sibling page): same host, same segment count, same path except for the last segment.
+    const segments = getPathSegments(effectiveURL);
+    if (segments.length >= 2 && page.siteID) {
+      const host = getComparableHost(effectiveURL);
+      const sibling = sitePages.find(([, sitePage]) => {
+        const pageSegments = getPathSegments(sitePage.url);
+        return pageSegments.length === segments.length
+          && getComparableHost(sitePage.url) === host
+          && segments.slice(0, -1).every((segment, index) => segment === pageSegments[index]);
+      });
+      if (sibling) {
+        reasons.push({
+          rule: 'siblingPage',
+          explanation: `The registered page “${sibling[1].name}” has the same host and path except for the last segment.`
+        });
+      }
+    }
+    // Rule 3 (first page not home): a first test of a site should generally be of its home page.
+    if (!page.siteID && !hasRootPath(page.url) && (finalURL === '' || !hasRootPath(finalURL))) {
+      reasons.push({
+        rule: 'firstPageNotHome',
+        explanation: 'A first test of a site should generally be of its home page, whose URL has the root path.'
+      });
+    }
+    // Rule 4 (other domain): the approximate registrable domain of the requested URL is that of none of the site's pages.
+    if (page.siteID) {
+      const domain = getDomain(getHost(effectiveURL));
+      if (!sitePages.some(([, sitePage]) => getDomain(getHost(sitePage.url)) === domain)) {
+        reasons.push({
+          rule: 'otherDomain',
+          explanation: `The page's domain (${domain}) is that of none of the site's registered pages.`
+        });
+      }
+    }
+    // Rule 5 (page name format): marks of a name copied from a URL, a path, or a quoted title.
+    const nameMarks: string[] = [];
+    if (pageNameMarkPattern.test(page.pageName)) {
+      nameMarks.push('it contains characters copied from a URL, a path, or a quoted title');
+    }
+    if (page.pageName.includes('://')) {
+      nameMarks.push('it contains “://”');
+    }
+    const nameLC = page.pageName.toLowerCase();
+    if (nameContainsPathRun(nameLC, page.url) || (finalURL !== '' && nameContainsPathRun(nameLC, finalURL))) {
+      nameMarks.push('it contains segments of the requested URL path');
+    }
+    if (pageNameFileExtensionPattern.test(page.pageName)) {
+      nameMarks.push('it ends with a file extension');
+    }
+    if (limits.pageNameMax > 0 && page.pageName.length > limits.pageNameMax) {
+      nameMarks.push(`it has more than ${limits.pageNameMax} characters`);
+    }
+    if (nameMarks.length) {
+      reasons.push({rule: 'pageName', explanation: `The page name is not a purpose name: ${nameMarks.join('; ')}.`});
+    }
+    // Rule 6 (site name format): a site is a brand as presented to visitors, not a hostname.
+    if (!page.siteID) {
+      const siteNameLC = page.siteName.toLowerCase();
+      const nameIsHost = [page.url, finalURL].some(url => {
+        const host = getHost(url);
+        return host !== '' && (siteNameLC === host || siteNameLC === host.replace(/^www\./, ''));
+      });
+      if (page.siteName.includes('://') || siteNameLC.startsWith('www.') || nameIsHost) {
+        reasons.push({
+          rule: 'siteName',
+          explanation: 'The site name is a hostname or URL rather than the brand as presented to visitors.'
+        });
+      }
+    }
+  }
+  else {
+    // Rule 7 (retest frequency): tests of the page in the preceding 24 hours — available reports by job-creation time, plus queued and claimed jobs.
+    if (limits.pageDayTestMax > 0) {
+      const dayAgo = now - 24 * 60 * 60 * 1000;
+      const count = reportExtracts.filter(extract => extract.pageID === page.pageID && parseJobIDTime(extract.id) >= dayAgo).length
+        + jobs.queue.filter(job => job.pageID === page.pageID).length
+        + jobs.claimed.filter(job => job.pageID === page.pageID).length;
+      if (count >= limits.pageDayTestMax) {
+        reasons.push({
+          rule: 'retestFrequency',
+          explanation: `The page already has ${count} tests in the preceding 24 hours (limit ${limits.pageDayTestMax}).`
+        });
+      }
+    }
+  }
+  // Rule 8 (service rate): immediate approvals in the preceding hour, across all sites.
+  if (limits.immediateHourMax > 0) {
+    const count = approvals.filter(approval => now - Date.parse(approval.time) <= 60 * 60 * 1000).length;
+    if (count >= limits.immediateHourMax) {
+      reasons.push({
+        rule: 'serviceRate',
+        explanation: `${count} jobs were approved immediately in the preceding hour (limit ${limits.immediateHourMax}).`
+      });
+    }
+  }
+  // Rule 9 (site rate): immediate approvals for pages of the site in the preceding 24 hours.
+  if (limits.siteImmediateDayMax > 0 && page.siteID) {
+    const count = approvals.filter(approval => approval.siteID === page.siteID).length;
+    if (count >= limits.siteImmediateDayMax) {
+      reasons.push({
+        rule: 'siteRate',
+        explanation: `${count} jobs for pages of the site were approved immediately in the preceding 24 hours (limit ${limits.siteImmediateDayMax}).`
+      });
+    }
+  }
+  return reasons;
+};
 // Returns a new request identifier not used by any request awaiting approval.
 const getRequestID = (testRequests: TestRequests): string => {
   const usedIDs = new Set(Object.values(testRequests).flat().map(request => request.id));
@@ -351,9 +561,14 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
   }
   try {
     const miniURL = minifyURL(page.url);
+    // The queued/claimed job data by category, kept for the referral rules.
+    const jobsByCategory: {queue: {pageID: string; url: string}[]; claimed: {pageID: string; url: string}[]} = {
+      queue: [], claimed: []
+    };
     // For each category of approved jobs:
     for (const category of ['claimed', 'queue'] as const) {
       const jobsData = await getJobsData(category);
+      jobsByCategory[category] = jobsData;
       // If a job for the page is in it:
       if (page.pageID && jobsData.some(job => job.pageID === page.pageID)) {
         return {result: 'page', page};
@@ -380,7 +595,13 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
     const checks = page.pageID ? {possibleDuplicates: [], similarSites: []} : getChecks(
       registry, testedPageIDs, page, finalURL
     );
-    const referred = reviewImmediately && (checks.possibleDuplicates.length + checks.similarSites.length > 0);
+    // Every request is evaluated against the referral rules; any reason refers a request for immediate review (see docs/decisions/018-request-referral-rules.md).
+    const approvals = await getImmediateApprovals();
+    const referralReasons = getReferralReasons({
+      registry, page, target: pageTarget, finalURL, checks, reportExtracts, jobs: jobsByCategory,
+      approvals, now: Date.now()
+    });
+    const referred = reviewImmediately && referralReasons.length > 0;
     const kind = page.pageID ? 'a retest' : 'a new test';
     // If immediate review was requested and the request passes every check:
     if (reviewImmediately && !referred) {
@@ -388,17 +609,19 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
       const {queue: queuedJobNames} = await getJobNames();
       // Count the queued jobs, counting the shards of a job as one job.
       const queuedJobCount = new Set(queuedJobNames.map(name => getParentJobID(name.replace(/\.json$/, '')))).size;
-      // If the job queue is full:
+      // If the job queue is full, the request is refused, not referred; the reasons state what would have caused a referral.
       if (queueMax > 0 && queuedJobCount >= queueMax) {
-        return {result: 'queueFull', page, referred, ...checks};
+        return {result: 'queueFull', page, referred: false, referralReasons, ...checks};
       }
       // Otherwise, create the job.
       const startResult = await startJob(pageTarget, {
-        reason, requestTime, reviewImmediately, interface: via, immediate: true
+        reason, requestTime, reviewImmediately, approvedImmediately: true, interface: via, immediate: true
       });
       // If it was created:
       if (startResult.result === 'ordered') {
         const {page: jobPage, reportID} = startResult;
+        // Record the immediate approval for rules 8 and 9, whatever happens to the test later.
+        await addImmediateApproval({time: getNowTime(), pageID: jobPage.pageID, siteID: jobPage.siteID});
         // Alert a manager.
         await sendAlert(
           `Kilotest: ${via} request for ${kind} approved immediately`,
@@ -408,11 +631,22 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
       }
       return startResult;
     }
-    // Otherwise, i.e. if the request is for or referred to management review, if the pending requests are full:
+    // Otherwise, i.e. if the request is for or referred to management review, if the pending requests are full the request is refused, not referred; the reasons state what would have caused a referral.
     const queueMax = testRequestQueueMax();
     if (queueMax > 0 && getPendingCount(testRequests) >= queueMax) {
-      return {result: 'queueFull', page, referred, ...checks};
+      // Alert a manager to the first refusal while the queue is full, so that they are aware of it without an alert per refused request.
+      if (!pendingFullAlerted) {
+        pendingFullAlerted = true;
+        await sendAlert(
+          `Kilotest: requests awaiting approval are full (${getPendingCount(testRequests)} of ${describeMax(queueMax)})`,
+          `A ${via} request for ${kind} was refused, because the requests awaiting approval are full.\n` +
+          `Site: ${page.siteName}\nPage: ${page.pageName}\nURL: ${page.url}`
+        );
+      }
+      return {result: 'queueFull', page, referred: false, referralReasons, ...checks};
     }
+    // The queue is not full, so the next filling will alert again.
+    pendingFullAlerted = false;
     // Otherwise, add the request to the pending requests.
     (testRequests[page.url] ??= []).push({
       id: getRequestID(testRequests),
@@ -423,19 +657,22 @@ export const submitTestRequest = ({target, reason, reviewImmediately, via, final
       target: pageTarget,
       reason,
       referred,
+      ...(referralReasons.length ? {referralReasons} : {}),
       ...checks
     });
     await saveTestRequests(testRequests);
-    // Alert a manager, including the resulting number of pending requests.
+    // Alert a manager, including the referral reasons and the resulting number of pending requests.
     const referral = referred ? ' (referred from immediate review)' : '';
-    const checkCount = checks.possibleDuplicates.length + checks.similarSites.length;
+    const reasonsText = referralReasons.length
+      ? `Referral reasons:\n${referralReasons.map(reason => `- ${reason.explanation}`).join('\n')}\n`
+      : '';
     await sendAlert(
       `Kilotest: ${via} request for ${kind} awaits approval${referral}`,
       `Interface: ${via}\nSite: ${page.siteName}\nPage: ${page.pageName}\nURL: ${page.url}\nReason: ${getPlainText(reason)}\n` +
-      `Possible duplicates and similar sites: ${checkCount}\n` +
+      reasonsText +
       `Requests now awaiting approval: ${getPendingCount(testRequests)} of ${describeMax(queueMax)}`
     );
-    return {result: 'pending', page, referred, ...checks};
+    return {result: 'pending', page, referred, referralReasons, ...checks};
   }
   catch(error) {
     throw new Error('Failed to process test request', {cause: error});
@@ -455,6 +692,8 @@ export const approveTestRequest = (
     reason: request.reason,
     requestTime: request.requestTime ?? null,
     reviewImmediately: request.reviewImmediately ?? null,
+    // A pending request submitted through the API or MCP interface records that it was approved by a manager; for the web interface (always manager-reviewed) or for a request saved before the interface was recorded, the fact is null.
+    approvedImmediately: request.interface && request.interface !== 'web' ? false : null,
     interface: request.interface ?? null,
     immediate: false
   });

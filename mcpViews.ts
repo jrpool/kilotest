@@ -674,6 +674,7 @@ const getTestRequestContent = (
     reason,
     reportID,
     referredToManagement: referral ?? false,
+    referralReasons: disposition['referral reasons'] ?? [],
     possibleDuplicates,
     similarSites,
     next
@@ -681,7 +682,7 @@ const getTestRequestContent = (
 };
 // requestNewTest and requestRetest: returns the text rendering of the structured content.
 export const getTestRequestText = (content: TestRequestContent, title: string): string => {
-  const {page, possibleDuplicates, similarSites} = content;
+  const {page, referralReasons, possibleDuplicates, similarSites} = content;
   const outcomeTexts = {
     testing: 'approved; testing has begun',
     pending: 'awaiting review by management',
@@ -697,6 +698,12 @@ export const getTestRequestText = (content: TestRequestContent, title: string): 
     `Reason: ${content.reason}`,
     `Received: ${content.receivedAt}`,
     ...(content.reportID ? [`Report to be produced: ${content.reportID}`] : []),
+    ...(referralReasons.length ? [
+      '',
+      '## Referral reasons: why the request is or would be referred to management review',
+      '',
+      ...referralReasons.map(reason => `- ${reason.explanation} (${reason.rule})`)
+    ] : []),
     ...(possibleDuplicates.length ? [
       '',
       '## Possible duplicates: tested pages that may be the requested page',

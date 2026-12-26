@@ -303,7 +303,7 @@ test('requestNewTest handler with reviewImmediately enqueues a job and returns i
     result = await (server as any)._registeredTools.requestNewTest.handler({
       siteName: 'MCP Ordered Org',
       pageName: 'home',
-      URL: 'https://example.com/mcp-ordered',
+      URL: 'https://mcp-ordered.example/',
       reason: 'Because accessibility matters here',
       reviewImmediately: true
     });

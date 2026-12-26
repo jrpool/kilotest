@@ -545,7 +545,7 @@ export const handleWebPost = async (
         response.setHeader('content-location', '/enqueueForm.html');
         // Get the answer data.
         const answerData = await answer.enqueueForm();
-        // Serve the test-order form with the remaining recommendations.
+        // Serve the test-order form with the remaining requests awaiting approval.
         response.end(answerData.answerPage);
       }
     }

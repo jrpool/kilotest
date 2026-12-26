@@ -18,7 +18,7 @@
     "wcag",
     "web standards"
   ],
-  "version": "79.2.0",
+  "version": "80.0.0",
   "description": "Tools that test web pages with an ensemble of 12 rule engines for front-end quality (accessibility, usability, and W3C web standards, including HTML, CSS, ARIA, and WCAG)",
   "tools": [
     {
@@ -1460,7 +1460,7 @@
     },
     {
       "name": "requestNewTest",
-      "description": "Requests that a not yet tested page be tested. Call this tool after listSites or listPages. Requires either a siteID from listSites if the site has been tested, or a siteName, namely the brand or organization name of the site, like the names shown by listSites, but distinct from the name of any tested site when lower-cased and stripped of punctuation and white space. Also requires a pageName describing the purpose of the page, such as home, about, contact, shop, blog, subscribe, sign up, or Benefactors Club; a URL; and a reason justifying the request. If the site has been tested, the pageName must be distinct from the names of all other tested pages of the site shown by listPages. Permits an optional boolean reviewImmediately parameter. If it is true, the result tells you whether the request was approved (giving the reportID of the report to be produced, which you can pass to awaitTest to wait, typically, 2 to 4 minutes), refused, or referred to management review (listing any possible duplicates and similar sites, whose results you can use at once). If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has already been tested, call requestRetest instead.",
+      "description": "Requests that a not yet tested page be tested. Call this tool after listSites or listPages. Requires either a siteID from listSites if the site has been tested, or a siteName, namely the brand or organization name of the site, like the names shown by listSites, but distinct from the name of any tested site when lower-cased and stripped of punctuation and white space. Also requires a pageName describing the purpose of the page, such as home, about, contact, shop, blog, subscribe, sign up, or Benefactors Club; a URL; and a reason justifying the request. If the site has been tested, the pageName must be distinct from the names of all other tested pages of the site shown by listPages. Request one representative page of each page type of a site, beginning with its home page; name a page by its purpose rather than by its URL or path, and distinctively enough not to constrain the names of pages that may be tested later (for example, “junction box sources blog post” rather than “blog post”). Permits an optional boolean reviewImmediately parameter. If it is true, the result tells you whether the request was approved (giving the reportID of the report to be produced, which you can pass to awaitTest to wait, typically, 2 to 4 minutes), refused, or referred to management review (listing the referral reasons and any possible duplicates and similar sites, whose results you can use at once; requests contrary to the practices above are referred). If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has already been tested, call requestRetest instead.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1479,7 +1479,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120,
-            "description": "1- to 120-character name of the page, distinguishing it from every other page of the site (for the home page of a site, “home”)"
+            "description": "1- to 120-character name of the page by its purpose rather than by its URL or path, distinguishing it from every other page of the site and distinctive enough not to constrain the names of pages that may be tested later (for the home page of a site, “home”)"
           },
           "URL": {
             "type": "string",
@@ -1576,7 +1576,29 @@
           },
           "referredToManagement": {
             "type": "boolean",
-            "description": "Whether a request for immediate review was referred to management review, because the page or its site may already have been tested."
+            "description": "Whether a request for immediate review was referred to management review (see referralReasons)."
+          },
+          "referralReasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "description": "The identifier of the referral rule that produced this reason."
+                },
+                "explanation": {
+                  "type": "string",
+                  "description": "The facts that triggered the rule."
+                }
+              },
+              "required": [
+                "rule",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Why the request is or would be referred to management review."
           },
           "possibleDuplicates": {
             "type": "array",
@@ -1690,6 +1712,7 @@
           "reason",
           "reportID",
           "referredToManagement",
+          "referralReasons",
           "possibleDuplicates",
           "similarSites",
           "next"
@@ -1710,7 +1733,7 @@
     },
     {
       "name": "requestRetest",
-      "description": "Requests that a page be tested again. Call this tool if you have reason to consider the latest report about the page outdated. Requires a reportID from listPages or listIssues and a reason justifying the request. Permits an optional boolean reviewImmediately parameter. If it is true, the result tells you whether the request was approved (giving the reportID of the report to be produced, which you can pass to awaitTest to wait, typically, 2 to 4 minutes), refused, or referred to management review (listing any possible duplicates and similar sites, whose results you can use at once). If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has not yet been tested, call requestNewTest instead.",
+      "description": "Requests that a page be tested again. Call this tool if you have reason to consider the latest report about the page outdated. Requires a reportID from listPages or listIssues and a reason justifying the request. Request a retest only after the page has changed; frequent retests are referred to management review. Permits an optional boolean reviewImmediately parameter. If it is true, the result tells you whether the request was approved (giving the reportID of the report to be produced, which you can pass to awaitTest to wait, typically, 2 to 4 minutes), refused, or referred to management review (listing the referral reasons and any possible duplicates and similar sites, whose results you can use at once). If reviewImmediately is false or omitted, the request will be queued for management review (approval and test completion typically take an hour to a day). If the page has not yet been tested, call requestNewTest instead.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1806,7 +1829,29 @@
           },
           "referredToManagement": {
             "type": "boolean",
-            "description": "Whether a request for immediate review was referred to management review, because the page or its site may already have been tested."
+            "description": "Whether a request for immediate review was referred to management review (see referralReasons)."
+          },
+          "referralReasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "description": "The identifier of the referral rule that produced this reason."
+                },
+                "explanation": {
+                  "type": "string",
+                  "description": "The facts that triggered the rule."
+                }
+              },
+              "required": [
+                "rule",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Why the request is or would be referred to management review."
           },
           "possibleDuplicates": {
             "type": "array",
@@ -1920,6 +1965,7 @@
           "reason",
           "reportID",
           "referredToManagement",
+          "referralReasons",
           "possibleDuplicates",
           "similarSites",
           "next"

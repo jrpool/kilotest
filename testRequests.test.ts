@@ -400,7 +400,7 @@ test('createJob writes a job with the names and identifiers of the page', async 
   await withDB(async () => {
     const jobID = await createJob({
       siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
-    }, {reason, requestTime: '2026-12-20T22:45:07Z', reviewImmediately: true, interface: 'MCP', immediate: true});
+    }, {reason, requestTime: '2026-12-20T22:45:07Z', reviewImmediately: true, approvedImmediately: true, interface: 'MCP', immediate: true});
     assert.match(jobID, /^\d{6}T\d{4}-[0-9a-z]{3}$/);
     const job = readJob(jobID);
     assert.equal(job.id, jobID);
@@ -417,6 +417,7 @@ test('createJob writes a job with the names and identifiers of the page', async 
       shardStarts: ['wave'],
       requestTime: '2026-12-20T22:45:07Z',
       reviewImmediately: true,
+      approvedImmediately: true,
       interface: 'mcp',
       assignmentTime: null
     });
@@ -427,7 +428,7 @@ test('createJob queues every job whole and keeps its shard starts only if it was
     const page = {
       siteID: 's-fixtur', siteName: 'Fixture Site', pageID: 'p-mixedout', pageName: 'Mixed Outcomes', url: 'https://example.com/mixed'
     };
-    const origin = {reason, requestTime: null, reviewImmediately: true, interface: 'API' as const, immediate: true};
+    const origin = {reason, requestTime: null, reviewImmediately: true, approvedImmediately: true, interface: 'API' as const, immediate: true};
     const queued = () => fs.readdirSync(path.join(jobsPath(), 'queue')).sort();
     // Even with 2 active and idle workers, an immediately approved job is queued whole, to be sharded, if at all, when it is assigned.
     forgetJobRequests();
@@ -438,7 +439,7 @@ test('createJob queues every job whole and keeps its shard starts only if it was
       assert.deepEqual(queued(), [`${immediateID}.json`]);
       assert.deepEqual(readJob(immediateID).sources.shardStarts, ['wave']);
       // A job not approved immediately is queued whole without shard starts, so it is never sharded.
-      const managedID = await createJob(page, {...origin, immediate: false});
+      const managedID = await createJob(page, {...origin, immediate: false, approvedImmediately: false});
       assert.deepEqual(queued(), [`${immediateID}.json`, `${managedID}.json`].sort());
       assert.equal(readJob(managedID).sources.shardStarts, undefined);
     }

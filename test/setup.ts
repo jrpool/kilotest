@@ -21,3 +21,9 @@ process.env.ALLOW_INTERNAL_TARGETS = 'true';
 // undefined, so URL-valued response fields fail schema validation; setting it here
 // rather than relying on a developer's .env keeps tests independent of the environment.
 process.env.THIS_KILOTEST_HOST = 'https://kilotest.example.com';
+// Blank the referral-limit env vars, so that tests of the default limits do not depend
+// on a developer's .env. Tests of the limits themselves set them back around the
+// specific call being tested.
+for (const key of ['SITE_PAGE_REFERRAL_MIN', 'PAGE_NAME_REFERRAL_MAX', 'PAGE_DAY_TEST_MAX', 'IMMEDIATE_HOUR_MAX', 'SITE_IMMEDIATE_DAY_MAX']) {
+  process.env[key] = '';
+}

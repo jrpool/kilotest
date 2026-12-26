@@ -39,7 +39,7 @@ export const answer = async (siteID = '') => {
       intro: `${margin}<p>Here you may request testing of an untested site. All answers are required.</p>`,
       siteField: [
         `${margin}  <p><label>`,
-        `${margin}    Site name (e.g., <q>Archaic Technologies</q>, <q>Université de Gaspillage</q>, <q>Neptune Department of Injustice</q>)<br>`,
+        `${margin}    Site name, namely its brand or organization name, not its host name (e.g., <q>Archaic Technologies</q>, <q>Université de Gaspillage</q>, <q>Neptune Department of Injustice</q>)<br>`,
         `${margin}    <input size="50" maxlength="80" name="siteName" required>`,
         `${margin}  </label></p>`
       ].join('\n')

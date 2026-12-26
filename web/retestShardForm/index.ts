@@ -93,6 +93,8 @@ const retestJob = async (job: RetestableJob): Promise<string> => {
     reason: sources.reason,
     requestTime: sources.requestTime,
     reviewImmediately: sources.reviewImmediately,
+    // The retest is a manager's intervention (immediate only permits sharding); the provenance of the original approval is preserved, not overwritten by the intervention.
+    approvedImmediately: sources.approvedImmediately ?? null,
     interface: sources.interface,
     approvalTime: sources.approvalTime,
     immediate: true,

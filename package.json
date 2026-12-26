@@ -90,6 +90,7 @@
       "mcpViews.ts",
       "alerts.ts",
       "balances.ts",
+      "immediateApprovals.ts",
       "registry.ts",
       "reportSchema.ts",
       "shard.ts",

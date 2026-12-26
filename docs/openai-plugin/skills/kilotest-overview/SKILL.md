@@ -29,9 +29,10 @@ Results are organized as a hierarchy:
    - Use `listViolators` to inspect elements violating rules belonging to an issue.
    - Use `listDiagnoses` to inspect diagnoses by rule engines of violations of applicable rules by an element.
    - Use `getReport` to get a link from which to download an entire JSON report (typically 0.5 to 2 MB) for analysis by code; do not try to read the report itself.
-   - Use `requestRetest` if the latest report is obsolete and you want the page retested, setting `reviewImmediately` to true for immediate review.
+   - Use `requestRetest` if the latest report is obsolete and you want the page retested, setting `reviewImmediately` to true for immediate review. Request a retest only after the page has changed; frequent retests are referred to management review.
 4. If the page has not been tested:
    - Use `requestNewTest` if you want the page tested, giving either the identifier of its site as `siteID`, if the site is in the `listSites` output, or else the name of its site as `siteName`, and setting `reviewImmediately` to true for immediate review.
+   - Request one representative page of each page type of a site, beginning with its home page, and name a page by its purpose rather than by its URL or path. Requests contrary to these practices are referred to management review.
    - A `siteName` matching that of a tested site is refused, so give the `siteID` of a site in the `listSites` output.
 
 Each identifier in a tool result is named after the parameter that it feeds, so pass it unchanged, and each result suggests the next tool calls, with the arguments already known. Never guess an identifier.
@@ -40,7 +41,7 @@ Each identifier in a tool result is named after the parameter that it feeds, so 
 
 A test or retest request is reviewed by management, unless `reviewImmediately` is true. If approved, the testing is typically performed within a day.
 
-A request with `reviewImmediately` set to true is reviewed immediately, unless the page or its site may already have been tested. In that case the request is referred to management review, and the result lists the pages and sites concerned, whose results you can use at once. If the request is approved, you get a report identifier. You can then use `awaitTest`, with the identifier, to await test completion, which typically takes 2 to 4 minutes, or you can later use `listIssues` with the identifier to check the status.
+A request with `reviewImmediately` set to true is reviewed immediately, unless it triggers a referral rule (for example, the page or its site may already have been tested, or the request is contrary to the request practices described above). In that case the request is referred to management review, and the result lists the referral reasons and the pages and sites concerned, whose results you can use at once. If the request is approved, you get a report identifier. You can then use `awaitTest`, with the identifier, to await test completion, which typically takes 2 to 4 minutes, or you can later use `listIssues` with the identifier to check the status.
 
 ## Reporting to users
 

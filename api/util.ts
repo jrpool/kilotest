@@ -70,6 +70,7 @@ export type RequestDisposition = {
   'how a web user can check for completion'?: string;
   'do you want to wait for completion'?: string;
   'whether your request was referred to management review'?: boolean;
+  'referral reasons'?: {rule: string; explanation: string}[];
   'possible duplicates'?: (PageFacts & {'reason for suspicion': string})[];
   'similar sites'?: (SiteFacts & {'reason for suspicion': string})[];
 } | null;
@@ -95,8 +96,8 @@ export const getToolsFacts = () => ({
       'level 4': 'Use the listDiagnoses tool to get a list of diagnoses of how one element on one page exhibited one issue in one report.',
     },
     'how to generate more findings': {
-      'new testing': 'If no report is available yet about a page, use the requestNewTest tool to request that it be tested, identifying its site by siteID if the site is in the listSites output, or otherwise naming its site by siteName; for immediate testing set the reviewImmediately parameter to true. A request for immediate testing of a page that may already have been tested is referred to management review.',
-      'retesting': 'If you believe that the latest report about a page is obsolete (e.g., because the page has been revised), use the requestRetest tool to request that the page be retested; for immediate retesting set its reviewImmediately parameter to true.',
+      'new testing': 'If no report is available yet about a page, use the requestNewTest tool to request that it be tested, identifying its site by siteID if the site is in the listSites output, or otherwise naming its site by siteName; for immediate testing set the reviewImmediately parameter to true. Request one representative page of each page type of a site, beginning with its home page, and name a page by its purpose rather than by its URL or path. A request for immediate testing that may already have been tested, or that is contrary to these practices, is referred to management review.',
+      'retesting': 'If you believe that the latest report about a page is obsolete (e.g., because the page has been revised), use the requestRetest tool to request that the page be retested; for immediate retesting set its reviewImmediately parameter to true. Request a retest only after the page has changed; frequent retests are referred to management review.',
       'approval': 'Requests are reviewed by management, usually in 1 hour to one day. Requests with reviewImmediately set to true are reviewed immediately. Reviews result in approval or rejection.',
       'latency': 'An approved test typically finishes in 2 to 4 minutes.',
       'request confirmation': 'After submitting a request and waiting for review by management, you can use the listSites and listPages tools to determine whether the request has been fulfilled: a request for a new test adds a page entry linking to its results, and a retest request adds a later report about the page.',
@@ -165,14 +166,23 @@ export const buildSubmissionDisposition = async (
       ...getSiteFacts(registry, siteID, latestReportIDs), 'reason for suspicion': reason
     }))
   } : {};
+  // Get the referral reasons, if the request has any.
+  const reasons = 'referralReasons' in result && result.referralReasons.length
+    ? {'referral reasons': result.referralReasons}
+    : {};
   // If the request awaits approval:
   if (result.result === 'pending') {
-    const referral = 'Your request was referred to management review, because the page or its site may already have been tested (see the possible duplicates and similar sites). If one of them is what you want, you can use its results now. Otherwise, your request';
+    const referral = `Your request was referred to management review (see the referral reasons).${
+      result.possibleDuplicates.length || result.similarSites.length
+        ? ' If a possible duplicate or similar site is what you want, you can use its results now.'
+        : ''
+    } Otherwise, your request`;
     return {
       'what happens next': `${result.referred ? referral : 'Your request'} is likely to be approved and processed within 1 hour to 1 day.`,
       'how you can check for completion': okText.howToCheck,
       'how a web user can check for completion': okText.howWebUserChecks,
       'whether your request was referred to management review': result.referred,
+      ...reasons,
       ...checks
     };
   }
@@ -180,6 +190,7 @@ export const buildSubmissionDisposition = async (
   return {
     'what happens next': `Your request will not be processed, because ${describeRefusal(result, registry)}`,
     'how you can check for completion': 'Not applicable.',
+    ...reasons,
     ...checks
   };
 };

@@ -32,9 +32,13 @@ export const answer = async () => {
       );
       const suspicions = [
         ...request.possibleDuplicates.map(({pageID, reason}) => `${getTargetLabel(registry, {pageID}).replace(/ \(retest\)$/, '')}: ${reason}`),
-        ...request.similarSites.map(({siteID, reason}) => `${registry.sites[siteID]}: ${reason}`)
+        ...request.similarSites.map(({siteID, reason}) => `${registry.sites[siteID]}: ${reason}`),
+        // The referral reasons for possible duplicates and similar sites are already listed with their facts, so only the other rules' reasons are added.
+        ...(request.referralReasons ?? [])
+        .filter(({rule}) => rule !== 'possibleDuplicate' && rule !== 'similarSite')
+        .map(({rule, explanation}) => `${rule}: ${explanation}`)
       ];
-      // If the request has any possible duplicates or similar sites:
+      // If the request has any possible duplicates, similar sites, or other referral reasons:
       if (suspicions.length) {
         // Add them to the lines.
         lines.push(`${margin}    <ul>`);

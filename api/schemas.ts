@@ -60,7 +60,7 @@ const siteIDPattern = /^s-[0-9a-z]{6}$/;
 const siteIDField = z.string().regex(siteIDPattern).describe('Identifier of the site, formatted s-xxxxxx (example: s-2fw2ea), as given by listSites');
 // Fields describing a page to be added by requestNewTest.
 const newPageFields = {
-  pageName: z.string().min(1).max(120).describe('1- to 120-character name of the page, distinguishing it from every other page of the site (for the home page of a site, “home”)'),
+  pageName: z.string().min(1).max(120).describe('1- to 120-character name of the page by its purpose rather than by its URL or path, distinguishing it from every other page of the site and distinctive enough not to constrain the names of pages that may be tested later (for the home page of a site, “home”)'),
   URL: z.string().min(12).max(300).regex(/^https:\/\//).describe('12- to 300-character URL of the page, including the https:// scheme and any query; it must not redirect to a target this deployment disallows, such as a private, loopback, or link-local address'),
   reason: z.string().min(20).max(100).describe('20- to 100-character justification evaluated by the reviewer selected by reviewImmediately'),
   ...reviewImmediatelyField
@@ -441,7 +441,11 @@ const submissionDispositionSchema = z.object({
   'how you can check for completion': z.string(),
   'how a web user can check for completion': z.string().optional(),
   'do you want to wait for completion': z.string().optional(),
-  'whether your request was referred to management review': z.boolean().optional().describe('true if immediate review was requested but the request was referred to management review because of possible duplicates or similar sites.'),
+  'whether your request was referred to management review': z.boolean().optional().describe('true if immediate review was requested but the request was referred to management review (see the referral reasons); false if the request was refused rather than referred.'),
+  'referral reasons': z.array(z.object({
+    rule: z.string().describe('The identifier of the referral rule that produced this reason.'),
+    explanation: z.string().describe('The facts that triggered the rule.')
+  })).optional().describe('Why the request is or would be referred to management review.'),
   'possible duplicates': z.array(pageFactsSchema.extend({'reason for suspicion': z.string()})).optional().describe('Tested pages that may be the requested page. If one is, its latest report can be used at once.'),
   'similar sites': z.array(siteFactsSchema.extend({'reason for suspicion': z.string()})).optional().describe('Existing sites that may be the requested site. If one is, a test of a page of it can be requested with requestNewTest by giving its identifier as siteID.')
 }).nullable();

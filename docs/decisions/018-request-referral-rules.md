@@ -1,6 +1,6 @@
 ---
 date: 2026-12-24
-status: proposed
+status: accepted
 ---
 
 # Referral rules for test requests
@@ -61,7 +61,7 @@ Each limit is configurable through its environment variable, as `JOB_QUEUE_MAX` 
 
 ### Guidance in tool descriptions
 
-The descriptions of `requestNewTest` (in the MCP tool, the API schema, the OpenAPI files, `llms.txt`, and the web form) state that a requester should request one representative page of each page type of a site, beginning with the home page, should name a page by its purpose or type rather than by its URL or path, and should name it distinctively enough not to constrain the names of pages that may be tested later (for example, “junction box sources blog post” rather than “blog post”). The description of `requestRetest` states that a page should be retested only after it has changed. They also state that requests violating these practices are referred to management review. Guidance is the cheapest measure and suffices for cooperative clients; the rules catch the others.
+The descriptions of `requestNewTest` (in the MCP tool, the API schema, the OpenAPI files, `llms.txt`, and the web form) state that a requester should request one representative page of each page type of a site, beginning with the home page, should name a page by its purpose rather than by its URL or path, and should name it distinctively enough not to constrain the names of pages that may be tested later (for example, “junction box sources blog post” rather than “blog post”). The description of `requestRetest` states that a page should be retested only after it has changed. They also state that requests violating these practices are referred to management review. Guidance is the cheapest measure and suffices for cooperative clients; the rules catch the others.
 
 ### Contract changes
 

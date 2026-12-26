@@ -11,7 +11,7 @@ import {getAgoString, getDateTimeString} from '../util.ts';
 
 // FUNCTIONS
 
-// Returns a retest recommendation form.
+// Returns a retest request form.
 export const answer = async (pageArgs: string) => {
   const reportID = pageArgs;
   // Get data on the latest available reports.
@@ -40,7 +40,7 @@ export const answer = async (pageArgs: string) => {
     ago: getAgoString(reportTime),
     dateTime: getDateTimeString(reportTime)
   };
-  // Get the recommendation form template.
+  // Get the request form template.
   const answerPage = await populateTemplate(import.meta.dirname, query);
   // Return the populated page.
   return {

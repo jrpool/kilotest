@@ -186,7 +186,11 @@ export const testRequestOutputSchema = z.object({
   }).describe('The page to be tested.'),
   reason: z.string().describe('The reason given for the request.'),
   reportID: z.string().nullable().describe('Identifier of the report that the test will produce, if testing has begun.'),
-  referredToManagement: z.boolean().describe('Whether a request for immediate review was referred to management review, because the page or its site may already have been tested.'),
+  referredToManagement: z.boolean().describe('Whether a request for immediate review was referred to management review (see referralReasons).'),
+  referralReasons: z.array(z.object({
+    rule: z.string().describe('The identifier of the referral rule that produced this reason.'),
+    explanation: z.string().describe('The facts that triggered the rule.')
+  })).describe('Why the request is or would be referred to management review.'),
   possibleDuplicates: z.array(z.object({
     pageID: z.string(),
     name: z.string(),
